@@ -1,0 +1,14 @@
+{
+  "titre": "Latency calibration",
+  "consigne.attente": "Measures the audio delay, then the video delay. Press Enter to start.",
+  "consigne.audio": "Step 1/2: tap the space bar on each click.",
+  "consigne.video": "Step 2/2: tap the space bar on each flash.",
+  "consigne.fini": "Calibration applied for this session. Press Escape to go back.",
+  "compteur": "Taps: {n} / {total}",
+  "echec": "Not enough steady taps: try this step again.",
+  "offsets": "Audio: {audio} ms · Video: {video} ms",
+  "commencer": "Start (Enter)",
+  "valider": "Confirm (Enter)",
+  "recommencer": "Restart (R)",
+  "retour": "Back (Escape)"
+}

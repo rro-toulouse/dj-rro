@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "markers": [
+    { "type": "tempo", "start_us": 0, "beat_us": 500000 },
+    { "type": "section", "start_us": 0, "name": "A" },
+    { "type": "section", "start_us": 8000000, "name": "B" }
+  ],
+  "notes": [
+    { "type": "crossfade", "target": "green", "start_us": 1000000 },
+    { "type": "crossfade", "target": "blue", "start_us": 2000000 },
+    { "type": "crossfade", "target": "centre", "start_us": 3000000 },
+    { "type": "crossfade", "target": "green", "start_us": 4000000 },
+    { "type": "crossfade", "target": "blue", "start_us": 5000000 },
+    { "type": "crossfade", "target": "blue", "start_us": 9500000 },
+    { "type": "crossfade", "target": "centre", "start_us": 11000000 },
+    { "type": "crossfade", "target": "blue", "start_us": 12000000 },
+    { "type": "crossfade", "target": "green", "start_us": 13000000 }
+  ],
+  "zones": [
+    { "type": "forced-centre", "lane": "red", "start_us": 9000000, "end_us": 10000000 }
+  ]
+}

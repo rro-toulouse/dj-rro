@@ -1,0 +1,6 @@
+[
+  {"at": 0, "cmd": "seek", "arg_us": 7000000},
+  {"at": 0, "cmd": "play"},
+  {"at": 96000, "cmd": "rewind"},
+  {"at": 292864, "cmd": "seek", "arg_us": 15800000}
+]

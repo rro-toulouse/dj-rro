@@ -1,0 +1,76 @@
+// Les Mix livrés dans Chrome (PRD M17, ticket 3), sur la fixture que le serveur de dev sert sous
+// /content-test/ (e2e/contenu/, Mix golden), donnée au jeu par le réglage `contenu` : CA-7, dans un profil vierge, la Bibliothèque liste les Mix
+// livrés ; un Mix livré se télécharge dans le vrai OPFS, se joue, et se retélécharge après
+// suppression. Chaque test de Playwright part d'un profil vierge.
+
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+const manifeste = JSON.parse(readFileSync(new URL("contenu/manifeste.json", import.meta.url), "utf8")) as { mixes: { slug: string; empreinte: string }[] };
+const TAPS = manifeste.mixes.find((m) => m.slug === "judge-taps")!;
+
+const ligne = (page: Page, titre: string) => page.getByTestId("mix").filter({ has: page.getByTestId("titre").getByText(titre, { exact: true }) });
+
+function erreursDe(page: Page): string[] {
+  const erreurs: string[] = [];
+  page.on("pageerror", (e) => erreurs.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") erreurs.push(m.text());
+  });
+  return erreurs;
+}
+
+/** Les dossiers de mixes/ dans l'OPFS et les entrées de la Bibliothèque, avec leur origine. */
+async function cache(page: Page): Promise<{ dossiers: string[]; entrees: { empreinte: string; origine?: string }[] }> {
+  return page.evaluate(async () => {
+    const opfs = await navigator.storage.getDirectory();
+    const dossiers: string[] = [];
+    try {
+      for await (const nom of (await opfs.getDirectoryHandle("mixes")).keys()) dossiers.push(nom);
+    } catch {
+      // Pas encore de mixes/.
+    }
+    const { Stockage } = await import("/src/sauvegarde/stockage.ts" as string);
+    const stockage = await Stockage.ouvrir();
+    const entrees = ((await stockage.mixes()) as { empreinte: string; origine?: string }[]).map(({ empreinte, origine }) => ({ empreinte, origine }));
+    stockage.fermer();
+    return { dossiers, entrees };
+  });
+}
+
+test("CA-7 : dans un profil vierge, les Mix livrés sont listés ; l'un se télécharge, se joue, et se retélécharge après suppression", async ({ page }) => {
+  const erreurs = erreursDe(page);
+  await page.goto("/?test&contenu=/content-test/");
+  await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
+
+  // Listés sans rien télécharger, avec leur taille.
+  await expect(page.getByTestId("titre")).toHaveText(["Effets", "Judge Taps"], { timeout: 30_000 });
+  await expect(ligne(page, "Judge Taps").getByTestId("livre")).toHaveText("Mix livré · 1,3 Mo à télécharger");
+  await expect(ligne(page, "Judge Taps").getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+  expect(await cache(page)).toEqual({ dossiers: [], entrees: [] });
+
+  // Le premier choix le télécharge ; il se joue ensuite.
+  await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
+  await expect(ligne(page, "Judge Taps").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
+  expect(await cache(page)).toEqual({ dossiers: [TAPS.empreinte], entrees: [{ empreinte: TAPS.empreinte, origine: "livre" }] });
+  await expect(page.getByTestId("difficulte")).toHaveValue("5");
+  await page.getByRole("button", { name: "Jouer" }).click();
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => Number(await page.getByTestId("notes-rendues").textContent()), { timeout: 30_000 }).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Quitter" }).click();
+
+  // Supprimé : le cache est vidé, le Mix reste listé.
+  await ligne(page, "Judge Taps").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByTestId("confirmation")).toContainText("retiré du cache");
+  await page.getByRole("button", { name: "Confirmer la suppression" }).click();
+  await expect(ligne(page, "Judge Taps").getByTestId("livre")).toHaveText("Mix livré · 1,3 Mo à télécharger");
+  expect(await cache(page)).toEqual({ dossiers: [], entrees: [] });
+
+  // Choisi de nouveau, il se retélécharge.
+  await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
+  await expect(ligne(page, "Judge Taps").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
+  expect(await cache(page)).toEqual({ dossiers: [TAPS.empreinte], entrees: [{ empreinte: TAPS.empreinte, origine: "livre" }] });
+  await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
+  expect(erreurs).toEqual([]);
+});

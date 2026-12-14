@@ -1,0 +1,736 @@
+// Le déroulé du jeu (PRD M14, ticket 4) : écran de Bibliothèque, chargement du Mix, Partie, pause et
+// écran de fin. L'écran de Bibliothèque (PRD M16, ticket 5) remplace le menu de M14 : un dossier ou un
+// zip s'y importe (ticket 2), et la Partie joue un Mix importé, depuis l'OPFS ; aucun dossier ne se
+// joue sans import. Le nettoyage de la Bibliothèque se fait au démarrage.
+// Une Partie relie le moteur de l'AudioWorklet (MoteurWeb), le Judge de rro_page.wasm (JugePage),
+// la classe Partie de M13, l'Input Device actif et une scène dont le highway lit la Timeline de rro-page. La
+// page appelle `frame` à chaque requestAnimationFrame : la Partie y fait son tick, puis le HUD et la
+// scène suivent. Le rendu Three.js et l'interface Svelte sont fournis par la page (main.ts).
+//
+// Une Partie finie, et elle seule (ni l'abandon ni « Recommencer »), laisse son score et son
+// Enregistrement dans le stockage, sous l'Empreinte de Chart de sa Difficulté (PRD M16, ticket 3).
+//
+// Les réglages du joueur (PRD M16, ticket 4) donnent au moteur ses offsets et son volume, et au
+// Clavier son mapping ; l'écran des réglages s'ouvre depuis le menu. On y exporte et importe la
+// sauvegarde (PRD M16, ticket 6).
+//
+// Le registre des Input Devices (PRD M15, ticket 0) vit avec la page : seul l'Input Device choisi
+// dans les Réglages, ou une platine branchée par défaut, pilote la Partie ; Échap la met toujours en
+// pause. Les sources de découverte des platines s'y ajoutent : l'API Gamepad pour l'Xbox 360
+// (PRD M15, ticket 1), une fois la manette déclarée platine dans les Réglages, et WebHID pour la Wii
+// (#324, SourceWii). Pendant une Partie, la lumière d'Euphoria de l'Input Device actif suit le Judge
+// (LumiereEuphoria), et l'overlay de debug montre la latence de ses échantillons.
+//
+// Les Mix livrés (PRD M17, ticket 3) : le manifeste (`content/manifeste.json`, servi avec le jeu) est
+// fusionné avec la Bibliothèque. Choisir un Mix livré pas encore téléchargé le télécharge, depuis
+// l'origine du contenu de `config.json` (lue au premier téléchargement), avec sa progression.
+//
+// Les Playlists (PRD M17, ticket 7) : leur écran s'ouvre depuis le menu. Lancer une Playlist
+// télécharge ses Mix livrés, puis enchaîne ses Parties, sans transition audio : à la fin de chacune,
+// l'écran intermédiaire montre son score et le cumul ; « Suivant » lance la suivante, avec le Pré-roll
+// et une jauge d'Euphoria neuve (une Partie neuve). Chaque Partie garde son score comme une Partie
+// ordinaire ; le Passage de Playlist n'est gardé qu'à la fin de la dernière.
+
+import { ClavierInputDevice, ecouterPause } from "./clavier";
+import { InputDevices, LumiereEuphoria } from "./input-devices";
+import { DecouverteXbox, navigateurGamepad } from "./xbox";
+import { hidDuNavigateur } from "./wii/hid";
+import { SourceWii } from "./wii/source";
+import { EcranReglages, etatDuStockage, STOCKAGE_INCONNU } from "./ecran-reglages";
+import { FluxSauvegarde } from "./flux-sauvegarde";
+import { dispositionDuClavier } from "./mapping";
+import { Bilan, Hud } from "./hud";
+import { MesureFrames } from "./mesure-frames";
+import { EcranBibliotheque, type DemandePartie } from "./ecran-bibliotheque";
+import { EcranPlaylists } from "./ecran-playlists";
+import { EnchainementPlaylist } from "./enchainement";
+import { ERREUR_SANS_SORTIE, VeilleSortieSon } from "./sortie-son";
+import type { ActionsJeu, Ecran, VueDebug, VueJeu } from "./vue";
+import { unAvis, type Avis } from "./avis";
+import { Bibliotheque, ErreurQuota } from "../bibliotheque/bibliotheque";
+import { ErreurJoueur, texteErreur } from "../i18n/erreurs";
+import { lireConfiguration, type Configuration } from "../distribution/configuration";
+import { chargerManifeste, type MixLivre } from "../distribution/manifeste";
+import { DIFFICULTES, fichierDuChart } from "../moteur/chargement";
+import { encoderEnregistrement } from "../partie/enregistrement";
+import { Stockage, type PassagePlaylist } from "../sauvegarde/stockage";
+import { appliquerSauvegarde, exporterSauvegarde, lireSauvegarde, profilVierge } from "../sauvegarde/archive";
+import { depuisZip } from "../bibliotheque/sources";
+import { depuisDossier, depuisInput } from "../page/dossier";
+import type { Timeline } from "../highway/timeline";
+import { MoteurWeb } from "../moteur/moteur-web";
+import * as F from "../moteur/format";
+import { JugePage } from "../partie/juge-page";
+import { Partie } from "../partie/partie";
+import { timelineDePage } from "../partie/timeline-page";
+import type { SceneJeu } from "../scene/scene-jeu";
+import { PiloteDePartie } from "../scene/pilotage";
+import type { ReglagesJoueur } from "../reglages/reglages";
+
+/** Ce que le jeu demande à la page. */
+export interface PageJeu {
+  /** Une scène neuve sur `timeline`, mise à la place de la précédente. */
+  scene(timeline: Timeline): SceneJeu;
+  /** Rend la scène courante. */
+  rendre(): void;
+  /** Affiche la vue de l'interface. */
+  afficher(vue: VueJeu): void;
+  /** Overlay de debug. */
+  debug: boolean;
+  /** Les réglages du joueur, déjà lus. */
+  reglages: ReglagesJoueur;
+  /** La base des Mix livrés de test (réglage `contenu`), à la place de `content/` et de config.json. */
+  contenu?: string | null;
+}
+
+/** Frames entre deux mises à jour de l'overlay de debug. */
+const FRAMES_DEBUG = 30;
+
+interface Session {
+  demande: DemandePartie;
+  partie: Partie;
+  juge: JugePage;
+  scene: SceneJeu;
+  hud: Hud;
+  bilan: Bilan;
+  pilote: PiloteDePartie;
+  /** Voit la sortie son absente (issue #299). */
+  veille: VeilleSortieSon;
+  /** La lumière d'Euphoria de l'Input Device actif. */
+  lumiere: LumiereEuphoria;
+  debrancher: () => void;
+}
+
+export class Jeu {
+  private readonly ecranBibliotheque = new EcranBibliotheque();
+  private readonly ecranPlaylists = new EcranPlaylists();
+  /** La Playlist en cours de jeu. */
+  private enchainement: EnchainementPlaylist | null = null;
+  /** Les Mix livrés d'une Playlist se téléchargent avant son lancement. */
+  private lancementPlaylist = false;
+  private readonly mesure = new MesureFrames();
+  private readonly modulePage: Promise<WebAssembly.Module>;
+  private ecran: Ecran = "menu";
+  /** L'erreur montrée au joueur, traduite à l'affichage ; `null` sans erreur. */
+  private erreur: unknown = null;
+  private avis: Avis[] = [];
+  /** La base IndexedDB du joueur. */
+  private readonly stockage = Stockage.ouvrir();
+  /** La Bibliothèque, ouverte et nettoyée. */
+  readonly bibliotheque: Promise<Bibliotheque>;
+  /** Les Mix livrés du manifeste ; aucun s'il est illisible. */
+  private readonly livres: Promise<MixLivre[]>;
+  /** `config.json`, lu au premier téléchargement d'un Mix livré. */
+  private configuration: Promise<Configuration> | null = null;
+  /** Le Mix livré en cours de téléchargement. */
+  private telechargement: string | null = null;
+
+  /** Les fichiers des Mix livrés servis avec le jeu : le manifeste, et `<slug>/` pour chaque Mix. */
+  private get catalogue(): string {
+    return this.page.contenu ?? `${this.base}content/`;
+  }
+  private moteur: MoteurWeb | null = null;
+  private session: Session | null = null;
+  private precedente: number | null = null;
+  private debug: VueDebug | null = null;
+  private framesDebug = 0;
+  /** L'écran des réglages ouvert, et de quoi débrancher sa lecture du clavier. */
+  private ecranReglages: { ecran: EcranReglages; debrancher: () => void } | null = null;
+  /** Les Input Devices connus ; le clavier lit le mapping des réglages à chaque Partie. */
+  readonly appareils: InputDevices;
+  private readonly xbox: DecouverteXbox;
+  /** La platine Wii par WebHID ; `null` hors de Chrome et d'Edge. */
+  private readonly wii: SourceWii | null;
+
+  readonly actions: ActionsJeu = {
+    choisirDossier: async () => {
+      if (!window.showDirectoryPicker) {
+        return false;
+      }
+      try {
+        const dossier = await window.showDirectoryPicker({ mode: "read" });
+        await this.importer(dossier.name, depuisDossier(dossier));
+      } catch (e) {
+        // Fenêtre fermée sans choix : rien ne change.
+        if (!(e instanceof DOMException && e.name === "AbortError")) {
+          this.erreur = e;
+        }
+      }
+      return true;
+    },
+    dossierChoisi: (liste) => {
+      const premier = liste[0]?.webkitRelativePath ?? "";
+      void this.importer(premier.slice(0, premier.indexOf("/")), Promise.resolve(depuisInput(liste)));
+    },
+    zipChoisi: (zip) => void this.importer(zip.name.replace(/\.zip$/i, ""), depuisZip(zip)),
+    choisirMix: (empreinte) => {
+      this.ecranBibliotheque.choisir(empreinte);
+      void this.telechargerChoisi();
+    },
+    choisirDifficulte: (code) => this.ecranBibliotheque.choisirDifficulte(code),
+    supprimerMix: (empreinte) => this.ecranBibliotheque.demanderSuppression(empreinte),
+    annulerSuppression: () => this.ecranBibliotheque.annulerSuppression(),
+    confirmerSuppression: () => {
+      const empreinte = this.ecranBibliotheque.confirmerSuppression();
+      if (empreinte !== null) {
+        void this.supprimer(empreinte);
+      }
+    },
+    jouer: () => {
+      const demande = this.ecranBibliotheque.demande();
+      if (demande && this.ecran === "menu") {
+        void this.demarrer(demande);
+      }
+    },
+    reprendre: () => this.session?.partie.reprendre(),
+    recommencer: () => {
+      const demande = this.session?.demande;
+      this.fermer();
+      if (demande) {
+        void this.demarrer(demande);
+      }
+    },
+    quitter: () => {
+      this.fermer();
+      this.ecran = this.retour();
+    },
+    ouvrirPlaylists: () => {
+      if (this.ecran === "menu") {
+        this.ecran = "playlists";
+      }
+    },
+    fermerPlaylists: () => {
+      if (this.ecran === "playlists" && !this.lancementPlaylist) {
+        this.ecran = "menu";
+      }
+    },
+    nouvellePlaylist: () =>
+      void this.ecrirePlaylists(async (stockage) => {
+        const { id } = await stockage.creerPlaylist(`Playlist ${this.ecranPlaylists.vue().playlists.length + 1}`, []);
+        return id;
+      }),
+    choisirPlaylist: (id) => this.ecranPlaylists.choisir(id),
+    renommerPlaylist: (nom) => {
+      const id = this.ecranPlaylists.vue().choisie?.id;
+      const propre = nom.trim();
+      if (id && propre) {
+        void this.ecrirePlaylists((stockage) => stockage.renommerPlaylist(id, propre));
+      }
+    },
+    ajouterMixPlaylist: (empreinte) => {
+      const id = this.ecranPlaylists.vue().choisie?.id;
+      if (id) {
+        void this.ecrirePlaylists((stockage) => stockage.ajouterMixPlaylist(id, empreinte));
+      }
+    },
+    retirerMixPlaylist: (place) => {
+      const id = this.ecranPlaylists.vue().choisie?.id;
+      if (id) {
+        void this.ecrirePlaylists((stockage) => stockage.retirerMixPlaylist(id, place));
+      }
+    },
+    deplacerMixPlaylist: (place, sens) => {
+      const choisie = this.ecranPlaylists.vue().choisie;
+      const autre = place + sens;
+      if (!choisie || autre < 0 || autre >= choisie.mix.length) {
+        return;
+      }
+      const mix = choisie.mix.map((m) => m.empreinte);
+      [mix[place], mix[autre]] = [mix[autre], mix[place]];
+      void this.ecrirePlaylists((stockage) => stockage.reordonnerPlaylist(choisie.id, mix));
+    },
+    choisirDifficultePlaylist: (code) => this.ecranPlaylists.choisirDifficulte(code),
+    supprimerPlaylist: (id) => this.ecranPlaylists.demanderSuppression(id),
+    annulerSuppressionPlaylist: () => this.ecranPlaylists.annulerSuppression(),
+    confirmerSuppressionPlaylist: () => {
+      const id = this.ecranPlaylists.confirmerSuppression();
+      if (id !== null) {
+        void this.ecrirePlaylists((stockage) => stockage.supprimerPlaylist(id));
+      }
+    },
+    lancerPlaylist: () => {
+      if (this.ecran === "playlists" && !this.lancementPlaylist) {
+        void this.lancerPlaylist();
+      }
+    },
+    suivant: () => {
+      const suivante = this.ecran === "fin" ? this.enchainement?.suivante() : null;
+      if (suivante) {
+        this.fermer();
+        void this.demarrer(suivante);
+      }
+    },
+    ouvrirReglages: () => {
+      if (this.ecran === "menu") {
+        this.ouvrirReglages();
+      }
+    },
+    fermerReglages: () => this.fermerReglages(),
+    capturerTouche: (action) => this.ecranReglages?.ecran.capturer(action),
+    toucheParDefaut: () => this.ecranReglages?.ecran.parDefaut(),
+    changerVolume: (volume) => this.ecranReglages?.ecran.changerVolume(volume),
+    choisirLangue: (langue) => this.ecranReglages?.ecran.changerLangue(langue),
+    choisirInputDevice: (valeur) => this.ecranReglages?.ecran.choisirInputDevice(valeur),
+    declarerPlatineXbox: (index, platine) => this.ecranReglages?.ecran.declarerPlatineXbox(index, platine),
+    choisirPlatineWii: () => this.ecranReglages?.ecran.choisirPlatineWii(),
+    calibrerPlatine: () => this.ecranReglages?.ecran.calibrer(),
+    commencerEtapeCalibration: () => this.ecranReglages?.ecran.commencerEtape(),
+    validerEtapeCalibration: () => void this.ecranReglages?.ecran.validerEtape(),
+    fermerCalibration: () => this.ecranReglages?.ecran.fermerCalibration(),
+    exporterSauvegarde: () => void this.sauvegarde.exporter(),
+    basculerMixesExport: (avecMixes) => this.sauvegarde.basculerMixes(avecMixes),
+    sauvegardeChoisie: (zip) => void this.sauvegarde.choisir(zip),
+    fusionnerSauvegarde: () => void this.sauvegarde.fusionner(),
+    remplacerSauvegarde: () => this.sauvegarde.remplacerTout(),
+    confirmerRemplacement: () => void this.sauvegarde.confirmer(),
+    annulerImportSauvegarde: () => this.sauvegarde.annuler(),
+  };
+
+  /** L'export et l'import de la sauvegarde, depuis l'écran des réglages (PRD M16, ticket 6). */
+  private readonly sauvegarde = new FluxSauvegarde({
+    exporter: async (avecMixes) => {
+      const zip = await exporterSauvegarde(await this.stockage, avecMixes ? await this.bibliotheque : null);
+      telecharger(zip, `dj-rro-sauvegarde-${new Date().toISOString().slice(0, 10)}.zip`);
+    },
+    lire: async (zip) => lireSauvegarde(new Uint8Array(await zip.arrayBuffer())),
+    vierge: async () => profilVierge(await this.stockage),
+    appliquer: async (lue, mode) => {
+      const bibliotheque = await this.bibliotheque.catch(() => null);
+      const messages = await appliquerSauvegarde(await this.stockage, bibliotheque, lue, mode);
+      await this.page.reglages.recharger();
+      // La Bibliothèque montre les Mix et les meilleurs scores importés.
+      await this.rafraichir();
+      // L'écran repart des réglages importés : la capture du clavier garde son propre mapping.
+      if (this.ecranReglages) {
+        this.ouvrirReglages();
+      }
+      return messages;
+    },
+  });
+
+  constructor(
+    private readonly page: PageJeu,
+    private readonly base: string,
+  ) {
+    this.modulePage = JugePage.compiler(`${base}rro_page.wasm`);
+    this.appareils = new InputDevices(new ClavierInputDevice(window, () => page.reglages.mapping));
+    this.appareils.choisir(page.reglages.inputDevice);
+    // Chaque platine relit sa calibration des Réglages : une nouvelle s'applique à chaud.
+    this.xbox = new DecouverteXbox(navigateurGamepad(), page.reglages.platinesXbox, () => page.reglages.calibrationXbox);
+    this.appareils.ajouterSource(this.xbox.source);
+    const hid = hidDuNavigateur();
+    this.wii = hid ? new SourceWii(hid, () => this.moduleWii(), () => page.reglages.calibrationWii) : null;
+    if (this.wii) {
+      this.appareils.ajouterSource(this.wii.source);
+    }
+    page.reglages.abonner(() => {
+      this.moteur?.setVolume(page.reglages.volume);
+      this.appareils.choisir(page.reglages.inputDevice);
+      this.xbox.declarer(page.reglages.platinesXbox);
+    });
+    this.livres = chargerManifeste(`${this.catalogue}manifeste.json`).catch((e: unknown) => {
+      this.erreur = new ErreurJoueur("erreurs.livres.indisponibles", { cause: e });
+      return [];
+    });
+    this.bibliotheque = this.stockage.then(async (stockage) => {
+      const bibliotheque = await Bibliotheque.ouvrir(this.modulePage, { stockage });
+      const disparus = await bibliotheque.nettoyer();
+      this.avis = disparus.map((e) => unAvis("bibliotheque.avis.disparu", { titre: e.titre || e.empreinte.slice(0, 8) }));
+      await this.rafraichir();
+      return bibliotheque;
+    });
+    this.bibliotheque.catch((e: unknown) => {
+      this.erreur = new ErreurJoueur("erreurs.bibliotheque.indisponible", { cause: e });
+    });
+  }
+
+  private moduleRro: Promise<WebAssembly.Module> | null = null;
+
+  /** rro_web.wasm pour le décodeur de la platine Wii, compilé à la première Wiimote. */
+  private moduleWii(): Promise<WebAssembly.Module> {
+    return (this.moduleRro ??= WebAssembly.compileStreaming(fetch(`${this.base}rro_web.wasm`)));
+  }
+
+  /** Recharge la liste de la Bibliothèque (ses entrées et les scores) et les Playlists. */
+  private async rafraichir(): Promise<void> {
+    const stockage = await this.stockage;
+    this.ecranBibliotheque.charger(await stockage.mixes(), await stockage.tousLesScores(), await this.livres);
+    this.ecranPlaylists.charger(await stockage.playlists(), await stockage.tousLesPassages(), this.ecranBibliotheque.disponibles());
+  }
+
+  /** L'écran où revenir hors d'une Partie : celui des Playlists si une Playlist était lancée. */
+  private retour(): Ecran {
+    const playlist = this.enchainement !== null;
+    this.enchainement = null;
+    return playlist ? "playlists" : "menu";
+  }
+
+  /** Écrit dans les Playlists, recharge l'écran, et choisit la Playlist dont `ecrire` rend l'identifiant. */
+  private async ecrirePlaylists(ecrire: (stockage: Stockage) => Promise<string | void>): Promise<void> {
+    this.erreur = null;
+    try {
+      const id = await ecrire(await this.stockage);
+      await this.rafraichir();
+      if (id) {
+        this.ecranPlaylists.choisir(id);
+      }
+    } catch (e) {
+      this.erreur = e;
+    }
+  }
+
+  /** Télécharge les Mix livrés de la Playlist choisie, puis lance sa première Partie. */
+  private async lancerPlaylist(): Promise<void> {
+    const lancement = this.ecranPlaylists.lancement();
+    if (!lancement) {
+      return;
+    }
+    this.lancementPlaylist = true;
+    this.erreur = null;
+    try {
+      const livres = await this.livres;
+      for (const empreinte of lancement.aTelecharger) {
+        const livre = livres.find((l) => l.empreinte === empreinte);
+        if (!livre) {
+          throw new ErreurJoueur("erreurs.playlist.livreAbsent", { empreinte: empreinte.slice(0, 8) });
+        }
+        this.avis = [unAvis("bibliotheque.avis.telechargement", { titre: livre.titre })];
+        const contenu = this.page.contenu ?? (await (this.configuration ??= lireConfiguration())).contenu;
+        await (await this.bibliotheque).telechargerLivre(livre, { jeu: this.catalogue, contenu });
+      }
+      this.avis = [];
+      await this.rafraichir();
+    } catch (e) {
+      this.configuration = null;
+      this.avis = [];
+      this.erreur = new ErreurJoueur("erreurs.playlist.lancement", { cause: e });
+      return;
+    } finally {
+      this.lancementPlaylist = false;
+    }
+    if (this.ecran !== "playlists") {
+      return;
+    }
+    this.enchainement = new EnchainementPlaylist(lancement);
+    await this.demarrer(this.enchainement.partie);
+  }
+
+  /**
+   * Télécharge le Mix choisi s'il est un Mix livré pas encore téléchargé : un seul à la fois ; à la
+   * fin d'un téléchargement, le Mix choisi entre-temps est téléchargé à son tour.
+   */
+  private async telechargerChoisi(): Promise<void> {
+    const empreinte = this.ecranBibliotheque.aTelecharger();
+    const livre = (await this.livres).find((l) => l.empreinte === empreinte);
+    if (!livre || this.telechargement !== null) {
+      return;
+    }
+    this.telechargement = livre.empreinte;
+    this.erreur = null;
+    this.avis = [];
+    this.ecranBibliotheque.progression(livre.empreinte, 0, livre.taille);
+    try {
+      const contenu = this.page.contenu ?? (await (this.configuration ??= lireConfiguration())).contenu;
+      const bibliotheque = await this.bibliotheque;
+      const { persistant } = await bibliotheque.telechargerLivre(livre, { jeu: this.catalogue, contenu }, (recus, total) =>
+        this.ecranBibliotheque.progression(livre.empreinte, recus, total),
+      );
+      await this.rafraichir();
+      this.avis = persistant ? [] : [unAvis("bibliotheque.avis.nonPersistant")];
+    } catch (e) {
+      // Une configuration illisible sera relue au prochain essai.
+      this.configuration = null;
+      this.erreur = e instanceof ErreurQuota ? e : new ErreurJoueur("erreurs.livre.nonTelecharge", { titre: livre.titre, cause: e });
+    } finally {
+      this.telechargement = null;
+      this.ecranBibliotheque.finTelechargement();
+    }
+    if (this.erreur === null && this.ecranBibliotheque.aTelecharger() !== null) {
+      await this.telechargerChoisi();
+    }
+  }
+
+  /** Supprime le Mix `empreinte` : ses fichiers et son entrée, pas ses scores. Un Mix livré reste listé. */
+  private async supprimer(empreinte: string): Promise<void> {
+    this.erreur = null;
+    try {
+      await (await this.bibliotheque).supprimer(empreinte);
+    } catch (e) {
+      this.erreur = e;
+    }
+    await this.rafraichir().catch(() => {});
+  }
+
+  /** Importe le Mix `nom` dont `source` donne les fichiers, puis le choisit dans la Bibliothèque. */
+  private async importer(nom: string, source: Promise<Map<string, Blob>>): Promise<void> {
+    this.erreur = null;
+    this.avis = [unAvis("bibliotheque.avis.import", { nom })];
+    try {
+      const bibliotheque = await this.bibliotheque;
+      const { entree, doublon, persistant } = await bibliotheque.importer(await source);
+      await this.rafraichir();
+      this.ecranBibliotheque.choisir(entree.empreinte);
+      this.avis = [
+        ...(doublon ? [unAvis("bibliotheque.avis.doublon", { titre: entree.titre || nom })] : []),
+        ...(persistant ? [] : [unAvis("bibliotheque.avis.nonPersistant")]),
+      ];
+    } catch (e) {
+      this.avis = [];
+      this.erreur = e;
+    }
+  }
+
+  /** Notes entrées dans le highway depuis le début de la Partie (mode test). */
+  get notesRendues(): number {
+    return this.session?.scene.notesRendues ?? 0;
+  }
+
+  /** Une frame, à l'instant `maintenant` de requestAnimationFrame (ms). */
+  frame(maintenant: number): void {
+    const dt = this.precedente === null ? 0 : maintenant - this.precedente;
+    this.precedente = maintenant;
+    const s = this.session;
+    if (s && this.ecran === "partie" && s.veille.frame(maintenant, s.partie.enPause)) {
+      this.sansSortie();
+    } else if (s && this.ecran === "partie") {
+      if (dt > 0) {
+        this.mesure.ajouter(dt);
+      }
+      const tick = s.partie.tick();
+      s.hud.maj(tick.resultats, s.partie.etat);
+      s.bilan.maj(tick.resultats, s.partie.etat);
+      s.lumiere.maj(this.appareils.actif, s.partie.etat);
+      const etat = s.pilote.etat(tick, s.partie.etat);
+      if (etat) {
+        s.scene.frame(etat, maintenant / 1000, dt / 1000);
+      }
+      if (tick.vientDeFinir) {
+        s.debrancher();
+        this.ecran = "fin";
+        const partie = crypto.randomUUID();
+        const passage = this.finDansLaPlaylist(partie, s.partie.etat?.score ?? null);
+        void this.garderPartie(s, partie, passage);
+      }
+    }
+    if (this.ecran === "partie" || this.ecran === "fin") {
+      this.page.rendre();
+    }
+    this.page.afficher(this.vue());
+  }
+
+  /**
+   * Harnais des tests Playwright : les commandes `mots` d'un script (8 mots chacun), datées en
+   * Output Clock depuis le Play du script, recalées sur la Partie en cours une fois qu'elle joue.
+   * Renvoie le nombre de commandes refusées par la file.
+   */
+  async scripter(mots: number[]): Promise<number> {
+    const moteur = this.moteur;
+    if (!moteur) {
+      throw new Error("no Partie");
+    }
+    let snap = moteur.snapshot();
+    while (snap?.state !== F.STATE_PLAYING) {
+      await new Promise(requestAnimationFrame);
+      snap = moteur.snapshot();
+    }
+    // Le script joue depuis l'Output Clock 0 : sa Song Position y vaut l'Output Clock.
+    const decalage = snap.outputClock - snap.songPosition;
+    const messages = Int32Array.from(mots);
+    const vue = new DataView(messages.buffer);
+    for (let debut = 0; debut < messages.length; debut += F.MOTS_COMMANDE) {
+      const at = debut * 4 + 8;
+      vue.setFloat64(at, vue.getFloat64(at, true) + decalage, true);
+    }
+    return moteur.envoyerMessages(messages);
+  }
+
+  /** Harnais des tests Playwright : l'Enregistrement de la Partie en cours jusqu'ici, compressé. */
+  enregistrementEnCours(): Uint8Array | null {
+    return this.session ? encoderEnregistrement(this.session.partie.enregistrement()) : null;
+  }
+
+  private async demarrer(demande: DemandePartie): Promise<void> {
+    this.ecran = "chargement";
+    this.erreur = null;
+    try {
+      // L'AudioContext est créé dans le geste de l'utilisateur (le clic sur Jouer).
+      const moteur = (this.moteur ??= await MoteurWeb.creer(`${this.base}rro_web.wasm`));
+      const reglages = this.page.reglages;
+      moteur.setOffsets(reglages.offsets);
+      moteur.setVolume(reglages.volume);
+      const fichiers = await (await this.bibliotheque).fichiers(demande.empreinte);
+      const fichierChart = fichiers.get(fichierDuChart(DIFFICULTES[demande.difficulte - 1]));
+      if (!fichierChart) {
+        throw new ErreurJoueur("erreurs.partie.chartManquant", { difficulte: DIFFICULTES[demande.difficulte - 1], titre: demande.titre });
+      }
+      const framesMix = await moteur.loadMix(fichiers, demande.difficulte);
+      const chart = new Uint8Array(await fichierChart.arrayBuffer());
+      const juge = JugePage.creer(await this.modulePage, chart, demande.difficulte, framesMix);
+      const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones()));
+      const partie = new Partie(moteur, juge);
+      const debrancherAppareil = this.appareils.brancher(moteur);
+      const arreterPause = ecouterPause(window, () => partie.basculerPause());
+      const lumiere = new LumiereEuphoria();
+      const session: Session = {
+        demande,
+        partie,
+        juge,
+        scene,
+        hud: new Hud(),
+        bilan: new Bilan(),
+        pilote: new PiloteDePartie(),
+        veille: new VeilleSortieSon(moteur),
+        lumiere,
+        debrancher: () => {
+          debrancherAppareil();
+          arreterPause();
+          lumiere.eteindre();
+        },
+      };
+      this.session = session;
+      this.mesure.reinitialiser();
+      this.debug = null;
+      // Le bouton Jouer garderait le focus : Espace (Euphoria) le cliquerait.
+      (document.activeElement as HTMLElement | null)?.blur();
+      // Sans sortie son reconnue, l'AudioContext ne démarre pas : la Partie resterait figée.
+      void moteur.play().then(
+        () => this.session === session && session.veille.contexteMuet() && this.sansSortie(),
+        () => this.session === session && this.sansSortie(),
+      );
+      this.ecran = "partie";
+    } catch (e) {
+      this.moteur?.fermer();
+      this.erreur = e;
+      this.ecran = this.retour();
+    }
+  }
+
+  /** La Partie en cours de la Playlist est finie : le Passage de Playlist si c'était la dernière. */
+  private finDansLaPlaylist(partie: string, score: number | null): PassagePlaylist | null {
+    if (!this.enchainement || score === null) {
+      return null;
+    }
+    this.enchainement.finie(partie, score);
+    return this.enchainement.passage(crypto.randomUUID(), Date.now());
+  }
+
+  /** Garde le score et l'Enregistrement d'une Partie finie d'identifiant `partie`, puis le Passage de Playlist qu'elle termine. */
+  private async garderPartie(s: Session, partie: string, passage: PassagePlaylist | null): Promise<void> {
+    const etat = s.partie.etat;
+    if (etat === null) {
+      return;
+    }
+    try {
+      const stockage = await this.stockage;
+      await stockage.enregistrerPartie(
+        { partie, empreinteChart: s.demande.empreinteChart, score: etat.score, finieLe: Date.now() },
+        encoderEnregistrement(s.partie.enregistrement()),
+      );
+      if (passage) {
+        await stockage.enregistrerPassage(passage);
+      }
+      await this.rafraichir();
+    } catch (e) {
+      this.erreur = new ErreurJoueur("erreurs.partie.scoreNonGarde", { cause: e });
+    }
+  }
+
+  /** La sortie son ne joue pas : retour au menu avec le message. */
+  private sansSortie(): void {
+    this.fermer();
+    this.ecran = this.retour();
+    this.erreur = ERREUR_SANS_SORTIE;
+  }
+
+  private ouvrirReglages(): void {
+    this.ecranReglages?.ecran.fermerCalibration();
+    this.ecranReglages?.debrancher();
+    const ecran = new EcranReglages(
+      this.page.reglages,
+      null,
+      STOCKAGE_INCONNU,
+      this.sauvegarde,
+      this.appareils,
+      this.xbox,
+      this.wii,
+    );
+    // Échap annule une capture ; hors capture, il ferme l'écran. La capture lit `keydown`.
+    const lire = (e: Event) => {
+      const touche = e as KeyboardEvent;
+      if (!ecran.keydown(touche) && touche.code === "Escape") {
+        this.fermerReglages();
+      }
+    };
+    window.addEventListener("keydown", lire);
+    this.ecranReglages = { ecran, debrancher: () => window.removeEventListener("keydown", lire) };
+    this.ecran = "reglages";
+    void Promise.all([dispositionDuClavier(), etatDuStockage()]).then(([disposition, stockage]) =>
+      ecran.maj(disposition, stockage),
+    );
+  }
+
+  private fermerReglages(): void {
+    this.ecranReglages?.ecran.fermerCalibration();
+    this.ecranReglages?.debrancher();
+    this.ecranReglages = null;
+    if (this.ecran === "reglages") {
+      this.ecran = "menu";
+    }
+  }
+
+  /** Arrête la Partie en cours et libère son Mix et son Judge. */
+  private fermer(): void {
+    const s = this.session;
+    if (!s) {
+      return;
+    }
+    s.debrancher();
+    s.partie.detruire();
+    s.juge.liberer();
+    this.moteur?.fermer();
+    this.session = null;
+  }
+
+  private vue(): VueJeu {
+    const s = this.session;
+    return {
+      ecran: this.ecran,
+      bibliotheque: this.ecranBibliotheque.vue(),
+      hud: (s?.hud ?? new Hud()).vue(),
+      pause: s?.partie.enPause ?? false,
+      bilan: (s?.bilan ?? new Bilan()).vue(),
+      debug: this.page.debug ? this.vueDebug() : null,
+      reglages: this.ecranReglages?.ecran.vue() ?? null,
+      playlists: this.ecranPlaylists.vue(),
+      enchainement: this.enchainement?.vue() ?? null,
+      lancementPlaylist: this.lancementPlaylist,
+      erreur: this.erreur === null ? "" : texteErreur(this.erreur),
+      avis: this.avis,
+    };
+  }
+
+  private vueDebug(): VueDebug {
+    if (this.debug === null || ++this.framesDebug >= FRAMES_DEBUG) {
+      this.framesDebug = 0;
+      const ms = (p: number) => (this.mesure.frames === 0 ? "–" : this.mesure.centile(p).toFixed(1));
+      this.debug = {
+        p50: ms(0.5),
+        p99: ms(0.99),
+        auDela: `${this.mesure.auDela} / ${this.mesure.frames}`,
+        jetes: String(this.session?.partie.evenementsJetes ?? 0),
+        appareil: this.appareils.actif.mesures?.() ?? "",
+      };
+    }
+    return this.debug;
+  }
+}
+
+/** Donne `octets` au joueur, en téléchargement, sous le nom `nom`. */
+function telecharger(octets: Uint8Array, nom: string): void {
+  const url = URL.createObjectURL(new Blob([octets as Uint8Array<ArrayBuffer>], { type: "application/zip" }));
+  const lien = document.createElement("a");
+  lien.href = url;
+  lien.download = nom;
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

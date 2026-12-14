@@ -1,0 +1,15 @@
+[package]
+name = "rro-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rro-core = { path = "../rro-core" }
+# cpal : sortie audio de `rro-cli play` (ADR 0002) ; terminal-keyboard : son clavier (PRD M2) ;
+# wii et midi : platine Wii (PRD M3) et contrôleur MIDI (PRD M7b, `midi-learn`, `play --midi`).
+rro-adapters = { path = "../rro-adapters", features = ["cpal", "terminal-keyboard", "wii", "midi"] }
+rro-import = { path = "../rro-import" }
+# Trace de `judge-trace` (PRD M13) : serde_json, déjà dans le workspace (rro-adapters).
+serde_json = "1.0.154"

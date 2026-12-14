@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "markers": [
+    { "type": "tempo", "start_us": 0, "beat_us": 500000 },
+    { "type": "section", "start_us": 0, "name": "A" },
+    { "type": "section", "start_us": 8000000, "name": "B" }
+  ],
+  "notes": [
+    { "type": "tap", "lane": "green", "start_us": 1000000, "end_us": 3000000 },
+    { "type": "tap", "lane": "blue", "start_us": 4000000, "end_us": 6000000 },
+    { "type": "tap", "lane": "red", "start_us": 7000000, "end_us": 9000000 },
+    { "type": "tap", "lane": "green", "start_us": 10000000 },
+    { "type": "tap", "lane": "green", "start_us": 11000000, "end_us": 13000000 }
+  ],
+  "zones": []
+}

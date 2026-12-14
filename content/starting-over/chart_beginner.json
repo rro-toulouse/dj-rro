@@ -1,0 +1,1785 @@
+{
+  "format": 1,
+  "markers": [
+    {
+      "type": "tempo",
+      "start_us": 404000,
+      "beat_us": 485044
+    },
+    {
+      "type": "section",
+      "start_us": 404000,
+      "name": "Intro"
+    },
+    {
+      "type": "section",
+      "start_us": 15925423,
+      "name": "Instru 1"
+    },
+    {
+      "type": "section",
+      "start_us": 31446846,
+      "name": "Instru 2"
+    },
+    {
+      "type": "section",
+      "start_us": 46968268,
+      "name": "Instru 3"
+    },
+    {
+      "type": "section",
+      "start_us": 62489691,
+      "name": "Instru 4"
+    },
+    {
+      "type": "section",
+      "start_us": 78011114,
+      "name": "Instru 5"
+    },
+    {
+      "type": "section",
+      "start_us": 93532537,
+      "name": "Refrain 1"
+    },
+    {
+      "type": "section",
+      "start_us": 109053960,
+      "name": "Instru 6"
+    },
+    {
+      "type": "section",
+      "start_us": 124575382,
+      "name": "Refrain 2"
+    },
+    {
+      "type": "section",
+      "start_us": 140096805,
+      "name": "Instru 7"
+    },
+    {
+      "type": "section",
+      "start_us": 155618228,
+      "name": "Instru 8"
+    },
+    {
+      "type": "section",
+      "start_us": 171139651,
+      "name": "Instru 9"
+    },
+    {
+      "type": "section",
+      "start_us": 186661074,
+      "name": "Instru 10"
+    },
+    {
+      "type": "section",
+      "start_us": 202182496,
+      "name": "Instru 11"
+    },
+    {
+      "type": "section",
+      "start_us": 217703919,
+      "name": "Instru 12"
+    },
+    {
+      "type": "section",
+      "start_us": 233225342,
+      "name": "Instru 13"
+    },
+    {
+      "type": "section",
+      "start_us": 248746765,
+      "name": "Instru 14"
+    },
+    {
+      "type": "section",
+      "start_us": 264268188,
+      "name": "Refrain 3"
+    },
+    {
+      "type": "section",
+      "start_us": 279789610,
+      "name": "Outro"
+    }
+  ],
+  "notes": [
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 404000
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 8649756
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 9619845
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 10589934
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 11560023
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 12045067
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 12045067
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 13985245
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 14470289
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 14955334
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 15440378
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 15925423
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 15925423
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 16410467
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 16895512
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 17865601
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 17865601
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 18350645
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 18835690
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 19320734
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 19805778
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 19805778
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 20290823
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 21745956
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 25626312
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 26111357
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 27081445
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 27566490
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 27566490
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 29506668
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 31446846
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 34357112
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 34842157
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 35327201
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 38722513
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 39207557
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 39692601
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 41147735
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 43087913
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "direction": "any",
+      "start_us": 43087913,
+      "end_us": 45028091
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 45028091
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 46968268
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 48908446
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 54728980
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 56669158
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 58609335
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 59094380
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 60549513
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 62489691
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 64914914
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 66370047
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 69280314
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 70250403
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 71220492
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 72190580
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 72190580
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 72675625
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 74130758
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "direction": "any",
+      "start_us": 74130758,
+      "end_us": 76070936
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 76070936
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 78011114
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 79951292
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 79951292
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 82376514
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 85771825
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 87712003
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 89652181
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 91592359
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 93532537
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 95472715
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 96442804
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 99353070
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "direction": "any",
+      "start_us": 99353070,
+      "end_us": 101293248
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 102748382
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 103233426
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 103718470
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 104203515
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 104688559
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 105173604
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 106628737
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 107113782
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 107598826
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 108083871
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 109053960
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 110994137
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 114389449
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 115359538
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 116814671
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 118754849
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 120695027
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 122635205
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 124090338
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 124575382
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 125060427
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 126515560
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 127485649
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 128455738
+    },
+    {
+      "type": "scratch",
+      "lane": "green",
+      "direction": "any",
+      "start_us": 130395916,
+      "end_us": 132336094
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 130880960
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 134276272
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 135246361
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 136216449
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 138156627
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 139126716
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 140096805
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 142036983
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 147857517
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 152222917
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 153678050
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 153678050
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 154163095
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 154648139
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 155133184
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 155618228
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 155618228
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 156103272
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 156588317
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 157558406
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 157558406
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 158043450
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 158528495
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 159013539
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 159498584
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 159983628
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 160468673
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 160953717
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 161438762
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 161923806
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 162893895
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 163378939
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 163863984
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 165319117
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 167259295
+    },
+    {
+      "type": "scratch",
+      "lane": "green",
+      "direction": "any",
+      "start_us": 167259295,
+      "end_us": 169199473
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 167259295
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 167744340
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 169684517
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 170169562
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 170654606
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 171624695
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 172109740
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 173079829
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 175020006
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 175505051
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 175990095
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 176960184
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 178415318
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 178900362
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 180840540
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 182780718
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 184720896
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 186661074
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 186661074
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 188601251
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 188601251
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 190056385
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 194421785
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 196361963
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 198302141
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "direction": "any",
+      "start_us": 198302141,
+      "end_us": 200242319
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 200242319
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 201212407
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 202182496
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 205092763
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 206062852
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 209943208
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 211398341
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 211883386
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 211883386
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 213823563
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 213823563
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 214793652
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 215763741
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 217703919
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 219644097
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 225464631
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 226919764
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 227404808
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 227404808
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 229344986
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "direction": "any",
+      "start_us": 229344986,
+      "end_us": 231285164
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 231285164
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 233225342
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 233225342
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 235165520
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 235165520
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 240986053
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 241471098
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 242926231
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 242926231
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 244866409
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 246806587
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 248746765
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 250686943
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 256507476
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 258447654
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 258447654
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 260387832
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "direction": "any",
+      "start_us": 260387832,
+      "end_us": 262328010
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 262328010
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 263298099
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 264268188
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 266208365
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 266693410
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 267178454
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 268148543
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 269603677
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 270088721
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 270573766
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 272028899
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 273969077
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 274454121
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 274939166
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 274939166
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 275424210
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 275909255
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 276394299
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 276879344
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 277364388
+    },
+    {
+      "type": "crossfade",
+      "target": "green",
+      "start_us": 277849432
+    },
+    {
+      "type": "tap",
+      "lane": "green",
+      "start_us": 278334477
+    },
+    {
+      "type": "crossfade",
+      "target": "blue",
+      "start_us": 278819521
+    },
+    {
+      "type": "tap",
+      "lane": "red",
+      "start_us": 279304566
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 279789610
+    },
+    {
+      "type": "tap",
+      "lane": "blue",
+      "start_us": 280274655
+    },
+    {
+      "type": "crossfade",
+      "target": "centre",
+      "start_us": 285610144
+    }
+  ],
+  "zones": [
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 12045067,
+      "end_us": 15925423
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 17865601,
+      "end_us": 19805778
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 19805778,
+      "end_us": 21745956
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 25626312,
+      "end_us": 27566490
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 27566490,
+      "end_us": 31446846
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 29506668,
+      "end_us": 31446846
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 35327201,
+      "end_us": 39207557
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 41147735,
+      "end_us": 43087913
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 43087913,
+      "end_us": 46968268
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "start_us": 43087913,
+      "end_us": 45028091
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 45028091,
+      "end_us": 46968268
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 48908446,
+      "end_us": 54728980
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 56669158,
+      "end_us": 58609335
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 58609335,
+      "end_us": 62489691
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 60549513,
+      "end_us": 62489691
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 66370047,
+      "end_us": 70250403
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 72190580,
+      "end_us": 74130758
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 74130758,
+      "end_us": 78011114
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "start_us": 74130758,
+      "end_us": 76070936
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 76070936,
+      "end_us": 78011114
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 79951292,
+      "end_us": 85771825
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 87712003,
+      "end_us": 89652181
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 89652181,
+      "end_us": 93532537
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 91592359,
+      "end_us": 93532537
+    },
+    {
+      "type": "euphoria",
+      "lane": "red",
+      "start_us": 93532537,
+      "end_us": 101293248
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 95472715,
+      "end_us": 96442804
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 96442804,
+      "end_us": 99353070
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "start_us": 99353070,
+      "end_us": 101293248
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 103233426,
+      "end_us": 104203515
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 104203515,
+      "end_us": 105173604
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 107113782,
+      "end_us": 108083871
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 108083871,
+      "end_us": 109053960
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 110994137,
+      "end_us": 116814671
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 118754849,
+      "end_us": 120695027
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 120695027,
+      "end_us": 124575382
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 122635205,
+      "end_us": 124575382
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 126515560,
+      "end_us": 127485649
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 127485649,
+      "end_us": 128455738
+    },
+    {
+      "type": "scratch",
+      "lane": "green",
+      "start_us": 130395916,
+      "end_us": 132336094
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 134276272,
+      "end_us": 135246361
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 135246361,
+      "end_us": 136216449
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 136216449,
+      "end_us": 138156627
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 138156627,
+      "end_us": 139126716
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 139126716,
+      "end_us": 140096805
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 142036983,
+      "end_us": 147857517
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 151737872,
+      "end_us": 155618228
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 153678050,
+      "end_us": 155618228
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 157558406,
+      "end_us": 163378939
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 165319117,
+      "end_us": 167259295
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 167259295,
+      "end_us": 171139651
+    },
+    {
+      "type": "scratch",
+      "lane": "green",
+      "start_us": 167259295,
+      "end_us": 169199473
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 176960184,
+      "end_us": 178900362
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 180840540,
+      "end_us": 182780718
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 182780718,
+      "end_us": 186661074
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 184720896,
+      "end_us": 186661074
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 188601251,
+      "end_us": 194421785
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 196361963,
+      "end_us": 198302141
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 198302141,
+      "end_us": 202182496
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "start_us": 198302141,
+      "end_us": 200242319
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 200242319,
+      "end_us": 202182496
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 206062852,
+      "end_us": 209943208
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 211883386,
+      "end_us": 213823563
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 213823563,
+      "end_us": 217703919
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 215763741,
+      "end_us": 217703919
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 219644097,
+      "end_us": 225464631
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 227404808,
+      "end_us": 229344986
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 229344986,
+      "end_us": 233225342
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "start_us": 229344986,
+      "end_us": 231285164
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 231285164,
+      "end_us": 233225342
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 235165520,
+      "end_us": 240986053
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 242926231,
+      "end_us": 244866409
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 244866409,
+      "end_us": 248746765
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 246806587,
+      "end_us": 248746765
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 250686943,
+      "end_us": 256507476
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 258447654,
+      "end_us": 260387832
+    },
+    {
+      "type": "fx",
+      "lane": "blue",
+      "effect": "filter",
+      "start_us": 260387832,
+      "end_us": 264268188
+    },
+    {
+      "type": "scratch",
+      "lane": "blue",
+      "start_us": 260387832,
+      "end_us": 262328010
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 262328010,
+      "end_us": 264268188
+    },
+    {
+      "type": "euphoria",
+      "lane": "red",
+      "start_us": 264268188,
+      "end_us": 272028899
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 266208365,
+      "end_us": 267178454
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 267178454,
+      "end_us": 268148543
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 268148543,
+      "end_us": 270088721
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 273969077,
+      "end_us": 274939166
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 274939166,
+      "end_us": 275909255
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 277849432,
+      "end_us": 278819521
+    },
+    {
+      "type": "forced-centre",
+      "lane": "red",
+      "start_us": 278819521,
+      "end_us": 279789610
+    }
+  ]
+}

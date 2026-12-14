@@ -1,0 +1,63 @@
+{
+  "inattendue": "Unexpected error: {detail}",
+
+  "mix.FichierManquant": "{fichier} is missing",
+  "mix.TexteNonUtf8": "{fichier} is not UTF-8 text",
+  "mix.JsonIllisible": "{fichier}: {detail}",
+  "mix.FormatInconnu": "{fichier}: format {format} is not supported (format {attendu} expected)",
+  "mix.StemDouble": "{flac} and {opus}: only one file per Lane",
+  "mix.CodecsMelanges": "{reference} and {fichier}: the three Stems must use the same codec",
+  "mix.AudioIllisible": "{fichier}: {detail}",
+  "mix.FrequenceInvalide": "{fichier} is at {frequence} Hz, {attendue} Hz expected",
+  "mix.PasStereo": {
+    "one": "{fichier} has {n} channel, stereo expected",
+    "other": "{fichier} has {n} channels, stereo expected"
+  },
+  "mix.DureeDifferente": "Stem lengths differ: {reference} has {framesReference} frames, {fichier} has {frames}",
+  "mix.ChartInvalide": "{fichier}: {detail}",
+  "mix.ChartInvalide.element": "{fichier}: {element} {index}: {detail}",
+  "mix.SlotInconnu": "Unknown Mix file slot: {slot}",
+  "mix.DifficulteInconnue": "Unknown Difficulty: {difficulte}",
+  "mix.DureeInvalide": "Invalid Mix length: {frames} frames",
+  "mix.Io": "{fichier}: {detail}",
+
+  "import.sansMixJson": "No mix.json, neither at the root nor in a folder: this is not a native Mix.",
+  "import.plusieursMixJson": "Several folders contain a mix.json: import them one at a time.",
+  "import.zipIllisible": "Unreadable zip: {detail}",
+  "quota": "Not enough space for this Mix: it needs {necessaire} MB, {libre} MB are left.",
+
+  "manifeste.invalide": "the bundled Mixes manifest is invalid (Mix {mix}): {raison}.",
+  "manifeste.format": "the bundled Mixes manifest has an unknown format ({format}).",
+  "manifeste.sansListe": "the bundled Mixes manifest has no list of Mixes.",
+  "manifeste.doublon": "the bundled Mixes manifest lists the fingerprint of “{titre}” twice.",
+  "manifeste.indisponible": "the bundled Mixes manifest is unavailable (HTTP {statut}).",
+  "manifeste.illisible": "the bundled Mixes manifest is unreadable.",
+  "configuration.illisible": "config.json is unreadable: {detail}",
+  "livres.indisponibles": "Bundled Mixes unavailable: {cause}",
+  "livre.empreinte": "The files received for “{titre}” do not match the manifest's fingerprint: the Mix is refused.",
+  "livre.reseau": "Downloading “{titre}” failed ({url}): {detail}",
+  "livre.http": "Downloading “{titre}” failed: {url} returned HTTP {statut}.",
+  "livre.nonTelecharge": "“{titre}” is not downloaded: {cause}",
+  "bibliotheque.indisponible": "Library unavailable: {cause}",
+
+  "playlist.livreAbsent": "The bundled Mix {empreinte} is no longer in the manifest.",
+  "playlist.lancement": "The Playlist does not start: {cause}",
+  "partie.chartManquant": "The {difficulte} Chart of “{titre}” is missing.",
+  "partie.scoreNonGarde": "Score not saved: {cause}",
+  "audio.sansSortie": "No sound output: check Chrome's audio device, then start the game again.",
+
+  "sauvegarde.pasUnZip": "This file is not a readable zip: {detail}",
+  "sauvegarde.pasUneSauvegarde": "No {fichier}: this zip is not a dj-rro save.",
+  "sauvegarde.versionInvalide": "{fichier} does not contain a valid schema version.",
+  "sauvegarde.tropRecente": "This save comes from a newer version of the game (schema v{version}, the game reads up to v{max}): update the game to import it.",
+  "sauvegarde.sectionIllisible": "The “{section}” section of the save is unreadable.",
+  "sauvegarde.restauration": "its files do not match its fingerprint.",
+  "sauvegarde.mixNonRestaure": "“{titre}” is not restored: {cause}",
+  "sauvegarde.bibliothequeIndisponible": "Library unavailable: the Mixes of the save are not restored.",
+
+  "wii.extensionInconnue": "unknown extension: {id} (is the Wii turntable plugged into the Wiimote?)",
+  "wii.sansReponse": "no answer from the Wiimote ({etape})",
+  "wii.lectureRejetee": "read rejected, code {code} ({etape})",
+  "wii.ecritureRejetee": "write rejected, code {code} ({etape})",
+  "wii.envoiRefuse": "sendReport({rapport}) refused ({etape}): {detail}"
+}

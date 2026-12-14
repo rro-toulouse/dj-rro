@@ -1,0 +1,122 @@
+{
+  "format": 1,
+  "mixes": [
+    {
+      "slug": "ascend",
+      "empreinte": "1c44a49e15329efcde5b48208d1be7168cb2d92e7138325f1ede62794f2957cd",
+      "titre": "Ascend",
+      "artiste": "Tricks & Traps",
+      "licence": {
+        "spdx": "CC0-1.0",
+        "auteur": "Tricks & Traps",
+        "source": "https://opengameart.org/content/free-rhythm-game-music-pack-1"
+      },
+      "charts": [
+        {
+          "difficulte": "beginner",
+          "empreinteChart": "1b23902a9fe8affd08811a1983074a94d6a900995bef0b39a87776969fad4c6d"
+        },
+        {
+          "difficulte": "easy",
+          "empreinteChart": "45752d26b0b9f4ffbf9543133eb4d73b5de522cc4ae12ef4b63ffc2046d0e583"
+        },
+        {
+          "difficulte": "medium",
+          "empreinteChart": "a4605bc34d980917b41c33fc341c86186383215b1b0f684fb8ca6880418ba8a6"
+        },
+        {
+          "difficulte": "hard",
+          "empreinteChart": "13140af73cd7a8f89c704aacbc1f7cc24b9473f7827682df3d8fbfb2f573c5ec"
+        },
+        {
+          "difficulte": "expert",
+          "empreinteChart": "f94754fac9b428cbd60b6c1b96220c119ffce82d8adc4377411f03939abb3549"
+        }
+      ],
+      "audio": [
+        "green.opus",
+        "blue.opus",
+        "red.opus"
+      ],
+      "taille": 11838931
+    },
+    {
+      "slug": "lost-utopia",
+      "empreinte": "11d70c38d371f4d64723e71527162075e59466c30ca26e74f31d97e7ef9e017d",
+      "titre": "Lost Utopia",
+      "artiste": "Tricks & Traps",
+      "licence": {
+        "spdx": "CC0-1.0",
+        "auteur": "Tricks & Traps",
+        "source": "https://opengameart.org/content/free-rhythm-game-music-pack-1"
+      },
+      "charts": [
+        {
+          "difficulte": "beginner",
+          "empreinteChart": "2b951277ca69057a7a0f76e7836c12037519d98f6171f11fbd7d33e1dd54346f"
+        },
+        {
+          "difficulte": "easy",
+          "empreinteChart": "2863686779306e088a62bdfaf09fdd61deaddfd054738d030913da03b8dda111"
+        },
+        {
+          "difficulte": "medium",
+          "empreinteChart": "7efab6aaead77090f4a5e1f3978a25f992fec9c3c9d8813eec5453272003b7c3"
+        },
+        {
+          "difficulte": "hard",
+          "empreinteChart": "417148be697e289f6589a3f4d95ea9d5f45782ccc66ed2eab843a921798cbc37"
+        },
+        {
+          "difficulte": "expert",
+          "empreinteChart": "4c71affa467eb0c47d7d137a35dbf7af076aa7a2b3af667138da95878f8f2043"
+        }
+      ],
+      "audio": [
+        "green.opus",
+        "blue.opus",
+        "red.opus"
+      ],
+      "taille": 9944748
+    },
+    {
+      "slug": "starting-over",
+      "empreinte": "ec7b95d4c367b846372defb221d6421fbd582b8f3e67ae0e5afd1d10759f4403",
+      "titre": "Starting Over",
+      "artiste": "Tricks & Traps",
+      "licence": {
+        "spdx": "CC0-1.0",
+        "auteur": "Tricks & Traps",
+        "source": "https://opengameart.org/content/free-rhythm-game-music-pack-1"
+      },
+      "charts": [
+        {
+          "difficulte": "beginner",
+          "empreinteChart": "6c4d303757b4963abcbafebaa2f7cc084bcf97576733624f136a8680b3e1dd5d"
+        },
+        {
+          "difficulte": "easy",
+          "empreinteChart": "53e2806eeed9976ee65ac66d4920a8b23dd2728e946f85fa5d1f39743d8b120c"
+        },
+        {
+          "difficulte": "medium",
+          "empreinteChart": "7d5dbb255d9fd6a51a9b781a0d0446529d2e3264df5c43ee0968516846930406"
+        },
+        {
+          "difficulte": "hard",
+          "empreinteChart": "e57aa5b51ec8b854f0d6c8ee2d7a3b3f269731fd782dc9873bafd32b604a31d2"
+        },
+        {
+          "difficulte": "expert",
+          "empreinteChart": "812fab80a9b998edb105712d9aac9dfb4c5a1a01f7663d4b58c5386a4aa5c837"
+        }
+      ],
+      "audio": [
+        "green.opus",
+        "blue.opus",
+        "red.opus"
+      ],
+      "taille": 14714582
+    }
+  ]
+}

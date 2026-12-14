@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "zones": [
+    { "type": "spike", "lane": "green", "start_us": 0, "end_us": 500000 }
+  ]
+}

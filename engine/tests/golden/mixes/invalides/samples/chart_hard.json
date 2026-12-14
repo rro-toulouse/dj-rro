@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "zones": [
+    { "type": "sample", "lane": "red", "sample": 1, "start_us": 0, "end_us": 500000 }
+  ]
+}

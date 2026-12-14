@@ -1,0 +1,6 @@
+[
+  {"at": 0, "cmd": "play"},
+  {"at": 96000, "cmd": "input", "crossfader": 1.0},
+  {"at": 144000, "cmd": "override", "source": "centre", "target": 0.0},
+  {"at": 192000, "cmd": "override", "source": "centre", "target": null}
+]

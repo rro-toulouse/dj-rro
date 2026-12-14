@@ -1,0 +1,75 @@
+// Généré depuis en/reglages.json par tests/i18n/catalogues.test.ts : ne pas modifier.
+// `npx vitest run tests/i18n -u` le réécrit.
+
+declare module "../types" {
+  interface Catalogues {
+    reglages: {
+      "action.blue": never;
+      "action.crossfaderDroite": never;
+      "action.crossfaderGauche": never;
+      "action.euphoria": never;
+      "action.green": never;
+      "action.red": never;
+      "action.scratchArriere": never;
+      "action.scratchAvant": never;
+      "clavier.capture": never;
+      "clavier.echap": never;
+      "clavier.parDefaut": never;
+      "clavier.pause": never;
+      "clavier.titre": never;
+      "latence.calibrer": never;
+      "latence.titre": never;
+      "platines.absent": "appareil";
+      "platines.actif": "appareil";
+      "platines.appareil": never;
+      "platines.aucuneManette": never;
+      "platines.automatique": never;
+      "platines.calibration": never;
+      "platines.calibrationWii": "calibration";
+      "platines.calibrationXbox": "calibration";
+      "platines.choisirPourCalibrer": never;
+      "platines.choisirWii": never;
+      "platines.debranchee": "appareil";
+      "platines.estPlatine": "manette";
+      "platines.guide": never;
+      "platines.manette": "id" | "n";
+      "platines.pasCalibree": never;
+      "platines.titre": never;
+      "platines.wii": never;
+      "platines.xbox": never;
+      "retour": never;
+      "sauvegarde.annuler": never;
+      "sauvegarde.avecMixes": never;
+      "sauvegarde.choix": never;
+      "sauvegarde.confirmation": never;
+      "sauvegarde.confirmer": never;
+      "sauvegarde.exportEnCours": never;
+      "sauvegarde.exportee": never;
+      "sauvegarde.exporter": never;
+      "sauvegarde.fusionner": never;
+      "sauvegarde.importEnCours": never;
+      "sauvegarde.importee": never;
+      "sauvegarde.importer": never;
+      "sauvegarde.lecture": never;
+      "sauvegarde.remplacer": never;
+      "sauvegarde.titre": never;
+      "son.pourcent": "n";
+      "son.titre": never;
+      "son.volume": never;
+      "stockage.effacable": never;
+      "stockage.inconnu": never;
+      "stockage.indisponible": never;
+      "stockage.titre": never;
+      "stockage.utilise": "utilise";
+      "stockage.utiliseSur": "quota" | "utilise";
+      "titre": never;
+      "unite.Go": "n";
+      "unite.Mo": "n";
+      "unite.To": "n";
+      "unite.ko": "n";
+      "unite.o": "n";
+    };
+  }
+}
+
+export {};

@@ -1,0 +1,65 @@
+name: Images de référence
+
+# Produit les images de référence du rendu (PRD M14, CA-4) sur un runner Linux de GitHub (ADR 0020),
+# jamais sur le poste de dev, et les commite sur la branche : voir docs/web/images-de-reference.md.
+# Les images sont suffixées -linux : ce sont celles que vérifie la CI (ci.yml).
+# Déclenché par l'étiquette `images-de-reference` posée sur une PR (retirée à la fin), ou à la main
+# (workflow_dispatch) sur une branche autre que main.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  images:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'images-de-reference'
+    runs-on: ubuntu-latest
+    env:
+      BRANCHE: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - name: Jamais sur main
+        run: |
+          if [ "$BRANCHE" = main ]; then
+            echo "::error::Les images de référence se produisent sur une branche de PR, pas sur main."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BRANCHE }}
+      # rustup est préinstallé : il installe la chaîne et la cible wasm32 de rust-toolchain.toml.
+      - run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npm run build:wasm
+        working-directory: web
+      - run: npx playwright test rendu-reference --update-snapshots=all
+        working-directory: web
+      - name: Commit des images
+        working-directory: web
+        run: |
+          git add e2e/__images__
+          if [ -n "$(git status --porcelain -- e2e/__images__)" ]; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "web: rendering reference images (CI)"
+            git push origin "HEAD:refs/heads/$BRANCHE"
+          else
+            echo "Images de référence inchangées."
+          fi
+      - name: Retrait de l'étiquette
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label images-de-reference

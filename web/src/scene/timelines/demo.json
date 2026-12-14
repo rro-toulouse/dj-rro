@@ -1,0 +1,36 @@
+{
+  "notes": [
+    { "kind": "tap", "start": 96000, "lane": "green" },
+    { "kind": "tap", "start": 120000, "lane": "red" },
+    { "kind": "tap", "start": 144000, "lane": "blue" },
+    { "kind": "tap", "start": 168000, "lane": "green" },
+    { "kind": "tap", "start": 168000, "lane": "blue" },
+    { "kind": "tap", "start": 192000, "end": 216000, "lane": "red" },
+    { "kind": "scratch", "start": 240000, "lane": "red", "direction": "up" },
+    { "kind": "scratch", "start": 264000, "lane": "red", "direction": "down" },
+    { "kind": "scratch", "start": 288000, "end": 336000, "lane": "red", "direction": "any" },
+    { "kind": "crossfade", "start": 360000, "target": "green" },
+    { "kind": "tap", "start": 384000, "lane": "green" },
+    { "kind": "crossfade", "start": 408000, "target": "centre" },
+    { "kind": "crossfade", "start": 432000, "target": "blue" },
+    { "kind": "tap", "start": 456000, "lane": "blue" },
+    { "kind": "spike", "start": 480000, "end": 489600, "target": "green" },
+    { "kind": "crossfade", "start": 528000, "target": "centre" },
+    { "kind": "freestyle", "start": 600000, "end": 648000, "target": "blue" },
+    { "kind": "tap", "start": 720000, "lane": "green" },
+    { "kind": "tap", "start": 744000, "lane": "red" },
+    { "kind": "tap", "start": 768000, "lane": "blue" },
+    { "kind": "tap", "start": 840000, "lane": "red" },
+    { "kind": "tap", "start": 912000, "lane": "blue" },
+    { "kind": "scratch", "start": 984000, "end": 1032000, "lane": "green", "direction": "any" },
+    { "kind": "tap", "start": 1152000, "lane": "red" }
+  ],
+  "zones": [
+    { "kind": "freestyle-crossfade", "start": 576000, "end": 672000, "lane": "red" },
+    { "kind": "euphoria", "start": 696000, "end": 792000, "lane": "red" },
+    { "kind": "effect", "start": 816000, "end": 864000, "lane": "all" },
+    { "kind": "sample", "start": 888000, "end": 936000, "lane": "blue" },
+    { "kind": "scratch", "start": 960000, "end": 1056000, "lane": "green" },
+    { "kind": "forced-centre", "start": 1104000, "end": 1200000, "lane": "red" }
+  ]
+}

@@ -1,0 +1,19 @@
+Le contenu de ce dossier n'est pas sous la licence du code.
+
+Le code de dj-rro est sous MIT ou Apache 2.0, au choix (LICENSE-MIT et LICENSE-APACHE à la racine,
+ADR 0009). Le dossier content/ n'en fait pas partie, et n'a pas de licence unique : chaque Mix livré,
+content/<slug>/, porte sa propre licence dans le champ `licence` de son mix.json, sous la forme
+{ "spdx": "…", "auteur": "…", "source": "…" }. CREDITS.md les récapitule toutes.
+
+Les licences possibles sont CC0 1.0 (CC0-1.0), CC BY 4.0 (CC-BY-4.0), CC BY-SA 4.0 (CC-BY-SA-4.0), ou une autorisation
+écrite de l'auteur (LicenseRef-autorisation) qui couvre la redistribution, le découpage en Stems, la
+modification et l'usage dans un jeu public. Ces autorisations restent hors du repo.
+
+Les Charts d'un Mix suivent la licence de son morceau. L'audio des Mix livrés, publié à part par
+Empreinte, suit aussi la licence de son Mix.
+
+----
+
+The content of this folder is not covered by the code's license (MIT or Apache 2.0). Each delivered
+Mix carries its own license in the `licence` field of its mix.json; CREDITS.md lists them all. Charts
+follow the license of their track.

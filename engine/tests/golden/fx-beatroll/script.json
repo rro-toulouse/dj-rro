@@ -1,0 +1,10 @@
+[
+  {"at": 0, "cmd": "seek", "arg_us": 4500000},
+  {"at": 0, "cmd": "play"},
+  {"at": 0, "cmd": "input", "crossfader": 1.0, "effects_dial": 0.5},
+  {"at": 48000, "cmd": "input", "effects_dial": 0.4},
+  {"at": 72000, "cmd": "input", "effects_dial": 0.15},
+  {"at": 95872, "cmd": "input", "effects_dial": 0.5},
+  {"at": 96000, "cmd": "input", "effects_dial": 0.85},
+  {"at": 144000, "cmd": "seek", "arg_us": 11900000}
+]

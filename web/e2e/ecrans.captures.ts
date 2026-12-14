@@ -1,0 +1,171 @@
+// Captures de chaque écran que voit le joueur, en anglais et en français, en 16:9 et en 32:9 (PRD
+// M18, CA-4, `manuel`). Pas un test : un script lancé à la demande, hors CI, pour relire la mise en
+// page à l'œil. `npm run captures` (dans `web/`) écrit les PNG dans `web/captures/<série>/` (ignoré
+// par git), une série par appel : `RRO_CAPTURES=avant npm run captures`, `courantes` par défaut.
+//
+// Les écrans : la Bibliothèque vide puis avec des Mix (livrés, de /content-test/, et un Mix importé), une
+// erreur affichée (un Mix invalide importé), les Playlists, les Réglages de haut en bas, la
+// calibration d'une platine (fausse API Gamepad et faux WebHID), la Partie avec le HUD, la pause, l'écran
+// de fin et `calibration.html`.
+
+import { mkdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { installerFauxHid } from "./faux-hid";
+import { installerFausseManette } from "./fausse-manette";
+import { entreesDuScript } from "./script";
+
+const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
+const module = new WebAssembly.Module(
+  readFileSync(new URL("../../target/wasm32-unknown-unknown/release/rro_web.wasm", import.meta.url)),
+);
+const TAPS = entreesDuScript(module, readFileSync(golden("judge/taps/script.json"), "utf8"));
+
+const SERIE = process.env.RRO_CAPTURES ?? "courantes";
+const DOSSIER = fileURLToPath(new URL(`../captures/${SERIE}/`, import.meta.url));
+
+const LANGUES = [
+  { langue: "en", locale: "en-US", playlist: "Friday night" },
+  { langue: "fr", locale: "fr-FR", playlist: "Soirée du vendredi" },
+] as const;
+const FORMATS = [
+  { nom: "16x9", width: 1920, height: 1080 },
+  { nom: "32x9", width: 3840, height: 1080 },
+] as const;
+
+/** Un bouton dont le nom est l'un de `noms` (anglais ou français). */
+const bouton = (page: Page, ...noms: string[]) =>
+  page.getByRole("button", { name: new RegExp(`^(${noms.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`) });
+
+/** Le nombre affiché par `id`, quelle que soit la langue. */
+const nombre = async (page: Page, id: string) => Number((await page.getByTestId(id).textContent())?.replace(/[\s,.]/g, ""));
+
+for (const { langue, locale, playlist } of LANGUES) {
+  for (const format of FORMATS) {
+    test(`${langue} ${format.nom}`, async ({ browser }) => {
+      test.setTimeout(240_000);
+      const dossier = `${DOSSIER}${langue}-${format.nom}/`;
+      mkdirSync(dossier, { recursive: true });
+      let rang = 0;
+      const capturer = async (page: Page, nom: string) => {
+        rang += 1;
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${dossier}${String(rang).padStart(2, "0")}-${nom}.png` });
+      };
+      await capturerLeJeu(browser, locale, format, playlist, capturer);
+      await capturerLaCalibration(browser, locale, format, capturer);
+    });
+  }
+}
+
+async function nouvellePage(
+  browser: Browser,
+  locale: string,
+  format: { width: number; height: number },
+): Promise<Page> {
+  const contexte = await browser.newContext({ locale, viewport: { width: format.width, height: format.height } });
+  const page = await contexte.newPage();
+  await page.addInitScript(installerFausseManette);
+  await page.addInitScript(installerFauxHid, { autorisee: true, installer: true });
+  return page;
+}
+
+async function capturerLeJeu(
+  browser: Browser,
+  locale: string,
+  format: { width: number; height: number },
+  playlist: string,
+  capturer: (page: Page, nom: string) => Promise<void>,
+): Promise<void> {
+  // Bibliothèque vide, puis une erreur : un Mix sans Stem rouge.
+  const vide = await nouvellePage(browser, locale, format);
+  await vide.goto("/?test&contenu=/content-vide/");
+  await expect(vide.getByTestId("bibliotheque-vide")).toBeVisible({ timeout: 30_000 });
+  await capturer(vide, "bibliotheque-vide");
+  await vide.getByTestId("dossier-mix").setInputFiles(golden("mixes/invalides/stem-manquant"));
+  await expect(vide.locator("#app").getByRole("alert")).not.toBeEmpty({ timeout: 30_000 });
+  await capturer(vide, "erreur");
+  await vide.context().close();
+
+  // Bibliothèque avec les Mix livrés de la fixture et un Mix importé.
+  const page = await nouvellePage(browser, locale, format);
+  await page.goto("/?test&contenu=/content-test/");
+  await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
+  await expect(page.getByTestId("mix")).toHaveCount(2, { timeout: 30_000 });
+  await page.getByTestId("dossier-mix").setInputFiles(golden("mixes/judge/euphoria"));
+  await expect(page.getByTestId("mix")).toHaveCount(3, { timeout: 30_000 });
+  await expect(page.getByRole("button", { pressed: true }).getByTestId("importe-le")).toBeVisible();
+  await capturer(page, "bibliotheque");
+
+  // Playlists : une Playlist de deux Mix.
+  await bouton(page, "Playlists").click();
+  await capturer(page, "playlists-vide");
+  await bouton(page, "New Playlist", "Nouvelle Playlist").click();
+  await page.getByTestId("nom-playlist").fill(playlist);
+  await page.getByTestId("nom-playlist").press("Enter");
+  for (const titre of ["Judge Taps", "Effets"]) {
+    await page.getByTestId("mix-a-ajouter").selectOption({ label: titre });
+    await bouton(page, "Add", "Ajouter").click();
+  }
+  await expect(page.getByTestId("mix-playlist")).toHaveCount(2);
+  await capturer(page, "playlists");
+  await bouton(page, "Delete Playlist", "Supprimer la Playlist").click();
+  await expect(page.getByTestId("confirmation-playlist")).toBeVisible();
+  await capturer(page, "playlists-suppression");
+  await bouton(page, "Cancel", "Annuler").click();
+  await bouton(page, "Back", "Retour").click();
+
+  // Réglages, de haut en bas : la manette n°1 est une platine.
+  await bouton(page, "Settings", "Réglages").click();
+  await expect(page.getByTestId("reglages")).toBeVisible();
+  await page.getByTestId("manette-0").check();
+  await expect(page.getByTestId("platine-wii")).not.toBeEmpty({ timeout: 30_000 });
+  const reglages = page.getByTestId("reglages");
+  const { scrollHeight, clientHeight } = await reglages.evaluate((e) => ({ scrollHeight: e.scrollHeight, clientHeight: e.clientHeight }));
+  for (let haut = 0, n = 1; ; haut += clientHeight - 100, n++) {
+    await reglages.evaluate((e, y) => e.scrollTo(0, y), haut);
+    await capturer(page, `reglages-${n}`);
+    if (haut + clientHeight >= scrollHeight) break;
+  }
+
+  // Calibration de la platine active (la Wii, prise d'abord en automatique) : la première étape,
+  // puis son aperçu.
+  await page.getByTestId("platines").getByRole("button", { name: /^(Calibrate|Calibrer)/ }).click();
+  await expect(page.getByTestId("calibration-etape")).toBeVisible();
+  await capturer(page, "calibration-platine");
+  await bouton(page, "Start", "Commencer").click();
+  await expect(page.getByTestId("calibration-apercu")).not.toBeEmpty();
+  await capturer(page, "calibration-platine-apercu");
+  await bouton(page, "Cancel", "Annuler").click();
+  await bouton(page, "Back", "Retour").click();
+
+  // Partie, sur le Mix livré Judge Taps (téléchargé au lancement) : le HUD, la pause, puis la fin.
+  await page.getByTestId("mix").filter({ hasText: "Judge Taps" }).locator("button.choix").click();
+  await bouton(page, "Play", "Jouer").click();
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), TAPS)).toBe(0);
+  await expect.poll(() => nombre(page, "score"), { timeout: 30_000 }).toBeGreaterThan(0);
+  await capturer(page, "partie");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("pause")).toBeVisible();
+  await capturer(page, "pause");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("fin")).toBeVisible({ timeout: 60_000 });
+  await capturer(page, "fin");
+  await page.context().close();
+}
+
+async function capturerLaCalibration(
+  browser: Browser,
+  locale: string,
+  format: { width: number; height: number },
+  capturer: (page: Page, nom: string) => Promise<void>,
+): Promise<void> {
+  const page = await nouvellePage(browser, locale, format);
+  await page.goto("/calibration.html");
+  await expect(page.getByTestId("consigne")).not.toBeEmpty({ timeout: 30_000 });
+  await capturer(page, "calibration");
+  await page.keyboard.press("Enter");
+  await capturer(page, "calibration-etape");
+  await page.context().close();
+}

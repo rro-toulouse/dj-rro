@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "zones": [
+    { "type": "scratch", "lane": "green", "start_us": 2000000, "end_us": 6000000 },
+    { "type": "scratch", "lane": "blue", "start_us": 8000000, "end_us": 10000000 }
+  ]
+}

@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# Fichiers binaires commités sans Git LFS (PRD M20) : le quota LFS d'un repo public est consommé
+# par chaque checkout de CI et par chaque fork. Garde-fou de 5 Mo : tools/check-file-size.mjs.
+art/**/*.blend binary
+engine/tests/golden/**/*.wav binary
+engine/tests/golden/**/*.flac binary
+engine/tests/golden/**/*.opus binary
+
+# Assets du front web (ADR 0011, amendement de M14) : commités sans LFS
+web/public/art/**/*.glb binary

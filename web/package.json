@@ -1,0 +1,40 @@
+{
+  "name": "dj-rro-web",
+  "private": true,
+  "type": "module",
+  "description": "Front web de dj-rro : moteur WASM dans un AudioWorklet (PRD M12).",
+  "engines": {
+    "node": ">=22.11"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "prebuild": "npm run build:wasm",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pretest": "npm run build:wasm",
+    "e2e": "npm run build:wasm && playwright test",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "captures": "npm run build:wasm && playwright test -c playwright.captures.config.ts",
+    "perf": "npm run build:wasm && cargo run -q -p rro-adapters --example gen-test-mix -- perf ../target/mix-perf && playwright test -c playwright.perf.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@sveltejs/vite-plugin-svelte": "6.2.4",
+    "@types/node": "22.20.7",
+    "@types/three": "0.187.0",
+    "eslint": "9.39.5",
+    "fake-indexeddb": "6.2.9",
+    "svelte": "5.59.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "three": "0.187.0"
+  }
+}

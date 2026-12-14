@@ -1,0 +1,19 @@
+# En-têtes de la démo sur Cloudflare Pages (PRD M19, ticket 3) : les mêmes que le Caddyfile du
+# container. Pages lit ce fichier dans le dossier déployé et ne le sert pas.
+#
+# Isolation cross-origin, pour les SharedArrayBuffer du moteur (ADR 0014). L'audio vient de
+# content.dj-rro.party (R2) par fetch() en mode CORS : avec COEP require-corp, CORS suffit.
+#
+# Cache : no-cache partout (les pages, que Pages sert aussi sans .html, config.json et les WASM,
+# copiés dans public/ sans empreinte dans leur nom), sauf /assets/, dont les noms portent
+# l'empreinte de leur contenu. Les règles qui donnent le même en-tête s'additionnent : `!` retire
+# celui de /* avant de poser le sien.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  X-Content-Type-Options: nosniff
+  Cache-Control: no-cache
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

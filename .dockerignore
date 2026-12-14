@@ -1,0 +1,17 @@
+# Contexte du docker build : les sources du moteur et du front web, rien d'autre.
+*
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!Caddyfile
+!content/
+!tools/fetch-content.mjs
+!tools/contenu/
+!engine/
+!web/
+engine/tests/
+web/node_modules/
+web/dist/
+web/public/*.wasm
+web/test-results/
+web/playwright-report/

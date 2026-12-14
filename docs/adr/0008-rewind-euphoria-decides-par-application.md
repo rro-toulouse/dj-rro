@@ -1,0 +1,3 @@
+# The engine detects gestures, the application decides rewind and Euphoria
+
+The engine knows nothing of gauges. When the turntable spins backwards beyond a threshold, it publishes a `RewindGesture` Engine Event. It also reports presses of the Euphoria button. The application (the Judge) checks the gauge, then calls `triggerRewind()` or `setEuphoria(on/off)`; it also manages the duration of Euphoria. The option of an engine that holds the gauge itself was ruled out, because it would bring scoring rules into the core (ADR 0001). Accepted cost: the rewind starts at least one Unity frame after the gesture (≈ 16 ms), which is negligible next to the duration of the rewind effect.

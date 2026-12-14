@@ -1,0 +1,31 @@
+# Rust
+target/
+**/*.rs.bk
+
+# Blender
+*.blend1
+*.blend@
+
+# Claude Code local
+.claude/settings.local.json
+
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Scripts Python de tools/ (Blender, auto-chart)
+__pycache__/
+
+# Front web
+node_modules/
+web/public/rro_web.wasm
+web/public/rro_page.wasm
+web/dist/
+web/test-results/
+web/playwright-report/
+web/captures/
+
+# Cloudflare wrangler (pages dev, docs/web/distribution.md)
+.wrangler/

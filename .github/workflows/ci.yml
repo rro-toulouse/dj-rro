@@ -1,0 +1,135 @@
+name: CI
+
+# La CI du repo, sur les runners Linux de GitHub (ADR 0020). Aucun runner auto-hébergé.
+# Les tests qui demandent une platine restent `manuel` : aucun ne tourne ici.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # fmt, clippy, nextest et le build wasm32, comme le job check de ci.yml.
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Sans Git LFS (PRD M20) : aucun fichier suivi au-delà de 5 Mo.
+      - run: node tools/check-file-size.mjs
+      # Bibliothèques système des adapters : ALSA pour cpal, udev pour hidapi (wii).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+      # rustup est préinstallé : il installe la chaîne, ses composants et la cible wasm32 de
+      # rust-toolchain.toml.
+      - run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Test exclu ici : l'énumération des ports MIDI par midir (rro-adapters/tests/midi_input.rs).
+      # Elle demande le séquenceur ALSA (/dev/snd/seq), absent du noyau Azure des runners (pas de
+      # snd-seq). Elle tourne sur le poste de dev, avec `cargo nextest run --workspace`.
+      - run: cargo nextest run --workspace --locked --no-tests=pass --no-fail-fast -E "not ($EXCLUS)"
+        env:
+          EXCLUS: >-
+            (package(rro-adapters) & binary(midi_input) & test(=un_port_inconnu_est_refuse_en_listant_les_ports))
+      - run: cargo build -p rro-core -p rro-adapters -p rro-judge -p rro-web -p rro-page --target wasm32-unknown-unknown --locked
+
+  # Front web, comme le job web de ci.yml. Rust sert aussi ici : build:wasm, et rro-cli
+  # golden-compare dans les e2e.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+      - run: rustup toolchain install && rustup show active-toolchain
+        working-directory: .
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # Le Chromium de Playwright, à la version de package-lock.json, et ses dépendances système.
+      - id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      # Images de référence du rendu comprises : les -linux, produites par images-de-reference.yml
+      # sur ce même runner (docs/web/images-de-reference.md).
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-test-results
+          path: web/test-results/
+          if-no-files-found: ignore
+
+  # Garde-fou du contenu (PRD M17, CA-9), comme le job contenu de ci.yml.
+  contenu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+      - run: node tools/fetch-content.mjs --sortie "$RUNNER_TEMP/contenu"
+
+  # Balayage des termes interdits (PRD M20, ticket 1), comme le job balayage de ci.yml : sur une PR,
+  # l'arbre et les commits de la PR ; sinon, tout l'historique et les refs. Bloquant.
+  balayage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+      - if: github.event_name == 'pull_request'
+        run: node tools/balayage/balayage.mjs --commits "$BASE..$TETE" --branche "$BRANCHE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          TETE: ${{ github.event.pull_request.head.sha }}
+          BRANCHE: ${{ github.head_ref }}
+      - if: github.event_name != 'pull_request'
+        run: node tools/balayage/balayage.mjs --commits HEAD --refs
+
+  # L'image du container (PRD M19 ticket 1), construite sans publication. La publication sur GHCR
+  # a son propre workflow (image-ghcr.yml). Sautée si le Dockerfile n'est pas sur la branche.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: dockerfile
+        run: |
+          if [ -f Dockerfile ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Pas de Dockerfile : image non construite."; fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.dockerfile.outputs.present == 'true'
+      - uses: docker/build-push-action@v6
+        if: steps.dockerfile.outputs.present == 'true'
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

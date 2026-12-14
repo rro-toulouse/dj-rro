@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dj-rro — banc d'essai du moteur</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+      fieldset { margin-block: 1rem; }
+      label { display: block; margin-block: 0.5rem; }
+      input[type="range"] { width: 100%; }
+      #erreur { color: #b00020; white-space: pre-wrap; }
+      dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Banc d'essai du moteur</h1>
+    <p id="isolation"></p>
+
+    <fieldset>
+      <legend>Mix</legend>
+      <button id="choisir" type="button">Choisir le dossier d'un Mix…</button>
+      <input id="dossier" type="file" webkitdirectory hidden />
+      <label>Chart <select id="difficulte" disabled></select></label>
+      <p id="erreur" role="alert"></p>
+    </fieldset>
+
+    <fieldset id="commandes" disabled>
+      <legend>Transport</legend>
+      <button id="lecture" type="button">Lecture</button>
+      <button id="pause" type="button">Pause</button>
+      <label>Seek <input id="seek" type="range" min="0" max="0" step="1" value="0" /></label>
+      <label>Crossfader <input id="crossfader" type="range" min="-1" max="1" step="0.01" value="0" /></label>
+    </fieldset>
+
+    <dl>
+      <dt>Position</dt><dd id="position">—</dd>
+      <dt>Transport</dt><dd id="etat">—</dd>
+      <dt>Latence de sortie</dt><dd id="latence">—</dd>
+    </dl>
+
+    <script type="module" src="/src/page/main.ts"></script>
+  </body>
+</html>

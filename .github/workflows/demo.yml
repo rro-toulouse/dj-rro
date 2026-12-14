@@ -1,0 +1,111 @@
+name: Démo
+
+# La démo en ligne sur Cloudflare Pages (PRD M19, ticket 3) : https://dj-rro.party, l'audio des Mix
+# livrés sur https://content.dj-rro.party (R2). Déclenchée par le même tag `v*` que l'image GHCR
+# (démo et image sont le même build), ou à la main : depuis `main`, elle déploie en production ;
+# depuis une autre branche, sur une URL de preview de `pages.dev`. Jamais à chaque merge.
+# Les réglages faits une fois dans le tableau de bord (DNS, domaines, Access, jeton d'API) et les
+# secrets du repo sont décrits dans docs/web/distribution.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un déploiement à la fois ; un déploiement commencé va à son terme.
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  PROJET_PAGES: dj-rro
+  BUCKET_CONTENU: dj-rro-content
+  WRANGLER_VERSION: 4.171.1
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.pages.outputs.deployment-url }}
+      production: ${{ steps.branche.outputs.production }}
+    steps:
+      - uses: actions/checkout@v4
+      # La branche Pages : `main` (production) pour un tag ou un lancement depuis main.
+      - id: branche
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = tag ] || [ "$REF_NAME" = main ]; then
+            echo "nom=main" >> "$GITHUB_OUTPUT"
+            echo "production=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "nom=$REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "production=false" >> "$GITHUB_OUTPUT"
+          fi
+      # rustup est préinstallé : il installe la chaîne et la cible wasm32 de rust-toolchain.toml.
+      - run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      # Le WASM (prebuild), puis le jeu et la calibration, avec _headers et 404.html de public/.
+      - run: npm run build
+        working-directory: web
+      # La configuration lue à l'exécution : l'audio vient du bucket R2, pas de /content/.
+      - run: |
+          echo '{ "contenu": "https://content.dj-rro.party/" }' > web/dist/config.json
+      - name: Règle CORS du bucket de l'audio (infra/r2-cors.json)
+        run: npx --yes "wrangler@$WRANGLER_VERSION" r2 bucket cors set "$BUCKET_CONTENU" --file infra/r2-cors.json --force
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - id: pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: ${{ env.WRANGLER_VERSION }}
+          command: >-
+            pages deploy web/dist --project-name=${{ env.PROJET_PAGES }}
+            --branch=${{ steps.branche.outputs.nom }} --commit-hash=${{ github.sha }} --commit-dirty=false
+
+  # Les tests Playwright de distribution contre la démo déployée (CA-3 à CA-5), avec le jeton de
+  # service d'Access s'il est dans les secrets. `RRO_ACCES: publique` : la démo n'est derrière
+  # aucun Access, et acces.dist.ts vérifie que chaque URL sert le jeu sans jeton.
+  verifier:
+    needs: deployer
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      RRO_URL: ${{ needs.deployer.outputs.production == 'true' && 'https://dj-rro.party/' || needs.deployer.outputs.url }}
+      RRO_ORIGINES: https://content.dj-rro.party
+      RRO_ACCESS_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      RRO_ACCESS_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+      RRO_ACCES_URLS: https://dj-rro.party/,https://dj-rro.pages.dev/,${{ needs.deployer.outputs.url }}
+      RRO_ACCES: publique
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.distribution.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-distribution
+          path: web/test-results/
+          if-no-files-found: ignore

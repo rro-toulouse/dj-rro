@@ -1,0 +1,50 @@
+// Réglages de la page du jeu (PRD M14, tickets 3 et 4), lus dans l'URL : la démonstration sur une
+// Timeline de test, le Thème, l'overlay de debug et le mode test. Le Mix et la Difficulté se
+// choisissent dans le menu (ticket 4).
+
+import { describe, expect, it } from "vitest";
+import { reglagesDeLaPage } from "../../src/jeu/reglages";
+
+describe("reglagesDeLaPage", () => {
+  it("par défaut : le menu, au Thème Néon, sans overlay, hors mode test", () => {
+    expect(reglagesDeLaPage("")).toEqual({
+      demo: false,
+      timeline: null,
+      instant: null,
+      theme: "neon",
+      debug: false,
+      test: false,
+      contenu: null,
+    });
+  });
+
+  it("lit la démonstration, le Thème, l'overlay de debug et le mode test", () => {
+    expect(reglagesDeLaPage("?demo&theme=sober&debug&test")).toEqual({
+      demo: true,
+      timeline: null,
+      instant: null,
+      theme: "sober",
+      debug: true,
+      test: true,
+      contenu: null,
+    });
+  });
+
+  it("une Timeline de test lance la démonstration sur elle", () => {
+    expect(reglagesDeLaPage("?timeline=/t.json")).toMatchObject({ demo: true, timeline: "/t.json" });
+  });
+
+  it("un instant fige la démonstration à ce temps depuis le début de la lecture (images de référence)", () => {
+    expect(reglagesDeLaPage("?instant=2.5")).toMatchObject({ demo: true, instant: 2.5 });
+  });
+
+  it("un instant illisible est ignoré", () => {
+    expect(reglagesDeLaPage("?demo&instant=abc")).toMatchObject({ demo: true, instant: null });
+    expect(reglagesDeLaPage("?instant=")).toMatchObject({ demo: false, instant: null });
+  });
+
+  it("en mode test, `contenu` remplace la base des Mix livrés (PRD M17, ticket 3), terminée par /", () => {
+    expect(reglagesDeLaPage("?test&contenu=/content-test")).toMatchObject({ test: true, contenu: "/content-test/" });
+    expect(reglagesDeLaPage("?contenu=/content-test/")).toMatchObject({ test: false, contenu: null });
+  });
+});

@@ -1,0 +1,11 @@
+[
+  {"at": 0, "cmd": "seek", "arg_us": 1500000},
+  {"at": 0, "cmd": "play"},
+  {"at": 28800, "cmd": "input", "buttons": ["red"]},
+  {"at": 28928, "cmd": "input", "buttons": []},
+  {"at": 33536, "cmd": "input", "buttons": ["red"]},
+  {"at": 33664, "cmd": "input", "buttons": []},
+  {"at": 81536, "cmd": "input", "buttons": ["red"]},
+  {"at": 81664, "cmd": "input", "buttons": []},
+  {"at": 96000, "cmd": "seek", "arg_us": 11900000}
+]

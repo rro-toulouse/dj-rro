@@ -1,0 +1,16 @@
+{
+  "notes": [
+    { "kind": "tap", "start": 480000, "lane": "green" },
+    { "kind": "tap", "start": 504000, "lane": "green" },
+    { "kind": "tap", "start": 504000, "lane": "blue" },
+    { "kind": "scratch", "start": 516000, "end": 540000, "lane": "red", "direction": "any" },
+    { "kind": "crossfade", "start": 528000, "target": "green" },
+    { "kind": "spike", "start": 552000, "end": 556800, "target": "blue" },
+    { "kind": "freestyle", "start": 564000, "target": "blue" }
+  ],
+  "zones": [
+    { "kind": "effect", "start": 480000, "end": 504000, "lane": "all" },
+    { "kind": "euphoria", "start": 528000, "end": 570000, "lane": "red" },
+    { "kind": "freestyle-crossfade", "start": 552000, "end": 574000, "lane": "red" }
+  ]
+}

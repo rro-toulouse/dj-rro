@@ -1,0 +1,9 @@
+[package]
+name = "rro-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rtrb = "0.4.1"

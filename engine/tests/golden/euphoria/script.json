@@ -1,0 +1,9 @@
+[
+  {"at": 0, "cmd": "seek", "arg_us": 1000000},
+  {"at": 0, "cmd": "play"},
+  {"at": 0, "cmd": "input", "crossfader": -1.0},
+  {"at": 96000, "cmd": "euphoria", "on": true},
+  {"at": 288000, "cmd": "euphoria", "on": false},
+  {"at": 312064, "cmd": "seek", "arg_us": 10500000},
+  {"at": 408064, "cmd": "seek", "arg_us": 15800000}
+]

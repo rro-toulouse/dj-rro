@@ -1,0 +1,15 @@
+[
+  {"at": 0, "cmd": "play"},
+  {"at": 144000, "cmd": "input", "buttons": ["green"]},
+  {"at": 244800, "cmd": "input", "buttons": []},
+  {"at": 288960, "cmd": "input", "buttons": ["blue"]},
+  {"at": 336000, "cmd": "input", "buttons": []},
+  {"at": 435840, "cmd": "input", "buttons": ["red"]},
+  {"at": 537600, "cmd": "input", "buttons": []},
+  {"at": 576000, "cmd": "input", "buttons": ["green"]},
+  {"at": 578880, "cmd": "input", "buttons": []},
+  {"at": 624000, "cmd": "input", "buttons": ["green"]},
+  {"at": 672000, "cmd": "input", "buttons": ["green", "red"]},
+  {"at": 674880, "cmd": "input", "buttons": ["green"]},
+  {"at": 696000, "cmd": "input", "buttons": []}
+]

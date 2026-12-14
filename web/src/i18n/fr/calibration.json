@@ -1,0 +1,14 @@
+{
+  "titre": "Calibration de la latence",
+  "consigne.attente": "Mesure du retard du son, puis de l'image. Appuie sur Entrée pour commencer.",
+  "consigne.audio": "Étape 1/2 : tape la barre d'espace sur chaque clic.",
+  "consigne.video": "Étape 2/2 : tape la barre d'espace à chaque flash.",
+  "consigne.fini": "Calibration appliquée pour cette session. Échap pour revenir.",
+  "compteur": "Taps : {n} / {total}",
+  "echec": "Pas assez de taps réguliers : recommence l'étape.",
+  "offsets": "Audio : {audio} ms · Vidéo : {video} ms",
+  "commencer": "Commencer (Entrée)",
+  "valider": "Valider (Entrée)",
+  "recommencer": "Recommencer (R)",
+  "retour": "Retour (Échap)"
+}

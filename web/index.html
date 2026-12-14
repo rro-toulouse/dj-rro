@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dj-rro</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #050509; color: #fff; font-family: system-ui, sans-serif; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      #erreur { position: fixed; top: 1rem; inset-inline: 1rem; color: #ff6b6b; white-space: pre-wrap; }
+      #compteur { position: fixed; top: 0.5rem; right: 0.5rem; font: 12px monospace; opacity: 0.6; }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="app"></div>
+    <p id="erreur" role="alert"></p>
+    <output id="compteur" data-testid="notes-rendues" hidden>0</output>
+    <script type="module" src="/src/jeu/main.ts"></script>
+  </body>
+</html>

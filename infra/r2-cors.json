@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": ["https://dj-rro.party"],
+        "methods": ["GET", "HEAD"]
+      },
+      "exposeHeaders": ["Content-Length", "ETag"],
+      "maxAgeSeconds": 86400
+    }
+  ]
+}

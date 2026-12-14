@@ -1,0 +1,42 @@
+# Serveur du jeu dans le container (PRD M19, ticket 1 ; ADR 0016) : des fichiers statiques, rien
+# d'autre. Les mêmes en-têtes sont dans `_headers` pour la démo sur Cloudflare Pages.
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	# Isolation cross-origin, pour les SharedArrayBuffer du moteur (ADR 0014).
+	header {
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Embedder-Policy require-corp
+		X-Content-Type-Options nosniff
+	}
+
+	# Les WASM sont copiés dans public/ sans empreinte dans leur nom : un vieux WASM avec un nouveau
+	# JS casserait leur API. Les pages, config.json et les JSON de /content/ (manifeste, mix.json et
+	# Charts des Mix livrés, rangés par slug) changent à chaque version.
+	@revalider path / *.html /config.json *.wasm /content/*.json
+	header @revalider Cache-Control no-cache
+
+	# Les noms de /assets/ portent l'empreinte de leur contenu ; l'audio d'un Mix livré, rangé par
+	# Empreinte sous /content/, ne change pas.
+	@immuable {
+		path /assets/* /content/*
+		not path /content/*.json
+	}
+	header @immuable Cache-Control "public, max-age=31536000, immutable"
+
+	@wasm path *.wasm
+	header @wasm Content-Type application/wasm
+	@opus path *.opus
+	header @opus Content-Type "audio/ogg; codecs=opus"
+
+	# `_headers` sert à Cloudflare Pages seulement (PRD M19, ticket 3) : pas à servir ici.
+	file_server {
+		hide _headers
+	}
+}

@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "engine/rro-core",
+    "engine/rro-adapters",
+    "engine/rro-import",
+    "engine/rro-cli",
+    "engine/rro-web",
+    "engine/rro-judge",
+    "engine/rro-page",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"

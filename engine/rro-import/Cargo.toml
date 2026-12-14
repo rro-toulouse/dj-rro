@@ -1,0 +1,16 @@
+[package]
+name = "rro-import"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+rro-adapters = { path = "../rro-adapters" }
+rro-core = { path = "../rro-core" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+# Les Stems FLAC silencieux des tests de l'import MIDI (tests/common), comme rro-adapters.
+flacenc = "0.5.1"

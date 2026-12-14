@@ -1,0 +1,130 @@
+name: Image GHCR
+
+# Publie l'image du container (Dockerfile, PRD M19 ticket 1) sur GHCR, puis la tire et la teste
+# (PRD M19 ticket 2, CA-2 ; ADR 0016 : on télécharge cette image pour jouer, on la construit soi-même
+# pour contribuer). Sur les runners Linux de GitHub (ADR 0020), seulement sur un tag de version ou à
+# la main, jamais à chaque merge. Le paquet reste privé jusqu'à M20.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-ghcr-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Le même nom que l'`image:` de compose.yaml (en minuscules, comme GHCR l'exige).
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      # Pas de QEMU : les étapes qui compilent tournent sur $BUILDPLATFORM (Dockerfile), et l'étape
+      # finale, propre à la cible, ne fait que des COPY sur l'image Caddy de l'architecture voulue.
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Tag Git vX.Y.Z : X.Y.Z, X.Y et latest (latest=auto, sauf pré-version). Lancé à la main
+      # depuis une branche : sha-<court> seulement, sans toucher à latest.
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,enable=${{ !startsWith(github.ref, 'refs/tags/v') }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # CA-2 : l'image tirée de GHCR, dans chaque architecture, se comporte comme l'image construite.
+  # Mêmes tests que contre `docker compose up --build` (CA-1). L'arm64 tourne sous QEMU : Caddy y
+  # sert les fichiers, le jeu lui-même tourne dans le Chromium du runner.
+  tester:
+    needs: publier
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        if: matrix.arch != 'amd64'
+        with:
+          platforms: ${{ matrix.arch }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tirer l'image publiée et la lancer
+        env:
+          REF: ${{ env.IMAGE }}@${{ needs.publier.outputs.digest }}
+          PLATEFORME: linux/${{ matrix.arch }}
+        run: |
+          docker pull --platform "$PLATEFORME" "$REF"
+          arch="$(docker image inspect --format '{{.Architecture}}' "$REF")"
+          if [ "$arch" != "${{ matrix.arch }}" ]; then
+            echo "::error::Image tirée en $arch, attendue en ${{ matrix.arch }}."
+            exit 1
+          fi
+          docker run -d --name jeu --platform "$PLATEFORME" -p 127.0.0.1:8080:8080 "$REF"
+          for _ in $(seq 1 30); do
+            curl -fsS -o /dev/null http://localhost:8080/ && exit 0
+            sleep 2
+          done
+          docker logs jeu
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.distribution.config.ts
+        env:
+          RRO_URL: http://localhost:8080/
+      - if: failure()
+        run: docker logs jeu
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-distribution-${{ matrix.arch }}
+          path: web/test-results/
+          if-no-files-found: ignore

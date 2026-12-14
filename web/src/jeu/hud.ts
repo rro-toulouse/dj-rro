@@ -1,0 +1,104 @@
+// Le HUD et l'écran de fin (PRD M14, ticket 4), repris de HudView (Unity) sans rien de nouveau.
+// HUD : score, série (streak), multiplicateur, charges de Rewind, jauge d'Euphoria et dernier
+// jugement. Fin : score, nombre de jugements par type et meilleur streak. Les vues donnent des
+// nombres et des clés du catalogue `partie` (PRD M18) : les composants Svelte les écrivent dans la
+// langue du joueur, les nombres par `Intl.NumberFormat`.
+
+import type { Cle } from "../i18n/types";
+import * as P from "../partie/format";
+import type { EtatJuge, Resultat } from "../partie/partie";
+
+/** Segments d'Euphoria au plus (JudgeConfig::euphoria_max_segments, rro-judge). */
+export const EUPHORIA_MAX_SEGMENTS = 3;
+
+/** Les jugements par `kind` : leur identifiant, celui de JudgeResultKind (Unity), et leur clé. */
+const JUGEMENTS: Record<number, { id: string; cle: Cle }> = {
+  [P.RESULT_PERFECT]: { id: "Perfect", cle: "partie.jugement.perfect" },
+  [P.RESULT_GOOD]: { id: "Good", cle: "partie.jugement.good" },
+  [P.RESULT_MISS]: { id: "Miss", cle: "partie.jugement.miss" },
+  [P.RESULT_STRAY]: { id: "Stray", cle: "partie.jugement.stray" },
+  [P.RESULT_HOLD_COMPLETE]: { id: "HoldComplete", cle: "partie.jugement.holdComplete" },
+  [P.RESULT_HOLD_BROKEN]: { id: "HoldBroken", cle: "partie.jugement.holdBroken" },
+};
+const KINDS = [
+  P.RESULT_PERFECT,
+  P.RESULT_GOOD,
+  P.RESULT_MISS,
+  P.RESULT_STRAY,
+  P.RESULT_HOLD_COMPLETE,
+  P.RESULT_HOLD_BROKEN,
+];
+
+export interface VueHud {
+  score: number;
+  serie: number;
+  multiplicateur: number;
+  rewind: number;
+  /** Segments d'Euphoria, sur `euphoriaMax`. */
+  euphoria: number;
+  euphoriaMax: number;
+  titreEuphoria: Cle;
+  /** Le dernier jugement, `null` avant le premier. */
+  jugement: Cle | null;
+}
+
+export class Hud {
+  private etat: EtatJuge | null = null;
+  private jugement: Cle | null = null;
+
+  /** Les jugements et l'état du Judge d'un tick. */
+  maj(resultats: readonly Resultat[], etat: EtatJuge | null): void {
+    this.etat = etat;
+    const dernier = resultats.at(-1);
+    if (dernier) {
+      this.jugement = JUGEMENTS[dernier.kind]?.cle ?? null;
+    }
+  }
+
+  vue(): VueHud {
+    const e = this.etat;
+    return {
+      score: e?.score ?? 0,
+      serie: e?.streak ?? 0,
+      multiplicateur: e?.multiplier ?? 1,
+      rewind: e?.rewindCharges ?? 0,
+      euphoria: e?.euphoriaSegments ?? 0,
+      euphoriaMax: EUPHORIA_MAX_SEGMENTS,
+      titreEuphoria: e?.euphoriaActive ? "partie.euphoria.active" : "partie.euphoria",
+      jugement: this.jugement,
+    };
+  }
+}
+
+export interface VueBilan {
+  score: number;
+  meilleurStreak: number;
+  /** Par type : l'identifiant du jugement (`Perfect`, pour `data-testid`), sa clé et son nombre. */
+  jugements: { id: string; cle: Cle; nombre: number }[];
+}
+
+/** Ce que l'écran de fin montre d'une Partie. Le meilleur streak vient du Judge : relevé à chaque
+ * tick, il manquerait une série qui retombe entre deux ticks d'une machine lente (#310). */
+export class Bilan {
+  private readonly nombres = new Map<number, number>(KINDS.map((k) => [k, 0]));
+  private score = 0;
+  private meilleur = 0;
+
+  maj(resultats: readonly Resultat[], etat: EtatJuge | null): void {
+    for (const r of resultats) {
+      this.nombres.set(r.kind, (this.nombres.get(r.kind) ?? 0) + 1);
+    }
+    if (etat) {
+      this.score = etat.score;
+      this.meilleur = etat.meilleurStreak;
+    }
+  }
+
+  vue(): VueBilan {
+    return {
+      score: this.score,
+      meilleurStreak: this.meilleur,
+      jugements: KINDS.map((k) => ({ ...JUGEMENTS[k], nombre: this.nombres.get(k) ?? 0 })),
+    };
+  }
+}

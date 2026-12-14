@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "markers": [
+    { "type": "tempo", "start_us": 0, "beat_us": 500000 },
+    { "type": "section", "start_us": 0, "name": "A" },
+    { "type": "section", "start_us": 8000000, "name": "B" }
+  ],
+  "notes": [
+    { "type": "tap", "lane": "green", "start_us": 1000000 },
+    { "type": "tap", "lane": "blue", "start_us": 1500000 },
+    { "type": "tap", "lane": "red", "start_us": 2000000 },
+    { "type": "tap", "lane": "green", "start_us": 2500000 },
+    { "type": "tap", "lane": "green", "start_us": 3500000 },
+    { "type": "tap", "lane": "blue", "start_us": 4000000 },
+    { "type": "tap", "lane": "red", "start_us": 4500000 },
+    { "type": "tap", "lane": "green", "start_us": 6000000 },
+    { "type": "tap", "lane": "blue", "start_us": 6500000 },
+    { "type": "tap", "lane": "red", "start_us": 7000000 },
+    { "type": "crossfade", "target": "blue", "start_us": 8000000 },
+    { "type": "crossfade", "target": "green", "start_us": 9000000 },
+    { "type": "tap", "lane": "green", "start_us": 10000000 },
+    { "type": "crossfade", "target": "blue", "start_us": 14500000 }
+  ],
+  "zones": [
+    { "type": "euphoria", "lane": "red", "start_us": 1000000, "end_us": 3000000 },
+    { "type": "euphoria", "lane": "red", "start_us": 3500000, "end_us": 5000000 }
+  ]
+}

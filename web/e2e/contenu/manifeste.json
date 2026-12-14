@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "mixes": [
+    {
+      "slug": "judge-taps",
+      "empreinte": "423df96d7f6c135e3eee39637002eefaae4d260368ce0ad12648bf62cc7c8f17",
+      "titre": "Judge Taps",
+      "artiste": "rro-adapters gen-test-mix",
+      "licence": { "spdx": "CC-BY-4.0", "auteur": "dj-rro", "source": "https://github.com/rro-toulouse/dj-rro" },
+      "charts": [
+        { "difficulte": "easy", "empreinteChart": "1d16a9e1ebfb21239e4eeb21be9cca4ba6f8f4798794f5954d997f9c1628f01b" },
+        { "difficulte": "expert", "empreinteChart": "dc249cb8b36c5dd13088a08315dfdeab7252a2b5db49b490a62ab06164706f14" }
+      ],
+      "audio": ["green.flac", "blue.flac", "red.flac"],
+      "taille": 1352126
+    },
+    {
+      "slug": "effets",
+      "empreinte": "b54325f215f1ad2edd55d680fdf23f238d2ea2315ae7f4c5566d04f764051cd5",
+      "titre": "Effets",
+      "artiste": "rro-adapters gen-test-mix",
+      "licence": { "spdx": "CC-BY-4.0", "auteur": "dj-rro", "source": "https://github.com/rro-toulouse/dj-rro" },
+      "charts": [
+        { "difficulte": "expert", "empreinteChart": "a0b99d72508eb3c70a2b4c0ae358b04044ac78033823017f0fe34c3eb888bb1d" }
+      ],
+      "audio": ["green.flac", "blue.flac", "red.flac", "samples/01.wav", "samples/02.wav"],
+      "taille": 1736470
+    }
+  ]
+}

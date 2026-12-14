@@ -1,0 +1,12 @@
+# Le jeu en local (PRD M19, ticket 1) :
+#   docker compose up --build            construit l'image depuis les sources ;
+#   docker compose pull && docker compose up   télécharge l'image publiée.
+# Publié sur 127.0.0.1 seulement : en HTTP, seul localhost est un contexte sécurisé, et depuis une
+# autre machine le jeu n'aurait ni crossOriginIsolated ni WebHID.
+services:
+  jeu:
+    build: .
+    image: ghcr.io/rro-toulouse/dj-rro:latest
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped

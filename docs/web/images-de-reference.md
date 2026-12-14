@@ -1,0 +1,38 @@
+# Rendering reference images and performance measurement (PRD M14)
+
+## Reference images (CA-4)
+
+`web/e2e/rendu-reference.e2e.ts` compares the rendering of the game page with reference images (Playwright's `toHaveScreenshot`):
+
+- **Frozen position**: the `instant` setting (`/?instant=8.25`) freezes the demonstration at that time from the start of playback, on the demonstration Timeline (`web/src/scene/timelines/demo.json`). The Song Position and the animation clock stop moving.
+- **Fixed camera**: the M8 camera, in a 1280 × 720 window at a pixel density of 1.
+- **Software rendering**: WebGL is forced onto SwiftShader (`--use-angle=swiftshader`), so it does not depend on the GPU.
+- **Tolerance**: 0.2 per pixel and at most 1 % of differing pixels (`web/playwright.config.ts`).
+- **Location**: `web/e2e/__images__/rendu-reference.e2e.ts/<name>-linux.png`. The suffix is the platform of the runner that produced them: the GitHub Linux runners (ADR 0020).
+
+The CI (`.github/workflows/ci.yml`, on `ubuntu-latest`) checks them with `npm run e2e`.
+
+### Producing or updating the images
+
+The images are produced by a GitHub Linux runner, never on a dev machine: an image made elsewhere would not match the runner's rendering pixel for pixel.
+
+1. Add the `images-de-reference` label to the PR. The `Images de référence` workflow (`.github/workflows/images-de-reference.yml`, on `ubuntu-latest`) runs `playwright test rendu-reference --update-snapshots=all`, commits the images to the PR branch ("web: rendering reference images (CI)"), then removes the label.
+2. **Re-run the CI**: a commit pushed by a workflow does not trigger other workflows (GitHub rule for `GITHUB_TOKEN`). Pull the branch, then push a commit, empty if need be (`git commit --allow-empty -m "web: re-run CI"`).
+3. Look at the images in the PR diff before merging: they become the reference.
+
+Without a PR, the workflow can be run by hand (`gh workflow run images-de-reference.yml --ref <branch>`), on a branch other than `main`.
+
+Redo them when the rendering changes on purpose: the test fails, and the Playwright report (`web/test-results/`, uploaded as the `playwright-test-results` artifact of the CI) shows the expected image, the actual one and their difference.
+
+## Performance measurement (CA-5)
+
+`npm run perf`, from `web/`, on a dev machine only:
+
+1. generates the 64 s Mix used for the measurement in `target/mix-perf` (`gen-test-mix perf`, never committed);
+2. opens the installed Chrome, with a display and the machine's GPU (`web/playwright.perf.config.ts`);
+3. plays a scripted 60 s Game in 1080p, then in 4K, and reads the debug overlay (`?debug`): p50, p99, frames over 16.7 ms and dropped Engine Events;
+4. prints a table to copy into the PR, and writes `web/test-results/perf.json`.
+
+Do not hide or minimise Chrome during the measurement: a hidden tab slows down `requestAnimationFrame`. The 1080p target (60 frames per second, p99 under 16.7 ms) is checked without stopping the run; 4K is only recorded. If the target is missed, lower the bloom resolution first. The screen's refresh rate caps the frame rate: on a 144 Hz screen, `requestAnimationFrame` gives 144.
+
+The CI measures no performance: its runners have no GPU.

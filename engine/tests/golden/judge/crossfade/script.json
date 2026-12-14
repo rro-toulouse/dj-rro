@@ -1,0 +1,14 @@
+[
+  {"at": 0, "cmd": "play"},
+  {"at": 144000, "cmd": "input", "crossfader": -1.0},
+  {"at": 192000, "cmd": "input", "crossfader": 1.0},
+  {"at": 240000, "cmd": "input", "crossfader": 0.0},
+  {"at": 291840, "cmd": "input", "crossfader": -1.0},
+  {"at": 345600, "cmd": "input", "crossfader": 1.0},
+  {"at": 364800, "cmd": "input", "crossfader": -1.0},
+  {"at": 384000, "cmd": "input", "crossfader": 1.0},
+  {"at": 393600, "cmd": "input", "crossfader": -1.0},
+  {"at": 552000, "cmd": "input", "crossfader": 1.0},
+  {"at": 600000, "cmd": "input", "crossfader": 0.0},
+  {"at": 670080, "cmd": "input", "crossfader": 1.0}
+]

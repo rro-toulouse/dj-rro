@@ -1,0 +1,101 @@
+// Le HUD et l'écran de fin (PRD M14, ticket 4), repris de HudView (Unity) : score, série,
+// multiplicateur, charges de Rewind, jauge d'Euphoria et dernier jugement ; à la fin, le score, le
+// nombre de jugements par type et le meilleur streak. Les vues donnent des nombres et des clés du
+// catalogue `partie` (PRD M18) : les composants les écrivent dans la langue du joueur.
+
+import { describe, expect, it } from "vitest";
+import { Bilan, EUPHORIA_MAX_SEGMENTS, Hud } from "../../src/jeu/hud";
+import * as P from "../../src/partie/format";
+import type { EtatJuge, Resultat } from "../../src/partie/partie";
+
+const etat = (e: Partial<EtatJuge> = {}): EtatJuge => ({
+  score: 0,
+  streak: 0,
+  multiplier: 1,
+  euphoriaSegments: 0,
+  euphoriaActive: false,
+  rewindCharges: 0,
+  replaying: false,
+  resultatsJetes: 0,
+  meilleurStreak: 0,
+  euphoriaPhrase: 0,
+  ...e,
+});
+
+const r = (kind: number, note = 0): Resultat => ({ kind, note, position: 0, offset: 0 });
+
+describe("Hud", () => {
+  it("est vide avant le premier état du Judge", () => {
+    expect(new Hud().vue()).toEqual({
+      score: 0,
+      serie: 0,
+      multiplicateur: 1,
+      rewind: 0,
+      euphoria: 0,
+      euphoriaMax: EUPHORIA_MAX_SEGMENTS,
+      titreEuphoria: "partie.euphoria",
+      jugement: null,
+    });
+  });
+
+  it("affiche l'état du Judge", () => {
+    const hud = new Hud();
+    hud.maj([], etat({ score: 1100, streak: 7, multiplier: 2, euphoriaSegments: 2, rewindCharges: 1 }));
+    expect(hud.vue()).toMatchObject({ score: 1100, serie: 7, multiplicateur: 2, rewind: 1, euphoria: 2 });
+  });
+
+  it("titre la jauge « Euphoria ! » pendant l'Euphoria", () => {
+    const hud = new Hud();
+    hud.maj([], etat({ euphoriaActive: true }));
+    expect(hud.vue().titreEuphoria).toBe("partie.euphoria.active");
+  });
+
+  it("garde le dernier des jugements comme dernier jugement affiché, jusqu'au suivant", () => {
+    const hud = new Hud();
+    hud.maj([r(P.RESULT_GOOD), r(P.RESULT_PERFECT)], etat());
+    expect(hud.vue().jugement).toBe("partie.jugement.perfect");
+    hud.maj([], etat());
+    expect(hud.vue().jugement).toBe("partie.jugement.perfect");
+    hud.maj([r(P.RESULT_HOLD_BROKEN)], etat());
+    expect(hud.vue().jugement).toBe("partie.jugement.holdBroken");
+  });
+});
+
+describe("Bilan", () => {
+  it("compte les jugements par type et garde le meilleur streak", () => {
+    const bilan = new Bilan();
+    bilan.maj([r(P.RESULT_PERFECT), r(P.RESULT_PERFECT), r(P.RESULT_GOOD)], etat({ score: 300, streak: 3, meilleurStreak: 3 }));
+    bilan.maj([r(P.RESULT_MISS), r(P.RESULT_STRAY, -1)], etat({ score: 300, streak: 0, meilleurStreak: 3 }));
+    bilan.maj([r(P.RESULT_HOLD_COMPLETE), r(P.RESULT_HOLD_BROKEN)], etat({ score: 450, streak: 1, meilleurStreak: 3 }));
+    expect(bilan.vue()).toEqual({
+      score: 450,
+      meilleurStreak: 3,
+      jugements: [
+        { id: "Perfect", cle: "partie.jugement.perfect", nombre: 2 },
+        { id: "Good", cle: "partie.jugement.good", nombre: 1 },
+        { id: "Miss", cle: "partie.jugement.miss", nombre: 1 },
+        { id: "Stray", cle: "partie.jugement.stray", nombre: 1 },
+        { id: "HoldComplete", cle: "partie.jugement.holdComplete", nombre: 1 },
+        { id: "HoldBroken", cle: "partie.jugement.holdBroken", nombre: 1 },
+      ],
+    });
+  });
+
+  it("garde le meilleur streak du Judge, même quand la série retombe entre deux ticks (#310)", () => {
+    // Machine lente : un seul tick voit trois Perfect puis un Stray ; le streak y est déjà retombé.
+    const bilan = new Bilan();
+    bilan.maj(
+      [r(P.RESULT_PERFECT), r(P.RESULT_PERFECT), r(P.RESULT_PERFECT), r(P.RESULT_STRAY, -1)],
+      etat({ score: 300, streak: 0, meilleurStreak: 3 }),
+    );
+    bilan.maj([r(P.RESULT_PERFECT)], etat({ score: 400, streak: 1, meilleurStreak: 3 }));
+    expect(bilan.vue().meilleurStreak).toBe(3);
+  });
+
+  it("est à zéro sans jugement", () => {
+    const vue = new Bilan().vue();
+    expect(vue.score).toBe(0);
+    expect(vue.meilleurStreak).toBe(0);
+    expect(vue.jugements.every((j) => j.nombre === 0)).toBe(true);
+  });
+});

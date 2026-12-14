@@ -1,0 +1,10 @@
+[
+  {"at": 0, "cmd": "seek", "arg_us": 1500000},
+  {"at": 0, "cmd": "play"},
+  {"at": 0, "cmd": "input", "buttons": ["green"], "platter_speed": 0.2},
+  {"at": 48000, "cmd": "input", "platter_speed": -0.4},
+  {"at": 72064, "cmd": "input", "platter_speed": 0.0},
+  {"at": 96000, "cmd": "input", "platter_speed": 0.8},
+  {"at": 120064, "cmd": "input", "buttons": []},
+  {"at": 144000, "cmd": "seek", "arg_us": 11500000}
+]

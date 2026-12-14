@@ -1,0 +1,41 @@
+# Controllers in the browser: keyboard, Xbox 360 turntable through the Gamepad API, Wii turntable through WebHID
+
+The web v1 is played with the keyboard, the Xbox 360 turntable and the Wii turntable. MIDI (Web MIDI) will come later. Each adapter translates its controller into the same inputs as the current native adapters.
+
+**Xbox 360 turntable** (wireless, with the wireless receiver for PC):
+- Windows sees it as an XInput device of subtype 23, which Chrome and Firefox expose through the Gamepad API.
+- Mapping, documented by the PlasticBand project:
+  - platters: X and Y axes of the left stick;
+  - Green/Red/Blue buttons: A/B/X, with the original turntable in bits 0 to 2 of the trigger;
+  - Euphoria: Y;
+  - effects dial and Crossfader: right stick.
+- The platters only vary by ±64 out of ±32768: a dedicated calibration is needed.
+- This is checked in the code of Chrome and Firefox, not yet on the hardware.
+
+**Wii turntable**:
+- It is read through WebHID (Chrome and Edge), and its extension is activated by register writes to the Wiimote.
+- On Windows, sending output reports to the Wiimote is known to be fragile. A **throwaway prototype** is therefore the first milestone of the port.
+- If it fails, a **native bridge** in `rro-cli` reads the turntable through `hidapi` and relays it to the game by WebSocket on localhost. The bridge only relays the turntable's data, with no game computation at all (ADR 0016). It runs outside the container, which has no access to Bluetooth on Windows.
+
+**Rejected alternatives:**
+- **The native bridge from the start for the Wii**: it would impose an executable on every player, even when WebHID is enough.
+- **Dropping the Wii turntable from v1**: it is the turntable the project has used since M3.
+
+Consequence: the Gamepad API is polled on every frame, not on events. The latency and scratch precision of the Xbox turntable will be measured during its milestone.
+
+Source: grill of the web port and publication (2026-12-07).
+
+**Amendment of 2026-12-07 (M10 verdict, `docs/hardware/wii-webhid.md`)**: the prototype met the four conditions, with WebHID on Chrome and Windows 11:
+- successful init;
+- 99.2 Hz, with a standard deviation of 2.98 ms;
+- 10 minutes without a gap longer than 100 ms;
+- reconnection on its own after sleep.
+
+The Wii turntable therefore goes through WebHID, and the native bridge is abandoned. Pairing still has to be done once with Dolphin: the Windows tools require a PIN code that cannot be typed.
+
+**Amendment of 2026-12-08 (M15 grill)**:
+- **Xbox turntable detection declared by the player.** The Gamepad API does not expose XInput subtype 23, and the turntable has the same `id` as an Xbox 360 controller. The player therefore declares in the Settings that a controller is a turntable. A heuristic on the `id` and the axes will only be added if the hardware shows a reliable signature.
+- **A single active Input Device.** Each Turntable State is complete, so several devices are not merged. The active device is chosen in the Settings, and a connected turntable is the default. The keyboard always keeps Escape. The `InputDevice` interface and its registry are generic, so that a MIDI Input Device can be added later without touching the Performance.
+- **Decoding in Rust by a pure decoder per device type.** It is a struct with no feature, compilable to wasm32, `(octets, t_us) → Option<TurntableState>`, exposed by `rro-web` and also called by the native transport. The transport (WebHID, init, reconnection) stays in TS. The Xbox turntable, which has no raw bytes, is mapped in TS. The common trait will only be extracted at the second decoder.
+- **Gamepad API latency measured, not compensated.** M15 displays the age of the samples and their rate. Compensation will only come if scratching lacks precision.
+- **Generic Turntable Calibration**: each type declares its steps. The `calibrations` Setting is indexed by type.

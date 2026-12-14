@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "markers": [
+    { "type": "tempo", "start_us": 0, "beat_us": 500000 }
+  ],
+  "zones": [
+    { "type": "fx", "lane": "green", "effect": "filter", "start_us": 1000000, "end_us": 4000000 },
+    { "type": "fx", "lane": "blue", "effect": "beatroll", "start_us": 5000000, "end_us": 7000000 },
+    { "type": "fx", "lane": "red", "effect": "delay", "start_us": 8000000, "end_us": 10000000 },
+    { "type": "fx", "lane": "all", "effect": "filter", "start_us": 10500000, "end_us": 11500000 },
+    { "type": "sample", "lane": "red", "sample": 1, "start_us": 2000000, "end_us": 3000000 }
+  ]
+}

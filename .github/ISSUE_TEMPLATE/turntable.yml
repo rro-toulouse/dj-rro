@@ -1,0 +1,52 @@
+name: Turntable
+description: A turntable or controller is not detected, misbehaves, or is not supported yet.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before reporting, check the steps in docs/joueur/platines.md (connecting, declaring and calibrating the turntable in **Settings › Turntables**). Fixes to turntable support are usually checked by hand, with the device.
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Xbox 360 DJ turntable (wireless receiver, Gamepad API)
+        - Wii DJ turntable (WebHID)
+        - MIDI controller (native test bench)
+        - Another device (not supported yet)
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model and connection
+      description: The exact model, and how it is connected (receiver, USB dongle, hub…).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: Is it detected in Settings › Turntables? Which control misbehaves (platter, buttons, Crossfader, effects dial, Euphoria button), and how?
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 140 on Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Online demo (dj-rro.party)
+        - Docker container
+        - Built from source
+        - Native test bench (rro-cli)
+  - type: textarea
+    id: captures
+    attributes:
+      label: Captures or logs
+      description: Browser console errors, or HID or MIDI captures if you have them (see docs/hardware/).
+      render: text
