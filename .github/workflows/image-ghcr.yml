@@ -118,6 +118,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Le dépôt apt de Microsoft de l'image du runner répond parfois 403 et fait échouer l'apt-get
+      # update de `playwright install --with-deps`. On n'en a pas besoin.
+      - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c playwright.distribution.config.ts
         env:

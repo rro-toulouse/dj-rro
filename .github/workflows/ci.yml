@@ -26,6 +26,9 @@ jobs:
       # Sans Git LFS (PRD M20) : aucun fichier suivi au-delà de 5 Mo.
       - run: node tools/check-file-size.mjs
       # Bibliothèques système des adapters : ALSA pour cpal, udev pour hidapi (wii).
+      # Le dépôt apt de Microsoft de l'image du runner répond parfois 403 (« no longer signed ») et fait
+      # échouer apt-get update, ici et dans `playwright install --with-deps`. On n'en a pas besoin.
+      - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
       # rustup est préinstallé : il installe la chaîne, ses composants et la cible wasm32 de
       # rust-toolchain.toml.
@@ -54,6 +57,9 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+      # Le dépôt apt de Microsoft de l'image du runner répond parfois 403 (« no longer signed ») et fait
+      # échouer apt-get update, ici et dans `playwright install --with-deps`. On n'en a pas besoin.
+      - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
       - run: rustup toolchain install && rustup show active-toolchain
         working-directory: .
