@@ -53,7 +53,7 @@ The workflows in `.github/workflows/` run `cargo fmt --check`, `clippy`, `nextes
 
 - `ci.yml`: the CI, on GitHub's Linux runners (`ubuntu-latest`, ADR 0020), on `pull_request` and `push` to `main`. It checks the file-size guard (5 MB), the `-linux` rendering reference images (`docs/web/images-de-reference.md`) and the forbidden-terms scan (`tools/balayage/`, blocking).
 - `images-de-reference.yml`: produces the `-linux` reference images on `ubuntu-latest` and commits them to the branch.
-- `demo.yml` and `image-ghcr.yml`: the online demo and the GHCR image, on a `v*` tag or by hand. `RRO_ACCES` in `demo.yml` tells the Access tests (`web/e2e/distribution/acces.dist.ts`) what to expect without a token: `publique` (the game loads without a token) or `protegee` (redirect to Cloudflare Access). The demo runs without the `CF_ACCESS_*` secrets.
+- `demo.yml` and `image-ghcr.yml`: the online demo and the GHCR image, on a `v*` tag or by hand. The demo is public: `web/e2e/distribution/acces.dist.ts` checks that each of its URLs serves the game without a token.
 
 ---
 
