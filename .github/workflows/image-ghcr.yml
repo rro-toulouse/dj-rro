@@ -92,7 +92,9 @@ jobs:
           PLATEFORME: linux/${{ matrix.arch }}
         run: |
           docker pull --platform "$PLATEFORME" "$REF"
-          arch="$(docker image inspect --format '{{.Architecture}}' "$REF")"
+          # --platform : sans lui, le store containerd de Docker lit la variante de l'hôte (amd64)
+          # dans l'index multi-architecture, et l'architecture lue est vide en arm64.
+          arch="$(docker image inspect --platform "$PLATEFORME" --format '{{.Architecture}}' "$REF")"
           if [ "$arch" != "${{ matrix.arch }}" ]; then
             echo "::error::Image tirée en $arch, attendue en ${{ matrix.arch }}."
             exit 1
