@@ -5,7 +5,7 @@
 //
 // Le jeu se charge, le WASM aussi, la démonstration joue, et un Mix livré se télécharge et se joue.
 
-import { expect, test, type Page } from "./acces-cloudflare";
+import { expect, test, type Page } from "@playwright/test";
 
 /** Origines permises en plus de celle de la page (CA-4). */
 const ORIGINES = (process.env.RRO_ORIGINES ?? "")
@@ -102,34 +102,13 @@ test("les en-têtes de cache et les types MIME", async ({ request, page }) => {
   expect(asset.headers()["cache-control"]).toContain("immutable");
 });
 
-// Le jeton de service d'Access ne va qu'à l'origine du jeu : envoyé ailleurs, ses en-têtes
-// déclenchent un preflight CORS que les autres origines (le bucket de l'audio) refusent.
-test("le jeton de service ne part pas vers les autres origines", async ({ page }) => {
-  test.skip(ORIGINES.length === 0 || !process.env.RRO_ACCESS_ID, "Pas de jeton ni d'autre origine.");
-  const entetes: Record<string, string>[] = [];
-  page.on("request", (r) => {
-    if (ORIGINES.includes(new URL(r.url()).origin)) entetes.push(r.headers());
-  });
-  await page.goto("/");
-  await page.evaluate((o) => fetch(`${o}/`).then(() => 0, () => 0), ORIGINES[0]);
-
-  expect(entetes.length).toBeGreaterThan(0);
-  for (const e of entetes) expect(Object.keys(e)).not.toContain("cf-access-client-id");
-});
-
 // Le premier lot de Mix livrés (#332), publié sur R2 : choisi dans la Bibliothèque, Ascend se
 // télécharge (depuis `content.dj-rro.party` sur la démo, depuis l'image dans le container) et se
 // joue. Le jeu n'a pas de réglage `?mix=<id>` : le Mix se choisit dans le menu, comme le fait le
 // joueur.
 //
-// Derrière Cloudflare Access (la démo), le test s'arrête au téléchargement : les requêtes
-// d'`addModule` échappent à Playwright, qui ne peut pas leur donner le jeton de service, et Access
-// ne pose pas de cookie pour un jeton. Le module de l'AudioWorklet y tomberait sur la page d'Access,
-// alors qu'un joueur connecté a le cookie. La lecture est vérifiée dans le container, sans Access.
 // Sur une preview `pages.dev`, rien ne se télécharge : la règle CORS du bucket
 // (`infra/r2-cors.json`) n'admet que `https://dj-rro.party`.
-const SOUS_ACCESS = process.env.RRO_ACCESS_ID !== undefined && process.env.RRO_ACCESS_ID !== "";
-
 test("un Mix livré se télécharge et se joue, et des Notes défilent", async ({ page, baseURL }) => {
   const base = new URL(baseURL ?? "http://localhost/");
   test.skip(base.hostname.endsWith(".pages.dev"), "preview pages.dev : le bucket n'admet que dj-rro.party (CORS).");
@@ -142,12 +121,10 @@ test("un Mix livré se télécharge et se joue, et des Notes défilent", async (
   await ascend.getByRole("button", { name: /^Ascend/ }).click({ timeout: 60_000 });
   await expect(ascend.getByTestId("livre")).toHaveText("Mix livré", { timeout: 60_000 });
   await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
-  if (!SOUS_ACCESS) {
-    await page.getByRole("button", { name: "Jouer" }).click();
-    await expect(page.getByTestId("hud")).toBeVisible({ timeout: 60_000 });
-    const compteur = page.getByTestId("notes-rendues");
-    await expect.poll(async () => Number(await compteur.textContent()), { timeout: 60_000 }).toBeGreaterThan(0);
-  }
+  await page.getByRole("button", { name: "Jouer" }).click();
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 60_000 });
+  const compteur = page.getByTestId("notes-rendues");
+  await expect.poll(async () => Number(await compteur.textContent()), { timeout: 60_000 }).toBeGreaterThan(0);
 
   await expect(page.getByRole("alert")).toBeEmpty();
   expect(suivi.erreurs).toEqual([]);

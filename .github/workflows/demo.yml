@@ -4,7 +4,7 @@ name: Démo
 # livrés sur https://content.dj-rro.party (R2). Déclenchée par le même tag `v*` que l'image GHCR
 # (démo et image sont le même build), ou à la main : depuis `main`, elle déploie en production ;
 # depuis une autre branche, sur une URL de preview de `pages.dev`. Jamais à chaque merge.
-# Les réglages faits une fois dans le tableau de bord (DNS, domaines, Access, jeton d'API) et les
+# Les réglages faits une fois dans le tableau de bord (DNS, domaines, jeton d'API) et les
 # secrets du repo sont décrits dans docs/web/distribution.md.
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
       url: ${{ steps.pages.outputs.deployment-url }}
       production: ${{ steps.branche.outputs.production }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # La branche Pages : `main` (production) pour un tag ou un lancement depuis main.
       - id: branche
         env:
@@ -49,7 +49,7 @@ jobs:
       # rustup est préinstallé : il installe la chaîne et la cible wasm32 de rust-toolchain.toml.
       - run: rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: web/.nvmrc
           cache: npm
@@ -77,9 +77,8 @@ jobs:
             pages deploy web/dist --project-name=${{ env.PROJET_PAGES }}
             --branch=${{ steps.branche.outputs.nom }} --commit-hash=${{ github.sha }} --commit-dirty=false
 
-  # Les tests Playwright de distribution contre la démo déployée (CA-3 à CA-5), avec le jeton de
-  # service d'Access s'il est dans les secrets. `RRO_ACCES: publique` : la démo n'est derrière
-  # aucun Access, et acces.dist.ts vérifie que chaque URL sert le jeu sans jeton.
+  # Les tests Playwright de distribution contre la démo déployée (CA-3 à CA-5) : acces.dist.ts
+  # vérifie que chaque URL de `RRO_ACCES_URLS` sert le jeu sans jeton.
   verifier:
     needs: deployer
     runs-on: ubuntu-latest
@@ -89,13 +88,10 @@ jobs:
     env:
       RRO_URL: ${{ needs.deployer.outputs.production == 'true' && 'https://dj-rro.party/' || needs.deployer.outputs.url }}
       RRO_ORIGINES: https://content.dj-rro.party
-      RRO_ACCESS_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-      RRO_ACCESS_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
       RRO_ACCES_URLS: https://dj-rro.party/,https://dj-rro.pages.dev/,${{ needs.deployer.outputs.url }}
-      RRO_ACCES: publique
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: web/.nvmrc
           cache: npm
@@ -106,7 +102,7 @@ jobs:
       - run: grep -rl packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c playwright.distribution.config.ts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-distribution
