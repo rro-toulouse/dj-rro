@@ -130,9 +130,9 @@ jobs:
       - id: dockerfile
         run: |
           if [ -f Dockerfile ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Pas de Dockerfile : image non construite."; fi
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
         if: steps.dockerfile.outputs.present == 'true'
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         if: steps.dockerfile.outputs.present == 'true'
         with:
           context: .

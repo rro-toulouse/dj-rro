@@ -32,8 +32,8 @@ jobs:
       - uses: actions/checkout@v7
       # Pas de QEMU : les étapes qui compilent tournent sur $BUILDPLATFORM (Dockerfile), et l'étape
       # finale, propre à la cible, ne fait que des COPY sur l'image Caddy de l'architecture voulue.
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -41,7 +41,7 @@ jobs:
       # Tag Git vX.Y.Z : X.Y.Z, X.Y et latest (latest=auto, sauf pré-version). Lancé à la main
       # depuis une branche : sha-<court> seulement, sans toucher à latest.
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
           tags: |
@@ -49,7 +49,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=sha,enable=${{ !startsWith(github.ref, 'refs/tags/v') }}
       - id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -77,11 +77,11 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@v4
         if: matrix.arch != 'amd64'
         with:
           platforms: ${{ matrix.arch }}
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
