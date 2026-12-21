@@ -242,3 +242,71 @@ describe("nettoyer", () => {
     expect(await bibliotheque().nettoyer()).toEqual([]);
   });
 });
+
+describe("remplacer les Charts d'un Mix (#13)", () => {
+  /** Le Mix `source`, son Chart easy changé. */
+  async function regenere(source: Map<string, Blob>): Promise<Map<string, Blob>> {
+    const chart = JSON.parse(await source.get("chart_easy.json")!.text());
+    chart.notes = chart.notes.slice(1);
+    return new Map(source).set("chart_easy.json", new Blob([JSON.stringify(chart)]));
+  }
+
+  async function installe() {
+    const source = golden("judge/taps");
+    const b = bibliotheque();
+    const { entree } = await b.importer(source);
+    await stockage.creerPlaylist("P", [entree.empreinte, "autre", entree.empreinte], { id: "p" });
+    return { b, source, ancienne: entree };
+  }
+
+  const dossiers = async () => {
+    const noms: string[] = [];
+    for await (const e of (await disque.opfs.getDirectoryHandle("mixes")).values()) noms.push(e.name);
+    return noms;
+  };
+
+  it("change l'Empreinte, garde les Stems à l'octet près et met à jour les Playlists", async () => {
+    const { b, source, ancienne } = await installe();
+
+    const { entree } = await b.remplacer(ancienne.empreinte, await regenere(source));
+
+    expect(entree.empreinte).not.toBe(ancienne.empreinte);
+    expect(entree.importeLe).toBe(ancienne.importeLe);
+    expect((await stockage.mixes()).map((e) => e.empreinte)).toEqual([entree.empreinte]);
+    expect(await dossiers()).toEqual([entree.empreinte]);
+    expect((await stockage.playlist("p"))!.mix).toEqual([entree.empreinte, "autre", entree.empreinte]);
+    const fichiers = await b.fichiers(entree.empreinte);
+    for (const stem of ["green.flac", "blue.flac", "red.flac"]) {
+      expect(new Uint8Array(await fichiers.get(stem)!.arrayBuffer())).toEqual(new Uint8Array(await source.get(stem)!.arrayBuffer()));
+    }
+  });
+
+  it("sans changement, garde le Mix", async () => {
+    const { b, source, ancienne } = await installe();
+    const { entree } = await b.remplacer(ancienne.empreinte, source);
+    expect(entree.empreinte).toBe(ancienne.empreinte);
+    expect(await dossiers()).toEqual([ancienne.empreinte]);
+  });
+
+  it.each(["ecrit", "valide", "deplace", "remplace"] as const)("interrompu après « %s » : l'ancien Mix ou le nouveau, entier", async (etape) => {
+    const { b, source, ancienne } = await installe();
+    fautes[etape] = () => {
+      throw new Error("coupure");
+    };
+
+    await expect(b.remplacer(ancienne.empreinte, await regenere(source))).rejects.toThrow("coupure");
+    await b.nettoyer();
+
+    const [seule, ...autres] = await stockage.mixes();
+    expect(autres).toEqual([]);
+    expect(seule.empreinte === ancienne.empreinte).toBe(etape !== "remplace");
+    expect(await dossiers()).toEqual([seule.empreinte]);
+    expect((await stockage.playlist("p"))!.mix).toEqual([seule.empreinte, "autre", seule.empreinte]);
+  });
+
+  it("refuse un Mix livré", async () => {
+    const { b, source, ancienne } = await installe();
+    await stockage.ajouterMix({ ...ancienne, origine: "livre" });
+    await expect(b.remplacer(ancienne.empreinte, await regenere(source))).rejects.toThrow();
+  });
+});

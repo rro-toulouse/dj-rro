@@ -45,7 +45,7 @@ import { EcranBibliotheque, type DemandePartie } from "./ecran-bibliotheque";
 import { AtelierCharts } from "../import/atelier-charts";
 import { titreDesStems } from "../import/choix-stems";
 import { encoderStem } from "../import/encoder-stem";
-import { decoder, preparerImport } from "../import/importer-stems";
+import { decoder, preparerImport, preparerRegeneration, type ImportPrepare, type OutilsImport } from "../import/importer-stems";
 import { jouerExtrait } from "../import/metronome";
 import { VerificationImport } from "../import/verification";
 import { EcranPlaylists } from "./ecran-playlists";
@@ -184,7 +184,14 @@ export class Jeu {
     importerStems: () => {
       const fichiers = this.ecranBibliotheque.confirmerStems();
       if (fichiers) {
-        void this.preparer(fichiers);
+        const nom = titreDesStems(fichiers.map((f) => f.name)) || fichiers[0].name;
+        void this.preparer(nom, (outils) => preparerImport(fichiers, outils));
+      }
+    },
+    regenererCharts: (empreinte) => {
+      const ligne = this.ecranBibliotheque.vue().mixes.find((m) => m.empreinte === empreinte);
+      if (ligne && !this.ecranBibliotheque.importEnCours) {
+        void this.preparer(ligne.titre, (outils) => preparerRegeneration(empreinte, outils));
       }
     },
     saisirTitre: (titre) => this.verification?.saisirTitre(titre),
@@ -511,14 +518,14 @@ export class Jeu {
     return this.installer(nom, async (bibliotheque) => bibliotheque.importer(await source));
   }
 
-  /** Prépare l'Import de trois Stems, puis ouvre sa vérification : l'Import reste en cours jusqu'à
+  /** Prépare un Import ou une régénération, puis ouvre sa vérification : l'Import reste en cours jusqu'à
    * l'ajout ou l'annulation. */
-  private async preparer(fichiers: File[]): Promise<void> {
+  private async preparer(nom: string, preparation: (outils: OutilsImport) => Promise<ImportPrepare>): Promise<void> {
     this.ecranBibliotheque.importEnCours = true;
     this.erreur = null;
-    this.avis = [unAvis("bibliotheque.avis.import", { nom: titreDesStems(fichiers.map((f) => f.name)) || fichiers[0].name })];
+    this.avis = [unAvis("bibliotheque.avis.import", { nom })];
     try {
-      const pret = await preparerImport(fichiers, {
+      const pret = await preparation({
         bibliotheque: await this.bibliotheque,
         decoder,
         encoder: encoderStem,

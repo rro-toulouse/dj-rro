@@ -16,7 +16,7 @@
 </script>
 
 <div class="verification" role="dialog" aria-labelledby="titre-verification" data-testid="verification">
-  <p id="titre-verification">{t("bibliotheque.verification.titre")}</p>
+  <p id="titre-verification">{t(vue.remplacement ? "bibliotheque.verification.titreRegeneration" : "bibliotheque.verification.titre")}</p>
   <label>
     {t("bibliotheque.verification.nom")}
     <input type="text" data-testid="verification-titre" value={vue.titre} oninput={(e) => actions.saisirTitre(e.currentTarget.value)} />
@@ -49,7 +49,12 @@
     <button type="button" disabled={vue.occupe} onclick={actions.ecouter}>{t("bibliotheque.verification.ecouter")}</button>
     <button type="button" disabled={!vue.ecoute} onclick={actions.arreterEcoute}>{t("bibliotheque.verification.arreter")}</button>
   </div>
-  <button type="button" disabled={vue.occupe} onclick={actions.ajouterImport}>{t("bibliotheque.verification.ajouter")}</button>
+  {#if vue.remplacement}
+    <p class="avertissement" data-testid="avertissement-remplacement">{t("bibliotheque.verification.avertissementRemplacement")}</p>
+  {/if}
+  <button type="button" disabled={vue.occupe} onclick={actions.ajouterImport}>
+    {t(vue.remplacement ? "bibliotheque.verification.remplacer" : "bibliotheque.verification.ajouter")}
+  </button>
   <button type="button" onclick={actions.annulerImport}>{t("bibliotheque.stems.annuler")}</button>
 </div>
 

@@ -21,6 +21,10 @@ A title taken from the file names loses its Lane word.
 
 One Import runs at a time, its check included, and no Performance starts meanwhile.
 
+## Regenerating the Charts
+
+"Regenerate Charts" on an imported Mix of the Library (not on a Shipped Mix) decodes its stored Stems and opens the same check screen, at the BPM of its Charts (`preparerRegeneration`). `Bibliotheque.remplacer` writes the new Mix beside the old one, then changes the entry and the Playlists in a single IndexedDB transaction: an interruption leaves the old Mix or the new one, and the startup cleanup removes the other folder. The Stems and the other files stay byte for byte; the Charts are all replaced. The Mix gets a new Fingerprint, so the scores of the old Charts no longer show (ADR 0017): the screen warns about it.
+
 **Tests.** `web/tests/import/importer-stems.test.ts` (refusals leave nothing behind), `web/e2e/import-stems.e2e.ts` (three files become a Mix that plays to the end).
 
 **10-minute Mix**, measured once in headless Chrome on the development machine (i9-14900KF, 2026-12-21), from three 16-bit WAV files: Import 24 to 31 s, loading the Performance 2.5 s, peak private memory of the tab's process 1,741 MiB over the Import and the first 10 s of play.

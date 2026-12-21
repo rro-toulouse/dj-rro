@@ -111,11 +111,18 @@
               {/each}
             </span>
           </button>
-          {#if mix.telecharge}
-            <button type="button" class="supprimer" disabled={occupe} onclick={() => actions.supprimerMix(mix.empreinte)}>
-              {t("bibliotheque.supprimer")}
-            </button>
-          {/if}
+          <div class="secondaires">
+            {#if !mix.livre}
+              <button type="button" class="supprimer" disabled={occupe} onclick={() => actions.regenererCharts(mix.empreinte)}>
+                {t("bibliotheque.regenerer")}
+              </button>
+            {/if}
+            {#if mix.telecharge}
+              <button type="button" class="supprimer" disabled={occupe} onclick={() => actions.supprimerMix(mix.empreinte)}>
+                {t("bibliotheque.supprimer")}
+              </button>
+            {/if}
+          </div>
         </li>
       {/each}
     </ul>
@@ -255,8 +262,16 @@
     gap: 0.75rem;
     font-size: 0.9em;
   }
-  .supprimer {
-    width: auto;
+  .secondaires {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 7.5rem;
+  }
+  .secondaires button {
+    flex: 1;
+    width: 100%;
+    font-size: 0.85em;
   }
   .vide {
     margin: 0;

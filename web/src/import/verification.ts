@@ -10,6 +10,8 @@ export interface VueVerification {
   bpm: number;
   tempoInstable: boolean;
   tempoIntrouvable: boolean;
+  /** Régénération des Charts d'un Mix (#13) : l'ajout le remplace. */
+  remplacement: boolean;
   ecoute: boolean;
   /** Les Charts se régénèrent. */
   occupe: boolean;
@@ -37,6 +39,7 @@ export class VerificationImport {
       bpm: Math.round(this.pret.bpm * 100) / 100,
       tempoInstable: this.pret.tempoInstable,
       tempoIntrouvable: this.pret.tempoIntrouvable,
+      remplacement: this.pret.remplacement,
       ecoute: this.arretEcoute !== null,
       occupe: this.occupe,
     };

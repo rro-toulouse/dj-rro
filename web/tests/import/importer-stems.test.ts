@@ -9,7 +9,7 @@ import { Bibliotheque, ErreurQuota } from "../../src/bibliotheque/bibliotheque";
 import { validerMix } from "../../src/bibliotheque/validation";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
 import { GenerateurCharts } from "../../src/import/generateur-charts";
-import { preparerImport, type OutilsImport } from "../../src/import/importer-stems";
+import { preparerImport, preparerRegeneration, type OutilsImport } from "../../src/import/importer-stems";
 import { VerificationImport } from "../../src/import/verification";
 import { EcrivainOggOpus, FRAMES_PAR_PAQUET } from "../../src/import/ogg-opus";
 import { Stockage } from "../../src/sauvegarde/stockage";
@@ -199,5 +199,36 @@ describe("la vérification avant l'ajout (#12)", () => {
     outils.decoder = async () => ({ gauche: new Float32Array(30 * SR), droite: new Float32Array(30 * SR) });
     const pret = await preparerImport(fichiers(), outils);
     expect(pret).toMatchObject({ bpm: 120, tempoIntrouvable: true });
+  });
+});
+
+describe("la régénération des Charts d'un Mix importé (#13)", () => {
+  const beat = async (empreinte: string) =>
+    JSON.parse(await (await outils.bibliotheque.fichiers(empreinte)).get("chart_expert.json")!.text()).markers[0].beat_us;
+
+  async function importe() {
+    const { entree } = await importerStems(fichiers(), outils);
+    outils.decoder = async () => ({ gauche: son(30 * SR), droite: son(30 * SR) });
+    return entree;
+  }
+
+  it("part du BPM du Mix, et le remplace par le nouveau sans toucher aux Stems", async () => {
+    const entree = await importe();
+    const avant = await outils.bibliotheque.fichiers(entree.empreinte);
+    const v = new VerificationImport(await preparerRegeneration(entree.empreinte, outils), () => () => {});
+    await v.changerBpm(240);
+    const nouvelle = (await v.ajouter()).entree;
+
+    expect(await beat(nouvelle.empreinte)).toBe(250_000);
+    expect(nouvelle.titre).toBe("Titre");
+    const apres = await outils.bibliotheque.fichiers(nouvelle.empreinte);
+    for (const stem of ["green.opus", "blue.opus", "red.opus"]) {
+      expect(new Uint8Array(await apres.get(stem)!.arrayBuffer())).toEqual(new Uint8Array(await avant.get(stem)!.arrayBuffer()));
+    }
+
+    // Une seconde régénération propose le BPM choisi, pas le détecté.
+    const encore = await preparerRegeneration(nouvelle.empreinte, outils);
+    expect(encore).toMatchObject({ bpm: expect.closeTo(240, 0), remplacement: true });
+    encore.annuler();
   });
 });

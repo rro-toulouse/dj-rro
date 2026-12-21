@@ -304,6 +304,27 @@ export class Stockage {
     return this.ecrire(MAGASINS.bibliotheque, (m) => m.delete(empreinte));
   }
 
+  /**
+   * Remplace le Mix `ancienne` par `entree`, dans une seule transaction : son entrée, et sa place dans
+   * les Playlists. Les scores restent sous leurs Empreintes de Chart.
+   */
+  async remplacerMix(ancienne: string, entree: EntreeBibliotheque, maintenant = Date.now()): Promise<void> {
+    const tx = this.base.transaction([MAGASINS.bibliotheque, MAGASINS.playlists], "readwrite");
+    const mixes = tx.objectStore(MAGASINS.bibliotheque);
+    mixes.put(entree);
+    if (ancienne !== entree.empreinte) {
+      mixes.delete(ancienne);
+      const playlists = tx.objectStore(MAGASINS.playlists);
+      const toutes = playlists.getAll() as IDBRequest<Playlist[]>;
+      toutes.onsuccess = () => {
+        for (const p of toutes.result.filter((p) => p.mix.includes(ancienne))) {
+          playlists.put({ ...p, mix: p.mix.map((m) => (m === ancienne ? entree.empreinte : m)), modifieeLe: maintenant });
+        }
+      };
+    }
+    await terminee(tx);
+  }
+
   // Scores
 
   /** Ajoute le score d'une Partie finie ; un même identifiant de Partie n'est gardé qu'une fois. */
