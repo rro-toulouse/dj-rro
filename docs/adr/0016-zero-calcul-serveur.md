@@ -44,3 +44,5 @@ Source: grill of the web port and publication (2026-12-07).
 - **Songs of up to 30 min**: the engine keeps the decoded Stems in memory, about 2.1 GB at 30 min with a peak of 4.1 GB while loading (computed, not measured), against 0.7 GB and 1.4 GB at 10 min.
 - **Several tempos from the first version**: the format already accepts several tempo Markers, so this can come later.
 - **Resuming an interrupted Separation**: not worth it for a few minutes of computation.
+
+**Amendment of 2026-12-21 (Separation prototype, `docs/import/separation.md`)**: `htdemucs` is not shipped: its author gives the weights for scientific purposes only. Spleeter 4 stems, announced as MIT by Deezer's paper, is the candidate, but it is clearly worse, mainly on the vocals: it has to pass a listening test before the Separation is built. On an RTX 4080 SUPER, 4 min take 25 s with `htdemucs` and 17 s with Spleeter; on the CPU, 285 s and 24 s.
