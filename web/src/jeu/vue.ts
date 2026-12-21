@@ -2,6 +2,7 @@
 // la page (main.ts) à partir du menu, du Judge et de la mesure des frames, et les actions qu'elle
 // renvoie à la page.
 
+import type { VueMorceau } from "../import/import-morceau";
 import type { VueVerification } from "../import/verification";
 import type { VueReglages } from "./ecran-reglages";
 import type { VueBilan, VueHud } from "./hud";
@@ -31,6 +32,8 @@ export interface VueJeu {
   ecran: Ecran;
   bibliotheque: VueBibliotheque;
   verification: VueVerification | null;
+  /** L'Import d'un morceau, avant sa vérification (#14). */
+  morceau: VueMorceau | null;
   hud: VueHud;
   pause: boolean;
   bilan: VueBilan;
@@ -59,6 +62,10 @@ export interface ActionsJeu {
   choisirLane(fichier: number, lane: number): void;
   annulerStems(): void;
   importerStems(): void;
+  /** Un morceau entier à séparer (#14). */
+  morceauChoisi(fichiers: FileList): void;
+  confirmerMorceau(): void;
+  annulerMorceau(): void;
   /** Régénère les Charts d'un Mix importé, par son Empreinte (#13). */
   regenererCharts(empreinte: string): void;
   /** La vérification d'un Import avant son ajout (#12). */

@@ -310,3 +310,17 @@ describe("remplacer les Charts d'un Mix (#13)", () => {
     await expect(b.remplacer(ancienne.empreinte, await regenere(source))).rejects.toThrow();
   });
 });
+
+describe("le morceau d'un Mix séparé (#14)", () => {
+  it("est gardé dans l'entrée, et après une régénération des Charts", async () => {
+    const source = golden("judge/taps");
+    const b = bibliotheque();
+    const { entree } = await b.importer(source, { morceau: "abc" });
+    expect((await stockage.mix(entree.empreinte))!.morceau).toBe("abc");
+
+    const chart = JSON.parse(await source.get("chart_easy.json")!.text());
+    chart.notes = chart.notes.slice(1);
+    const { entree: nouvelle } = await b.remplacer(entree.empreinte, new Map(source).set("chart_easy.json", new Blob([JSON.stringify(chart)])));
+    expect(nouvelle.morceau).toBe("abc");
+  });
+});

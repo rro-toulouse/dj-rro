@@ -157,7 +157,7 @@ export class Bibliotheque {
    * Importe le Mix de `source` (un dossier ou un zip, par chemin) : voir l'en-tête du module. Un Mix
    * refusé lève une `Error` lisible, un quota dépassé une `ErreurQuota` ; rien ne reste dans les deux cas.
    */
-  async importer(source: Map<string, Blob>): Promise<ResultatImport> {
+  async importer(source: Map<string, Blob>, options: { morceau?: string } = {}): Promise<ResultatImport> {
     const fichiers = fichiersDuMix(source);
     const persistant = await this.persister();
     return this.installer(fichiers, persistant, (mix, empreintes) => ({
@@ -167,6 +167,7 @@ export class Bibliotheque {
       licence: mix.licence,
       charts: mix.difficultes.map((difficulte) => ({ difficulte, empreinteChart: empreintes.charts[difficulte] })),
       importeLe: this.maintenant(),
+      ...(options.morceau && { morceau: options.morceau }),
     }));
   }
 
@@ -192,6 +193,7 @@ export class Bibliotheque {
         licence: mix.licence,
         charts: mix.difficultes.map((difficulte) => ({ difficulte, empreinteChart: empreintes.charts[difficulte] })),
         importeLe: ancienne.importeLe,
+        ...(ancienne.morceau && { morceau: ancienne.morceau }),
       }),
       undefined,
       async (nouvelle) => {
@@ -314,7 +316,7 @@ export class Bibliotheque {
       const ancienne = await this.stockage.mix(empreinte);
       if (ancienne) {
         await supprimer(imports, id);
-        const gardee = { ...ancienne, titre: nouvelle.titre, artiste: nouvelle.artiste, licence: nouvelle.licence };
+        const gardee = { ...ancienne, titre: nouvelle.titre, artiste: nouvelle.artiste, licence: nouvelle.licence, ...(nouvelle.morceau && { morceau: nouvelle.morceau }) };
         await publier(gardee);
         return { entree: gardee, doublon: true, persistant };
       }

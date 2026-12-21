@@ -162,6 +162,7 @@ function vueVide(): VueJeu {
     ecran: "menu",
     bibliotheque: new EcranBibliotheque().vue(),
     verification: null,
+    morceau: null,
     hud: new Hud().vue(),
     pause: false,
     bilan: new Bilan().vue(),

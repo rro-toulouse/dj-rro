@@ -66,6 +66,9 @@ declare module "../types" {
       "sauvegarde.sectionIllisible": "section";
       "sauvegarde.tropRecente": "max" | "version";
       "sauvegarde.versionInvalide": "fichier";
+      "separation.echec": "detail";
+      "separation.modeleCorrompu": "fichier";
+      "separation.modeleIndisponible": "cause";
       "wii.ecritureRejetee": "code" | "etape";
       "wii.envoiRefuse": "detail" | "etape" | "rapport";
       "wii.extensionInconnue": "id";
