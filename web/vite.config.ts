@@ -150,6 +150,8 @@ function copieDuContenu(): Plugin {
 
 export default defineConfig({
   plugins: [svelte(), routeGolden(), routeContenuDeTest(), copieDuContenu()],
+  // Les Workers ne prennent pas les plugins du jeu : ils importent i18n, dont les runes Svelte se compilent.
+  worker: { plugins: () => [svelte()] },
   build: {
     rollupOptions: {
       input: {
