@@ -6,7 +6,7 @@ Throwaway prototype for #7, run on 2026-12-21. The code is not kept; the figures
 
 - **Do not ship `htdemucs`.** It runs well in the browser, but the licence of its weights does not allow it.
 - **Spleeter 4 stems is the only candidate whose weights are announced as MIT**, and it is clearly worse, mainly on the vocals.
-- **Listen before starting #14.** If Spleeter does not isolate the vocals well enough for the Crossfader, keep the Import of separated Stems only, and ask Meta for a licence or look for another model.
+- **Use Spleeter in #14.** The maintainer listened to its Stems and found them good enough (see Quality).
 
 ## Licence of the weights
 
@@ -50,7 +50,7 @@ The sources are the sum of the three Stems of three personal Mixes, themselves m
 - `htdemucs` in the browser differs from the reference no more than the reference differs from a second run of itself.
 - Spleeter leaks into the vocals: where the reference has no voice, its green Lane sits at about −30 dBFS (`htdemucs`: −57 to −62 dBFS).
 - Spleeter's three Lanes add up to the source (144 dB), and WebGPU and CPU agree (33 dB on green): the gap is not an obvious bug of the port. It was not compared with Deezer's TensorFlow Spleeter.
-- Nobody has judged these by ear yet.
+- Judged by ear by the maintainer on 2026-12-21, on the 4 min source: Spleeter is good enough for the game.
 
 ## What #14 needs to know
 
