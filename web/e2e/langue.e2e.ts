@@ -6,6 +6,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
 async function ouvrirReglages(page: Page): Promise<void> {
+  // Hors du mode test, le jeu s'ouvre sur l'écran titre.
+  await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: /^(Settings|Réglages)$/ }).click();
   await expect(page.getByTestId("reglages")).toBeVisible();
 }

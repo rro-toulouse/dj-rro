@@ -144,6 +144,10 @@ _Avoid_: Collection, catalogue
 Mix provided with the game under a free licence, described by the manifest in `content/`; its audio (Stems in Opus) is downloaded the first time it is chosen, then stays in the cache. Deleting it only empties the cache.
 _Avoid_: Official Mix, base Mix, DLC
 
+**Preview** — `Extrait`:
+Twenty seconds of a Mix, its three Stems together, played in a loop in the menus while the cursor is on that Mix. It is not a Performance: no Judge, no Decks.
+_Avoid_: Sample (reserved for freestyle samples), teaser
+
 **Song** — `Morceau`:
 Complete audio file provided by the player, before Separation; Import makes a Mix from it.
 _Avoid_: Mix (for the source file), track
@@ -186,6 +190,10 @@ _Avoid_: Slot (reserved for the material slots of an asset)
 Colour palette applied to the assets, independent of the Skin.
 _Avoid_: Skin, style
 
+**Signal** — `Signal`:
+The three waves behind the menus, one per Lane, moved by the Stems of the Preview. It takes its colours from the Theme and is not part of a Skin.
+_Avoid_: Visualizer, spectrum
+
 ## Relationships
 
 - A **Mix** has three **Stems** (one per **Lane**) and one **Chart** per **Difficulty**; a **Chart** loads into a **Timeline**.
@@ -200,6 +208,7 @@ _Avoid_: Skin, style
 - A **Performance** plays a **Mix** at one **Difficulty**; its score is attached to the **Fingerprint** of the **Mix**, and its **Recording** lets it be replayed.
 - A **Playlist** chains **Performances**, one per **Mix**, with no audio transition between them; a **Playlist Run** groups them with their total score.
 - A **Shipped Mix** has the same **Fingerprint** in the manifest, in the Docker image and in the browser: that of its published Opus Stems.
+- The **Signal** draws one wave per **Lane**, from the **Stem** of the same colour in the **Preview** of the selected **Mix**.
 - A **Skin** replaces **Skin Parts**; the **Theme** colours the assets, whether they come from the Skin or from the game.
 
 ## Example dialogue

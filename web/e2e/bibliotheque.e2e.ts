@@ -99,7 +99,7 @@ test("le zip d'un Mix choisi dans le menu est importé et se choisit", async ({ 
   await ouvrir(page);
   await page.getByTestId("zip-mix").setInputFiles({ name: "taps.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(golden("judge/taps"))) });
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps", { timeout: 30_000 });
-  await expect(page.getByTestId("difficulte")).toHaveValue("5");
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
 
   const { racine, dossiers, entrees, imports } = await etat(page);
   expect(imports).toEqual([]);
@@ -114,8 +114,8 @@ test("PRD M17 : l'auteur et la licence de mix.json s'affichent dans la Biblioth�
   const licence = { spdx: "CC-BY-SA-4.0", auteur: "Une Artiste", source: "https://exemple.org/morceau" };
   fichiers["taps/mix.json"] = new TextEncoder().encode(JSON.stringify({ format: 1, title: "Avec licence", artist: "A", licence }));
   await page.getByTestId("zip-mix").setInputFiles({ name: "taps.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(fichiers)) });
-  const mix = page.getByTestId("mix").filter({ hasText: "Avec licence" });
-  await expect(mix.getByTestId("licence")).toHaveText("Une Artiste · CC-BY-SA-4.0", { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Avec licence", { timeout: 30_000 });
+  await expect(page.getByTestId("fiche").getByTestId("licence")).toHaveText("Une Artiste · CC-BY-SA-4.0");
 });
 
 for (const etape of ["ecrit", "valide", "deplace"]) {
@@ -169,6 +169,12 @@ async function ajouterScore(page: Page, titre: string, difficulte: string, score
 
 const ligne = (page: Page, titre: string) => page.getByTestId("mix").filter({ has: page.getByTestId("titre").getByText(titre, { exact: true }) });
 
+/** Ouvre le panneau « Actions » du Mix choisi, et y prend `action`. */
+async function agir(page: Page, action: string): Promise<void> {
+  await page.getByRole("button", { name: "Actions" }).click();
+  await page.getByTestId("actions").getByRole("button", { name: action, exact: true }).click();
+}
+
 test("CA-2 : après un rechargement, on retrouve les Mix, les scores et les réglages, mapping du clavier compris", async ({ page }) => {
   const erreurs: string[] = [];
   page.on("pageerror", (e) => erreurs.push(e.message));
@@ -190,13 +196,13 @@ test("CA-2 : après un rechargement, on retrouve les Mix, les scores et les rég
   await ouvrir(page);
 
   await expect(page.getByTestId("titre")).toHaveText(["Judge Taps", "Judge Tenue"]);
-  const taps = ligne(page, "Judge Taps");
-  await expect(taps.getByTestId("meilleur-expert")).toHaveText("Expert : 12 345");
-  await expect(taps.getByTestId("meilleur-easy")).toHaveText("Easy : –");
-  await expect(taps.getByTestId("importe-le")).toContainText("importé le");
+  await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
+  const fiche = page.getByTestId("fiche");
+  await expect(fiche.getByTestId("meilleur-expert")).toHaveText("12 345");
+  await expect(fiche.getByTestId("meilleur-easy")).toHaveText("–");
+  await expect(fiche.getByTestId("importe-le")).toContainText("importé le");
   // La plus difficile par défaut.
-  await taps.getByRole("button", { name: /^Judge Taps/ }).click();
-  await expect(page.getByTestId("difficulte")).toHaveValue("5");
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
   await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByTestId("touche-green")).toHaveText(/^(S|KeyS)$/);
@@ -210,18 +216,18 @@ test("Supprimer, confirmé, efface les fichiers du Mix et garde ses scores, qui 
   await expect(ligne(page, "Judge Taps")).toBeVisible({ timeout: 30_000 });
   await ajouterScore(page, "Judge Taps", "expert", 4_200);
 
-  await ligne(page, "Judge Taps").getByRole("button", { name: "Supprimer" }).click();
+  await agir(page, "Supprimer");
   await expect(page.getByTestId("confirmation")).toContainText("Judge Taps");
   await page.getByRole("button", { name: "Annuler" }).click();
   await expect(page.getByTestId("confirmation")).toBeHidden();
   await expect(ligne(page, "Judge Taps")).toBeVisible();
 
-  await ligne(page, "Judge Taps").getByRole("button", { name: "Supprimer" }).click();
+  await agir(page, "Supprimer");
   await page.getByRole("button", { name: "Confirmer la suppression" }).click();
   await expect(page.getByTestId("bibliotheque-vide")).toBeVisible();
   await expect(page.getByRole("button", { name: "Jouer" })).toBeDisabled();
   expect(await etat(page)).toMatchObject({ dossiers: [], entrees: [] });
 
   await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/taps"));
-  await expect(ligne(page, "Judge Taps").getByTestId("meilleur-expert")).toHaveText("Expert : 4 200", { timeout: 30_000 });
+  await expect(page.getByTestId("fiche").getByTestId("meilleur-expert")).toHaveText("4 200", { timeout: 30_000 });
 });

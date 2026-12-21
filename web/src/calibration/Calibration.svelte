@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import { onMount } from "svelte";
+  import "../jeu/ui/signal.css";
   import { t } from "../i18n/i18n.svelte";
   import { tm } from "../i18n/message";
   import { EcranCalibration } from "./ecran";
@@ -103,7 +104,7 @@
 
 <svelte:window onkeydown={clavier} />
 
-<main>
+<main class="signal">
   <h1>{t("calibration.titre")}</h1>
   <p class="consigne" data-testid="consigne">{tm(vue.consigne)}</p>
   {#if vue.flash}
@@ -112,7 +113,7 @@
   <p data-testid="compteur">{vue.compteur ? tm(vue.compteur) : ""}</p>
   <p class="message" role="alert">{vue.message ? tm(vue.message) : ""}</p>
   <p class="resultat" data-testid="resultat">{vue.resultat ? tm(vue.resultat) : ""}</p>
-  <div class="boutons">
+  <div class="commandes">
     {#if vue.commencer}
       <button type="button" onclick={bouton(() => ecran.commencer())}>{t("calibration.commencer")}</button>
     {/if}
@@ -129,49 +130,34 @@
 <style>
   main {
     min-height: 100vh;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 1rem;
-    box-sizing: border-box;
-    text-align: center;
+    gap: 1.5vh;
+    padding: 5vh var(--bord) 14vh;
   }
   h1 {
-    font-size: 2.5rem;
-    margin: 0;
+    font-size: 13vh;
+    line-height: 0.95;
   }
   p {
-    font-size: 1.4rem;
-    margin: 0.25rem 0;
-    min-height: 1.4em;
+    min-height: 1.3em;
+    font-size: 1.5em;
   }
   .message {
-    color: #ff9a4d;
+    color: var(--alerte);
   }
   .resultat {
-    font-size: 1.6rem;
+    color: #fff;
   }
   .flash {
-    width: 240px;
-    height: 240px;
-    margin: 1.5rem 0;
+    width: 26vh;
+    height: 26vh;
+    margin: 1vh 0;
     background: #fff;
     opacity: 0.1;
   }
   .flash.allume {
     opacity: 1;
-  }
-  .boutons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1rem;
-    margin-top: 1.5rem;
-  }
-  button {
-    font-size: 1.2rem;
-    padding: 0.5rem 1rem;
   }
 </style>

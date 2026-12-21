@@ -36,7 +36,7 @@ async function lancerDepuisLeMenu(page: Page): Promise<void> {
   await page.getByTestId("dossier-mix").setInputFiles(golden("mixes/judge/taps"));
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps");
   // La plus difficile par défaut, comme MenuController.
-  await expect(page.getByTestId("difficulte")).toHaveValue("5");
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
 }

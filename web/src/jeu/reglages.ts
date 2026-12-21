@@ -8,6 +8,7 @@
 // - `theme` : identifiant du Thème (neon, high-contrast, sober) ;
 // - `debug` : l'overlay de debug (temps de frame, Engine Events jetés) ;
 // - `test` : expose le compteur de Notes rendues et le harnais des tests Playwright ;
+// - `titre` : l'écran titre en mode test, qui commence sinon par la Bibliothèque ;
 // - `contenu`, en mode test seulement : la base des Mix livrés (manifeste, `mix.json`, Charts et
 //   audio) à la place de `content/` et de config.json, pour la fixture du serveur de dev (PRD M17,
 //   ticket 3).
@@ -20,6 +21,8 @@ export interface Reglages {
   theme: string;
   debug: boolean;
   test: boolean;
+  /** Le jeu s'ouvre sur l'écran titre : son geste permet le son des Extraits (ADR 0021). */
+  titre: boolean;
   /** Base des Mix livrés de test, terminée par `/` ; `null` : ceux du jeu. */
   contenu: string | null;
 }
@@ -36,6 +39,7 @@ export function reglagesDeLaPage(search: string): Reglages {
     theme: p.get("theme") ?? "neon",
     debug: p.has("debug"),
     test: p.has("test"),
+    titre: !p.has("test") || p.has("titre"),
     contenu: p.has("test") && p.get("contenu") ? p.get("contenu")!.replace(/\/?$/, "/") : null,
   };
 }

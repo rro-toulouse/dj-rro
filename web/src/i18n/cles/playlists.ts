@@ -11,7 +11,6 @@ declare module "../types" {
       "descendre": never;
       "difficulte": never;
       "lancer": never;
-      "meilleurTotal": "difficulte" | "total";
       "mixAbsent": "empreinte";
       "monter": never;
       "nom": never;
@@ -19,7 +18,6 @@ declare module "../types" {
       "nouvelle": never;
       "retirer": never;
       "retour": never;
-      "sansMeilleurTotal": "difficulte";
       "sansTitre": never;
       "suppression.annuler": never;
       "suppression.confirmer": never;

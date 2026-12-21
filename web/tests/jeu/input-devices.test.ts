@@ -84,6 +84,20 @@ describe("InputDevices", () => {
     expect(c.etats).toEqual([{ ...REPOS, buttons: 2 }]);
   });
 
+  it("dans les menus, ne branche pas le clavier, mais branche une platine dès qu'elle arrive", () => {
+    const clavier = new Faux("clavier", "clavier");
+    const xbox = new Faux("xbox", "xbox-0", false);
+    const r = new InputDevices(clavier);
+    r.ajouter(xbox);
+    const c = cible();
+    r.brancher(c, { sansClavier: true });
+    expect(clavier.estBranche).toBe(false);
+    xbox.connecter(true);
+    expect(xbox.estBranche).toBe(true);
+    xbox.connecter(false);
+    expect(clavier.estBranche).toBe(false);
+  });
+
   it("suit le choix des Réglages, et revient à l'automatique si l'appareil choisi n'est pas connecté", () => {
     const clavier = new Faux("clavier", "clavier");
     const wii = new Faux("wii", "wii-0");

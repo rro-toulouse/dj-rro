@@ -77,8 +77,8 @@ test("CA-4 : une Playlist de trois Mix se joue d'affilée, à une seule Difficul
   await expect(page.getByTestId("playlist").getByTestId("nom")).toHaveText(["Soirée"]);
 
   // Seule Expert est commune aux deux Mix.
-  await expect(page.getByTestId("difficulte-playlist").locator("option")).toHaveText(["Expert"]);
-  await expect(page.getByTestId("meilleur-total-expert")).toHaveText("Expert : –");
+  await expect(page.getByTestId("difficulte-playlist").getByRole("radio")).toHaveText([/Expert/]);
+  await expect(page.getByTestId("meilleur-total-expert")).toHaveText("–");
 
   // Lancement : les Mix livrés se téléchargent d'abord.
   await page.getByRole("button", { name: "Lancer" }).click();
@@ -103,7 +103,7 @@ test("CA-4 : une Playlist de trois Mix se joue d'affilée, à une seule Difficul
   expect(passages[0].parties.map((id) => scores.find((s) => s.partie === id)?.score)).toEqual([premier, deuxieme, troisieme]);
 
   await page.getByRole("button", { name: "Playlists" }).click();
-  await expect(page.getByTestId("meilleur-total-expert")).toHaveText(`Expert : ${total}`);
+  await expect(page.getByTestId("meilleur-total-expert")).toHaveText(ecrit(total));
   expect(erreurs).toEqual([]);
 });
 
@@ -121,8 +121,8 @@ test("un abandon ne laisse que les Parties finies, sans Passage", async ({ page 
     await page.getByRole("button", { name: "Ajouter" }).click();
   }
   // Judge Taps a Easy et Expert : Expert par défaut, Easy au choix.
-  await expect(page.getByTestId("difficulte-playlist").locator("option")).toHaveText(["Easy", "Expert"]);
-  await expect(page.getByTestId("difficulte-playlist")).toHaveValue("5");
+  await expect(page.getByTestId("difficulte-playlist").getByRole("radio")).toHaveText([/Easy/, /Expert/]);
+  await expect(page.getByTestId("difficulte-playlist").getByRole("radio", { checked: true })).toContainText("Expert");
   await page.getByRole("button", { name: "Lancer" }).click();
   await jouer(page, "1 / 2", TAPS);
   await page.getByRole("button", { name: "Abandonner" }).click();

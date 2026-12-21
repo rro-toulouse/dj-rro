@@ -1,6 +1,6 @@
 <!--
-  L'écran des Playlists (PRD M17, ticket 7) : créer, renommer, réordonner, supprimer (confirmé) ; ajouter
-  des Mix de la Bibliothèque, un même Mix deux fois s'il le faut ; un Mix importé supprimé reste grisé ;
+  L'écran des Playlists (PRD M17, ticket 7), en style Signal (ADR 0021) : le nom de la Playlist choisie
+  en géant, que l'on renomme sur place ; les autres dans l'index ; ses Mix, à réordonner ou à retirer ;
   la Difficulté parmi celles que tous les Mix possèdent, avec le meilleur total de chacune ; Lancer.
   Fine couche : la vue vient d'EcranPlaylists.
 -->
@@ -8,6 +8,9 @@
   import { t } from "../../i18n/i18n.svelte";
   import type { VuePlaylists } from "../ecran-playlists";
   import type { ActionsJeu } from "../vue";
+  import Difficultes from "./Difficultes.svelte";
+  import { focaliser } from "./gestes";
+  import { corpsDuTitre } from "./titre-geant";
 
   interface Props {
     vue: VuePlaylists;
@@ -21,37 +24,41 @@
   const choix = $derived(vue.aAjouter.some((m) => m.empreinte === aAjouter) ? aAjouter : (vue.aAjouter[0]?.empreinte ?? ""));
 </script>
 
-<main class="playlists">
-  <h1>{t("playlists.titre")}</h1>
-  <button type="button" onclick={actions.nouvellePlaylist} disabled={chargement}>{t("playlists.nouvelle")}</button>
+<main class="ecran formulaire" data-ecran>
+  <h1 class:visuellement-cache={vue.choisie}>{t("playlists.titre")}</h1>
 
   {#if vue.playlists.length === 0}
     <p class="vide">{t("playlists.vide")}</p>
-  {:else}
-    <ul>
-      {#each vue.playlists as p (p.id)}
-        <li data-testid="playlist" class:choisi={p.id === vue.choisie?.id}>
-          <button type="button" class="choix" aria-pressed={p.id === vue.choisie?.id} disabled={chargement} onclick={() => actions.choisirPlaylist(p.id)}>
-            <span class="nom" data-testid="nom">{p.nom}</span>
-            <span>{t("playlists.nombre", { n: p.nombre })}</span>
-          </button>
-        </li>
-      {/each}
-    </ul>
   {/if}
+
+  <div class="index">
+    {#if vue.playlists.length > 0}
+      <ul>
+        {#each vue.playlists as p (p.id)}
+          <li data-testid="playlist">
+            <button type="button" aria-pressed={p.id === vue.choisie?.id} disabled={chargement} onclick={() => actions.choisirPlaylist(p.id)}>
+              <span data-testid="nom">{p.nom}</span>
+              <small>{t("playlists.nombre", { n: p.nombre })}</small>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <button type="button" data-depart onclick={actions.nouvellePlaylist} disabled={chargement}>{t("playlists.nouvelle")}</button>
+  </div>
 
   {#if vue.choisie}
     {@const choisie = vue.choisie}
-    <section class="detail">
-      <label>
-        {t("playlists.nom")}
-        <input
-          data-testid="nom-playlist"
-          value={choisie.nom}
-          disabled={chargement}
-          onchange={(e) => actions.renommerPlaylist(e.currentTarget.value)}
-        />
-      </label>
+    <section>
+      <input
+        class="nom"
+        data-testid="nom-playlist"
+        aria-label={t("playlists.nom")}
+        value={choisie.nom}
+        disabled={chargement}
+        style:font-size={`${Math.min(18, corpsDuTitre(choisie.nom), 250 / Math.max(1, choisie.nom.length))}vh`}
+        onchange={(e) => actions.renommerPlaylist(e.currentTarget.value)}
+      />
       <ol>
         {#each choisie.mix as m (m.place)}
           <li data-testid="mix-playlist" class:absent={m.absent}>
@@ -59,9 +66,9 @@
               {m.absent ? t("playlists.mixAbsent", { empreinte: m.empreinte.slice(0, 8) }) : m.titre || t("playlists.sansTitre")}
             </span>
             {#if m.absent}
-              <span class="etat">{t("playlists.absent")}</span>
+              <small>{t("playlists.absent")}</small>
             {:else if m.aTelecharger}
-              <span class="etat">{t("playlists.aTelecharger")}</span>
+              <small>{t("playlists.aTelecharger")}</small>
             {/if}
             <span class="outils">
               <button type="button" aria-label={t("playlists.monter")} disabled={chargement || m.place === 0} onclick={() => actions.deplacerMixPlaylist(m.place, -1)}>↑</button>
@@ -77,170 +84,157 @@
         {/each}
       </ol>
       <div class="ajout">
-        <select data-testid="mix-a-ajouter" value={choix} disabled={chargement || vue.aAjouter.length === 0} onchange={(e) => (aAjouter = e.currentTarget.value)}>
+        <select
+          data-testid="mix-a-ajouter"
+          aria-label={t("playlists.ajouter")}
+          value={choix}
+          disabled={chargement || vue.aAjouter.length === 0}
+          onchange={(e) => (aAjouter = e.currentTarget.value)}
+        >
           {#each vue.aAjouter as m (m.empreinte)}
             <option value={m.empreinte}>{m.titre || t("playlists.sansTitre")}</option>
           {/each}
         </select>
         <button type="button" disabled={chargement || choix === ""} onclick={() => actions.ajouterMixPlaylist(choix)}>{t("playlists.ajouter")}</button>
       </div>
+    </section>
+    <div class="difficultes">
+      <Difficultes
+        id="difficulte-playlist"
+        score="meilleur-total"
+        label={t("playlists.difficulte")}
+        difficultes={choisie.difficultes.map((d) => ({ ...d, score: d.meilleurTotal }))}
+        choisie={vue.difficulte}
+        choisir={actions.choisirDifficultePlaylist}
+        occupe={chargement}
+      />
+    </div>
+  {/if}
 
-      <label>
-        {t("playlists.difficulte")}
-        <select
-          data-testid="difficulte-playlist"
-          value={vue.difficulte ?? ""}
-          disabled={choisie.difficultes.length === 0 || chargement}
-          onchange={(e) => actions.choisirDifficultePlaylist(Number(e.currentTarget.value))}
-        >
-          {#each choisie.difficultes as d (d.code)}
-            <option value={d.code}>{d.nom}</option>
-          {/each}
-        </select>
-      </label>
-      <p class="totaux">
-        {#each choisie.difficultes as d (d.code)}
-          <span data-testid="meilleur-total-{d.nom.toLowerCase()}">
-            {d.meilleurTotal === null
-              ? t("playlists.sansMeilleurTotal", { difficulte: d.nom })
-              : t("playlists.meilleurTotal", { difficulte: d.nom, total: d.meilleurTotal })}
-          </span>
-        {/each}
-      </p>
+  <nav class="commandes">
+    {#if vue.choisie}
+      {@const { id } = vue.choisie}
       <button type="button" onclick={actions.lancerPlaylist} disabled={!vue.lancer || chargement}>
         {chargement ? t("playlists.chargement") : t("playlists.lancer")}
       </button>
-      <button type="button" class="supprimer" disabled={chargement} onclick={() => actions.supprimerPlaylist(choisie.id)}>{t("playlists.supprimer")}</button>
-    </section>
-  {/if}
-
-  <button type="button" onclick={actions.fermerPlaylists} disabled={chargement}>{t("playlists.retour")}</button>
+      <button type="button" disabled={chargement} onclick={() => actions.supprimerPlaylist(id)}>{t("playlists.supprimer")}</button>
+    {/if}
+    <button type="button" data-bouton="rouge" data-retour onclick={actions.fermerPlaylists} disabled={chargement}>{t("playlists.retour")}</button>
+  </nav>
 
   {#if vue.suppression}
-    <div class="confirmation" role="alertdialog" aria-labelledby="question-playlist" data-testid="confirmation-playlist">
-      <p id="question-playlist">{t("playlists.suppression.question", { nom: vue.suppression.nom })}</p>
-      <button type="button" onclick={actions.confirmerSuppressionPlaylist}>{t("playlists.suppression.confirmer")}</button>
-      <button type="button" onclick={actions.annulerSuppressionPlaylist}>{t("playlists.suppression.annuler")}</button>
+    <div class="panneau" role="alertdialog" aria-labelledby="question-playlist" data-testid="confirmation-playlist">
+      <p class="question" id="question-playlist">{t("playlists.suppression.question", { nom: vue.suppression.nom })}</p>
+      <div class="mots">
+        <button type="button" onclick={actions.confirmerSuppressionPlaylist}>{t("playlists.suppression.confirmer")}</button>
+        <button type="button" use:focaliser data-depart data-retour onclick={actions.annulerSuppressionPlaylist}>{t("playlists.suppression.annuler")}</button>
+      </div>
     </div>
   {/if}
 </main>
 
 <style>
-  .playlists {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 48px 0 6rem;
-    background: #050509;
-    overflow-y: auto;
+  .formulaire {
+    --pied: 9.5vh;
   }
-  h1 {
-    font-size: 48px;
-    margin: 0 0 1rem;
-    color: #3cf;
-    text-shadow: 0 0 12px #3cf;
+  h1:not(.visuellement-cache) {
+    position: absolute;
+    left: var(--bord);
+    top: 4.5vh;
+    font-size: 27vh;
+    line-height: 0.88;
   }
-  ul,
-  .vide,
-  .detail,
-  .playlists > button {
-    width: 480px;
-    max-width: calc(100vw - 32px);
-    box-sizing: border-box;
+  .vide {
+    position: absolute;
+    left: var(--bord);
+    top: 36vh;
+    max-width: 100vh;
+    font-size: 1.4em;
   }
-  ul,
-  ol {
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+  section {
+    position: absolute;
+    left: var(--bord);
+    top: 4.5vh;
+    width: min(62vw, 122vh);
   }
-  ul {
-    list-style: none;
-  }
-  ol {
-    padding-left: 1.5rem;
-  }
-  li.choisi .choix {
-    outline: 2px solid #3cf;
-  }
-  .choix {
+  .nom {
     width: 100%;
-    display: flex;
-    justify-content: space-between;
+    padding: 0;
+    line-height: 1;
+    font-weight: 800;
   }
-  .nom,
-  .titre {
-    font-weight: bold;
+  .nom:not(:focus, :hover) {
+    border-color: transparent;
   }
-  .detail {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+  ol {
+    max-height: 32vh;
+    margin-top: 2vh;
+    overflow-y: auto;
+    counter-reset: rang;
   }
   ol li {
     display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    align-items: baseline;
+    gap: 0.8em;
+    padding: 0.1em 0;
+    border-bottom: 2px solid var(--filet);
+    font-size: 1.15em;
+    counter-increment: rang;
   }
-  ol li.absent {
-    opacity: 0.45;
+  ol li::before {
+    content: counter(rang);
+    width: 1.2em;
+    color: var(--retrait);
   }
-  .etat {
+  .absent .titre {
+    color: var(--retrait);
+  }
+  small {
     font-size: 0.8em;
+    color: var(--retrait);
   }
   .outils {
-    margin-left: auto;
     display: flex;
-    gap: 0.25rem;
+    gap: 1em;
+    margin-left: auto;
   }
   .ajout {
     display: flex;
-    gap: 0.5rem;
+    gap: 1em;
+    margin-top: 1.5vh;
   }
   .ajout select {
     flex: 1;
   }
-  label {
+  .index {
+    position: absolute;
+    right: var(--bord);
+    top: 5vh;
+    width: min(26vw, 50vh);
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    align-items: flex-end;
+    gap: 1.5vh;
   }
-  .totaux {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+  .index ul {
+    max-height: 52vh;
+    max-width: 100%;
+    overflow-y: auto;
   }
-  .vide {
-    margin: 0;
-    text-align: center;
+  .index li button {
+    width: 100%;
+    font-size: 1.25em;
+    text-align: right;
+    overflow-wrap: anywhere;
   }
-  button,
-  select,
-  input {
-    font: inherit;
-    padding: 0.5rem;
+  .index [aria-pressed="true"] {
+    border-color: #fff;
+    color: #fff;
+    font-weight: 800;
   }
-  .confirmation {
-    position: fixed;
-    inset: 30% auto auto 50%;
-    transform: translateX(-50%);
-    width: 480px;
-    max-width: calc(100vw - 32px);
-    box-sizing: border-box;
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    background: #10101a;
-    border: 1px solid #ff6b6b;
-  }
-  .confirmation p {
-    margin: 0;
+  .difficultes {
+    position: absolute;
+    left: var(--bord);
+    bottom: 17vh;
   }
 </style>

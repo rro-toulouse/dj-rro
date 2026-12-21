@@ -1,6 +1,6 @@
 # Importing three separated Stems
 
-"Import three Stems" on the Library screen makes a Mix from three files that are already separated, one per Lane (ADR 0016). Any format that `decodeAudioData` reads.
+"Import three Stems" on the Library screen (under "Actions" once the Library has a Mix) makes a Mix from three files that are already separated, one per Lane (ADR 0016). Any format that `decodeAudioData` reads.
 
 The chain is `web/src/import/importer-stems.ts`:
 
@@ -23,7 +23,7 @@ One Import runs at a time, its check included, and no Performance starts meanwhi
 
 ## Regenerating the Charts
 
-"Regenerate Charts" on an imported Mix of the Library (not on a Shipped Mix) decodes its stored Stems and opens the same check screen, at the BPM of its Charts (`preparerRegeneration`). `Bibliotheque.remplacer` writes the new Mix beside the old one, then changes the entry and the Playlists in a single IndexedDB transaction: an interruption leaves the old Mix or the new one, and the startup cleanup removes the other folder. The Stems and the other files stay byte for byte; the Charts are all replaced. The Mix gets a new Fingerprint, so the scores of the old Charts no longer show (ADR 0017): the screen warns about it.
+"Regenerate Charts", under "Actions" on an imported Mix of the Library (not on a Shipped Mix) decodes its stored Stems and opens the same check screen, at the BPM of its Charts (`preparerRegeneration`). `Bibliotheque.remplacer` writes the new Mix beside the old one, then changes the entry and the Playlists in a single IndexedDB transaction: an interruption leaves the old Mix or the new one, and the startup cleanup removes the other folder. The Stems and the other files stay byte for byte; the Charts are all replaced. The Mix gets a new Fingerprint, so the scores of the old Charts no longer show (ADR 0017): the screen warns about it.
 
 **Tests.** `web/tests/import/importer-stems.test.ts` (refusals leave nothing behind), `web/e2e/import-stems.e2e.ts` (three files become a Mix that plays to the end).
 

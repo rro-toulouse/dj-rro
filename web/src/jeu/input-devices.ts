@@ -131,6 +131,7 @@ export class InputDevices implements DecouverteInputDevices {
   private readonly abonnes = new Set<() => void>();
   private choix_: string | null = null;
   private cible: CiblePlatine | null = null;
+  private sansClavier = false;
   private branche: { appareil: InputDevice; debrancher: () => void } | null = null;
 
   constructor(private readonly clavier: InputDevice) {
@@ -188,10 +189,11 @@ export class InputDevices implements DecouverteInputDevices {
   }
 
   /** Branche l'actif sur `cible`, et le suivant à chaque changement d'actif, jusqu'au
-   * débranchement. */
-  brancher(cible: CiblePlatine): () => void {
+   * débranchement. `sansClavier` : dans les menus, le clavier garde ses touches (ui/gestes.ts). */
+  brancher(cible: CiblePlatine, options: { sansClavier?: boolean } = {}): () => void {
     this.debrancherActif();
     this.cible = cible;
+    this.sansClavier = options.sansClavier ?? false;
     this.rebrancher();
     return () => {
       if (this.cible === cible) {
@@ -229,6 +231,9 @@ export class InputDevices implements DecouverteInputDevices {
     // L'ancien appareil ne laisse rien d'appuyé : chaque Turntable State est complet.
     if (remplace) {
       cible.input({ ...REPOS });
+    }
+    if (actif === this.clavier && this.sansClavier) {
+      return;
     }
     this.branche = { appareil: actif, debrancher: actif.brancher(cible) };
   }

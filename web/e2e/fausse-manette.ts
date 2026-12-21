@@ -5,6 +5,8 @@
 export interface Brut {
   lx?: number;
   ry?: number;
+  /** Les boutons enfoncés, par index (0 : A, le vert ; 1 : B, le rouge). */
+  boutons?: number[];
 }
 
 /**
@@ -23,13 +25,17 @@ export function installerFausseManette(): void {
     timestamp: performance.now(),
     vibrationActuator: null,
   };
-  let brut = { lx: 0, ry: 0 };
+  let brut = { lx: 0, ry: 0, boutons: [] as number[] };
   setInterval(() => {
     manette.axes = [axe(brut.lx), axe(0), axe(0), axe(-brut.ry)];
+    manette.buttons = manette.buttons.map((_, i) => {
+      const pressed = brut.boutons.includes(i);
+      return { pressed, touched: pressed, value: Number(pressed) };
+    });
     manette.timestamp = performance.now();
   }, 8);
   Object.defineProperty(navigator, "getGamepads", { value: () => [manette, null, null, null] });
-  (window as unknown as { reglerManette: (b: { lx?: number; ry?: number }) => void }).reglerManette = (b) => {
-    brut = { lx: b.lx ?? 0, ry: b.ry ?? 0 };
+  (window as unknown as { reglerManette: (b: { lx?: number; ry?: number; boutons?: number[] }) => void }).reglerManette = (b) => {
+    brut = { lx: b.lx ?? 0, ry: b.ry ?? 0, boutons: b.boutons ?? [] };
   };
 }

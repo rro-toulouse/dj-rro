@@ -13,8 +13,6 @@
   "retirer": "Remove",
   "ajouter": "Add",
   "difficulte": "Difficulty",
-  "meilleurTotal": "{difficulte}: {total}",
-  "sansMeilleurTotal": "{difficulte}: –",
   "lancer": "Start",
   "chargement": "Loading…",
   "supprimer": "Delete Playlist",

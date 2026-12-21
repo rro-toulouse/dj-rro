@@ -2,6 +2,20 @@
 
 The game is played with the keyboard, the Xbox 360 turntable and the Wii turntable. A single device drives the Performance: the one chosen in **Settings › Turntables**. In "Automatic" mode, a connected turntable wins over the keyboard. Escape always pauses the Performance, whatever the device.
 
+## In the menus
+
+Every menu can be used from the turntable. The keyboard does the same with the keys set in **Settings › Keyboard** (defaults below).
+
+| Turntable | Keyboard | Menus |
+|---|---|---|
+| Platter | ↑ ↓ | Move to the next or previous Mix, button or setting |
+| Crossfader | ← → | Change the Difficulty, or the selected setting |
+| Green button | Enter, or A | Confirm |
+| Red button | Escape, or S | Back |
+| Blue button | D | Open the actions of the Mix |
+
+The title screen needs a key or a click: the browser only allows sound after one, and a turntable button does not count.
+
 ## Xbox 360 turntable
 
 This is the wireless DJ game turntable for Xbox 360: a rotating platter with three buttons (green, red, blue), a Crossfader, an effects dial and an Euphoria button, on a keyboard base. It goes through the Xbox 360 wireless receiver for PC, like a controller.
