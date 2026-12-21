@@ -9,7 +9,8 @@ import { Bibliotheque, ErreurQuota } from "../../src/bibliotheque/bibliotheque";
 import { validerMix } from "../../src/bibliotheque/validation";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
 import { GenerateurCharts } from "../../src/import/generateur-charts";
-import { importerStems, type OutilsImport } from "../../src/import/importer-stems";
+import { preparerImport, type OutilsImport } from "../../src/import/importer-stems";
+import { VerificationImport } from "../../src/import/verification";
 import { EcrivainOggOpus, FRAMES_PAR_PAQUET } from "../../src/import/ogg-opus";
 import { Stockage } from "../../src/sauvegarde/stockage";
 import { Disque } from "../bibliotheque/opfs-memoire";
@@ -45,6 +46,12 @@ function opus(frames: number): Blob {
   return ogg.finir(frames);
 }
 
+/** La préparation suivie de l'ajout, sans rien corriger. */
+async function importerStems(trois: File[], avec: OutilsImport) {
+  const pret = await preparerImport(trois, avec);
+  return pret.ajouter(pret.titre, pret.artiste);
+}
+
 let disque: Disque;
 let stockage: Stockage;
 let atelierFerme: boolean;
@@ -67,8 +74,12 @@ beforeEach(async () => {
       const g = GenerateurCharts.creer(module);
       return {
         ajouterStem: async (lane, gauche, droite) => g.ajouterStem(lane, gauche, droite),
-        analyser: async () => {
-          g.analyser();
+        analyser: async (bpm) => {
+          g.analyser(bpm);
+          return { bpm: g.bpm, tempoInstable: g.tempoInstable, charts: g.charts() };
+        },
+        changerBpm: async (bpm) => {
+          g.changerBpm(bpm);
           return { bpm: g.bpm, tempoInstable: g.tempoInstable, charts: g.charts() };
         },
         fermer: () => {
@@ -141,5 +152,52 @@ describe("importerStems", () => {
     disque.quota = 1000;
     await expect(importerStems(fichiers(), outils)).rejects.toThrow(ErreurQuota);
     await rienNeReste();
+  });
+});
+
+describe("la vérification avant l'ajout (#12)", () => {
+  const lire = async (entree: { empreinte: string }, nom: string) =>
+    JSON.parse(await (await outils.bibliotheque.fichiers(entree.empreinte)).get(nom)!.text());
+
+  it("écrit le titre, l'artiste et le BPM corrigés dans mix.json et les Charts", async () => {
+    const v = new VerificationImport(await preparerImport(fichiers(), outils), () => () => {});
+    expect(v.vue()).toMatchObject({ titre: "Titre", artiste: "", bpm: expect.closeTo(120, 0), tempoInstable: false, tempoIntrouvable: false });
+
+    v.saisirTitre("Nouveau");
+    v.saisirArtiste("Artiste");
+    await v.changerBpm(240);
+    expect(v.vue().bpm).toBe(240);
+    const { entree } = await v.ajouter();
+
+    expect(await lire(entree, "mix.json")).toMatchObject({ title: "Nouveau", artist: "Artiste" });
+    for (const d of ["beginner", "expert"]) {
+      expect((await lire(entree, `chart_${d}.json`)).markers[0].beat_us).toBe(250_000);
+    }
+    expect(atelierFerme).toBe(true);
+  });
+
+  it("préremplit depuis les tags ID3 plutôt que depuis le nom", async () => {
+    outils.tags = async (f) => (f.name.endsWith("other.wav") ? { titre: "Du tag", artiste: "Elle" } : {});
+    outils.decoder = async () => ({ gauche: son(30 * SR), droite: son(30 * SR) });
+    expect(await preparerImport(fichiers(), outils)).toMatchObject({ titre: "Du tag", artiste: "Elle" });
+  });
+
+  it("annuler ne laisse rien et ferme l'atelier", async () => {
+    const v = new VerificationImport(await preparerImport(fichiers(), outils), () => () => {});
+    v.annuler();
+    expect(atelierFerme).toBe(true);
+    await rienNeReste();
+  });
+
+  it("un BPM refusé garde l'ancien et se dit", async () => {
+    const v = new VerificationImport(await preparerImport(fichiers(), outils), () => () => {});
+    await expect(v.changerBpm(5)).rejects.toThrow(/BPM/);
+    expect(v.vue()).toMatchObject({ bpm: expect.closeTo(120, 0), occupe: false });
+  });
+
+  it("sans tempo détecté, propose 120 BPM et le signale", async () => {
+    outils.decoder = async () => ({ gauche: new Float32Array(30 * SR), droite: new Float32Array(30 * SR) });
+    const pret = await preparerImport(fichiers(), outils);
+    expect(pret).toMatchObject({ bpm: 120, tempoIntrouvable: true });
   });
 });

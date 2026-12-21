@@ -13,6 +13,7 @@
   import Pause from "./Pause.svelte";
   import Playlists from "./Playlists.svelte";
   import Reglages from "./Reglages.svelte";
+  import Verification from "./Verification.svelte";
 
   interface Props {
     initiale: VueJeu;
@@ -36,6 +37,9 @@
   <Playlists vue={vue.playlists} {actions} chargement={vue.ecran === "chargement" || vue.lancementPlaylist} />
 {:else if vue.ecran === "menu" || vue.ecran === "chargement"}
   <Bibliotheque vue={vue.bibliotheque} {actions} chargement={vue.ecran === "chargement"} />
+  {#if vue.verification}
+    <Verification vue={vue.verification} {actions} />
+  {/if}
 {:else}
   <Hud vue={vue.hud} />
   {#if vue.ecran === "partie" && vue.pause}

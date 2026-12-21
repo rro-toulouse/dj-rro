@@ -2,6 +2,7 @@
 // la page (main.ts) à partir du menu, du Judge et de la mesure des frames, et les actions qu'elle
 // renvoie à la page.
 
+import type { VueVerification } from "../import/verification";
 import type { VueReglages } from "./ecran-reglages";
 import type { VueBilan, VueHud } from "./hud";
 import type { Action } from "./mapping";
@@ -29,6 +30,7 @@ export interface VueDebug {
 export interface VueJeu {
   ecran: Ecran;
   bibliotheque: VueBibliotheque;
+  verification: VueVerification | null;
   hud: VueHud;
   pause: boolean;
   bilan: VueBilan;
@@ -57,6 +59,14 @@ export interface ActionsJeu {
   choisirLane(fichier: number, lane: number): void;
   annulerStems(): void;
   importerStems(): void;
+  /** La vérification d'un Import avant son ajout (#12). */
+  saisirTitre(titre: string): void;
+  saisirArtiste(artiste: string): void;
+  changerBpm(bpm: number): void;
+  ecouter(): void;
+  arreterEcoute(): void;
+  ajouterImport(): void;
+  annulerImport(): void;
   /** Le Mix de la Bibliothèque à jouer, par son Empreinte. */
   choisirMix(empreinte: string): void;
   choisirDifficulte(code: number): void;

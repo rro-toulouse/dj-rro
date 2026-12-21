@@ -47,7 +47,21 @@ test("trois fichiers deviennent un Mix de cinq Difficultés, jouable jusqu'au bo
   await expect(lanes.nth(2)).toHaveValue("1");
   await page.getByRole("button", { name: "Importer", exact: true }).click();
 
-  await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Essai", { timeout: 60_000 });
+  // La vérification (#12) : BPM ×2, écoute au métronome, titre et artiste corrigés.
+  const bpm = page.getByTestId("verification-bpm");
+  await expect(bpm).toBeVisible({ timeout: 60_000 });
+  const detecte = Number(await bpm.inputValue());
+  expect(detecte).toBeCloseTo(120, 0);
+  await expect(page.getByTestId("verification-titre")).toHaveValue("Essai");
+  await page.getByRole("button", { name: "×2" }).click();
+  await expect.poll(async () => Number(await bpm.inputValue())).toBeCloseTo(2 * detecte, 1);
+  await page.getByRole("button", { name: "Écouter avec métronome" }).click();
+  await expect(page.getByRole("button", { name: "Arrêter" })).toBeEnabled();
+  await page.getByTestId("verification-titre").fill("Essai corrigé");
+  await page.getByTestId("verification-artiste").fill("Moi");
+  await page.getByRole("button", { name: "Ajouter à la Bibliothèque" }).click();
+
+  await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Essai corrigé", { timeout: 60_000 });
   await expect(page.getByTestId("difficulte").locator("option")).toHaveCount(5);
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
@@ -61,4 +75,15 @@ test("une durée refusée laisse la Bibliothèque vide, avec le message", async 
   await page.getByRole("button", { name: "Importer", exact: true }).click();
   await expect(page.getByText("dure moins de 30 s")).toBeVisible();
   await expect(page.getByTestId("bibliotheque-vide")).toBeVisible();
+});
+
+test("annuler la vérification ne laisse rien", async ({ page }) => {
+  await page.goto("/?test&contenu=/content-vide/");
+  await page.getByTestId("stems-mix").setInputFiles(["a.wav", "b.wav", "c.wav"].map((n) => fichier(n, wav(30, 48_000, 2))));
+  await page.getByRole("button", { name: "Importer", exact: true }).click();
+  await expect(page.getByTestId("verification")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByTestId("verification")).toBeHidden();
+  await expect(page.getByTestId("bibliotheque-vide")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Importer trois Stems" })).toBeEnabled();
 });
