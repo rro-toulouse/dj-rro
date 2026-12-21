@@ -25,6 +25,8 @@
   "import.sansMixJson": "Pas de mix.json, ni à la racine ni dans un dossier : ce n'est pas un Mix natif.",
   "import.plusieursMixJson": "Plusieurs dossiers contiennent un mix.json : importez-les un par un.",
   "import.zipIllisible": "Zip illisible : {detail}",
+  "import.opusImpossible": "Ce navigateur ne sait pas encoder l'Opus : l'Import demande une version récente de Chrome ou d'Edge.",
+  "import.encodage": "L'encodage du Stem a échoué : {detail}",
   "quota": "Espace insuffisant pour ce Mix : il faut {necessaire} Mo, il en reste {libre} Mo.",
 
   "manifeste.invalide": "le manifeste des Mix livrés est invalide (Mix {mix}) : {raison}.",

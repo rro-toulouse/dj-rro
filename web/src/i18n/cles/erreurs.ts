@@ -7,6 +7,8 @@ declare module "../types" {
       "audio.sansSortie": never;
       "bibliotheque.indisponible": "cause";
       "configuration.illisible": "detail";
+      "import.encodage": "detail";
+      "import.opusImpossible": never;
       "import.plusieursMixJson": never;
       "import.sansMixJson": never;
       "import.zipIllisible": "detail";
