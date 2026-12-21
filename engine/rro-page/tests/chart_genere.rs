@@ -4,6 +4,7 @@
 mod common;
 
 #[path = "../../rro-import/tests/chart_genere/morceaux.rs"]
+#[allow(dead_code)] // Un seul des morceaux de référence sert ici.
 mod morceaux;
 
 use common::Facade;
