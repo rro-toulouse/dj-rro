@@ -12,7 +12,7 @@ Read `docs/engine.md` and `CONTEXT.md` before any non-trivial task. Use the term
 - `engine/` = the engine, the Judge and the import, in Rust. `rro-core` depends on no adapter, no audio API and no hardware.
 - `web/` = the game (Vite, TypeScript, Three.js, Svelte): a thin layer on top of the engine and the Judge in WASM (ADR 0013 to 0015).
 - Ports are traits in `rro-core`; their implementations live in `rro-adapters`.
-- The web front end talks to Rust only through two WASM facades: `rro-web` (the engine, in the AudioWorklet) and `rro-page` (the Judge and the Timeline, on the main thread). C API (`extern "C"`), pointers into linear memory, no strings, no `wasm-bindgen`.
+- The web front end talks to Rust only through two WASM facades: `rro-web` (the engine, in the AudioWorklet) and `rro-page` (the Judge and the Timeline, on the main thread; Chart generation, in a Web Worker). C API (`extern "C"`), pointers into linear memory, no strings, no `wasm-bindgen`.
 - `rro-cli` and the native adapters (cpal, hidapi, midir) stay as a test bench, outside the game.
 - Audio thread: no allocation, no lock, no blocking call. Communication through lock-free queues only.
 - The audio thread rule also applies to the JS of the AudioWorklet's `process()`: in `web/src/temps-reel/`, nothing allocates outside constructors and static methods (ESLint rule in `web/eslint.config.js`). Queue format: `docs/web/files-moteur.md`.

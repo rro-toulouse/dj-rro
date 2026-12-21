@@ -42,6 +42,17 @@ Independent of the Judge (PRD M16, ticket 2). The page does it from the raw byte
 | `MIX_SLOT_CHART` + d = 11 to 15 | `chart_<difficulté>.json`, d from 1 (Beginner) to 5 (Expert) |
 | `MIX_SLOT_SAMPLE` + n = 101 to 199 | `samples/NN.wav` |
 
+## Generating Charts
+
+The Generated Charts of an Import (ADR 0016; rules in `docs/import/auto-chart.md`). The analysis blocks its thread for several seconds, so the game does it in a Web Worker, with its own instance of `rro_page.wasm`.
+
+1. For each Lane, `rro_page_stem_alloc(page, frames)` reserves the PCM of the Stem, 48 kHz interleaved stereo (2 × `frames` `f32`s), which the page writes there, then `rro_page_stem_add(page, lane)` reduces it to mono and frees it. Adding a Stem forgets the previous analysis.
+2. `rro_page_analyse(page, bpm)` analyses the three Stems, at the given BPM, or at the tempo detected in `red` when `bpm` is 0. After a success the Stems are freed; after a rejection they are kept, so that the page can ask again with a BPM.
+3. `rro_page_analyse_bpm` gives the BPM, and `rro_page_analyse_unstable` gives 1 when the BPM needs checking. `rro_page_analyse_set_bpm(page, bpm)` changes it at once, without the Stems.
+4. `rro_page_chart_generate(page, difficulty)` (1 to 5) writes the text of `chart_<difficulté>.json`, read at `rro_page_chart_text` (length: `rro_page_chart_text_len`).
+
+The functions that can fail return 0, or −1 with the error of `rro_page_last_error`. On the TS side, `GenerateurCharts` (`src/import/generateur-charts.ts`) wraps these functions, and `AtelierCharts` (`src/import/atelier-charts.ts`) runs it in its Worker.
+
 ## Errors
 
 When a function returns −1, `rro_page_last_error` (length: `rro_page_last_error_len`) gives the error as JSON (PRD M18, ticket 2):
@@ -75,6 +86,15 @@ The rules of `rro_core::ports::MixError`, the first one broken in the order of v
 | `DureeDifferente` | `reference`, `framesReference`, `fichier`, `frames` | A Stem does not have the duration of the green Stem (`reference`) |
 | `ChartInvalide` | `fichier`, `element`, `index`, `detail` | A Chart is rejected; `element` (`marker`, `note`, `zone`) and `index` point to the offending element, `null` when it is the whole document |
 
+### Chart generation rejection
+
+| Code | Parameters | Case |
+|---|---|---|
+| `TempoIntrouvable` | — | `rro_page_analyse`: no tempo in `red` and no BPM given |
+| `BpmInvalide` | `bpm` (`null` for NaN) | A BPM outside 20 to 400 |
+| `MixTropCourt` | — | Less than one bar |
+| `StemsDeDureesDifferentes` | — | The three Stems do not have the same length |
+
 ### Internal errors
 
 Errors of the page that the player does not see; their message is in English.
@@ -82,7 +102,10 @@ Errors of the page that the player does not see; their message is in English.
 | Code | Parameters | Function, case |
 |---|---|---|
 | `SlotInconnu` | `slot` | `rro_page_mix_add`: unknown slot |
-| `DifficulteInconnue` | `difficulte` | `rro_page_create`: Difficulty outside 1 to 5 |
+| `LaneInconnue` | `lane` | `rro_page_stem_add`: Lane outside 0 to 2 |
+| `StemManquant` | `lane` | `rro_page_analyse`: no Stem for this Lane |
+| `AnalyseAbsente` | — | `rro_page_analyse_set_bpm` or `rro_page_chart_generate` before an analysis |
+| `DifficulteInconnue` | `difficulte` | `rro_page_create`, `rro_page_chart_generate`: Difficulty outside 1 to 5 |
 | `TexteNonUtf8` | `fichier` (`"chart"`) | `rro_page_create`: Chart not UTF-8 |
 | `DureeInvalide` | `frames` (`null` for NaN) | `rro_page_create`: Mix duration negative or NaN |
 | `ChartInvalide` | `element`, `index`, `detail` | `rro_page_create`: Chart rejected, without `fichier` |

@@ -7,6 +7,7 @@ declare module "../types" {
       "audio.sansSortie": never;
       "bibliotheque.indisponible": "cause";
       "configuration.illisible": "detail";
+      "import.charts": "detail";
       "import.encodage": "detail";
       "import.opusImpossible": never;
       "import.plusieursMixJson": never;
@@ -24,7 +25,9 @@ declare module "../types" {
       "manifeste.indisponible": "statut";
       "manifeste.invalide": "mix" | "raison";
       "manifeste.sansListe": never;
+      "mix.AnalyseAbsente": never;
       "mix.AudioIllisible": "detail" | "fichier";
+      "mix.BpmInvalide": never;
       "mix.ChartInvalide": "detail" | "fichier";
       "mix.ChartInvalide.element": "detail" | "element" | "fichier" | "index";
       "mix.CodecsMelanges": "fichier" | "reference";
@@ -36,9 +39,14 @@ declare module "../types" {
       "mix.FrequenceInvalide": "attendue" | "fichier" | "frequence";
       "mix.Io": "detail" | "fichier";
       "mix.JsonIllisible": "detail" | "fichier";
+      "mix.LaneInconnue": "lane";
+      "mix.MixTropCourt": never;
       "mix.PasStereo": "fichier" | "n";
       "mix.SlotInconnu": "slot";
       "mix.StemDouble": "flac" | "opus";
+      "mix.StemManquant": "lane";
+      "mix.StemsDeDureesDifferentes": never;
+      "mix.TempoIntrouvable": never;
       "mix.TexteNonUtf8": "fichier";
       "partie.chartManquant": "difficulte" | "titre";
       "partie.scoreNonGarde": "cause";

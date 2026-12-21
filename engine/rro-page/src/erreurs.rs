@@ -73,6 +73,58 @@ impl Erreur {
         )
     }
 
+    pub(crate) fn lane_inconnue(lane: u32) -> Self {
+        Self::new(
+            "LaneInconnue",
+            json!({ "lane": lane }),
+            format!("unknown Lane: {lane}"),
+        )
+    }
+
+    pub(crate) fn stem_manquant(lane: u32) -> Self {
+        Self::new(
+            "StemManquant",
+            json!({ "lane": lane }),
+            format!("missing Stem: Lane {lane}"),
+        )
+    }
+
+    pub(crate) fn analyse_absente() -> Self {
+        Self::new("AnalyseAbsente", json!({}), "no analysis".to_owned())
+    }
+
+    pub(crate) fn tempo_introuvable() -> Self {
+        Self::new(
+            "TempoIntrouvable",
+            json!({}),
+            "aucun tempo trouvé dans le Stem red".to_owned(),
+        )
+    }
+
+    pub(crate) fn bpm_invalide(bpm: f64) -> Self {
+        Self::new(
+            "BpmInvalide",
+            json!({ "bpm": bpm }),
+            format!("le BPM doit être compris entre 20 et 400 : {bpm}"),
+        )
+    }
+
+    pub(crate) fn mix_trop_court() -> Self {
+        Self::new(
+            "MixTropCourt",
+            json!({}),
+            "le Mix dure moins d'une mesure".to_owned(),
+        )
+    }
+
+    pub(crate) fn stems_de_durees_differentes() -> Self {
+        Self::new(
+            "StemsDeDureesDifferentes",
+            json!({}),
+            "les trois Stems n'ont pas la même durée".to_owned(),
+        )
+    }
+
     /// Le JSON que lit la page.
     pub(crate) fn json(&self) -> String {
         json!({ "code": self.code, "params": self.params, "message": self.message }).to_string()
