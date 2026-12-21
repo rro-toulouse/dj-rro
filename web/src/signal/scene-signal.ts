@@ -5,6 +5,7 @@
 
 import { DataTexture, FloatType, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, Vector2, Vector3, type WebGLRenderer } from "three";
 import type { Theme, ThemeColor } from "../highway/theme";
+import { Cadence } from "./cadence";
 import { OndesDuSignal, POINTS } from "./ondes";
 
 /** Ce que les menus montrent : la place et l'ampleur des ondes. */
@@ -88,6 +89,9 @@ export class SceneSignal {
   private readonly texture = new DataTexture(this.donnees, POINTS, 4, RedFormat, FloatType);
   private readonly uniforms;
   private courbe: readonly number[] = [];
+  private readonly cadence = new Cadence();
+  /** Passe au GPU après le dessin chronométré. */
+  private borne: WebGLSync | null = null;
 
   /** `calme` : le joueur préfère moins d'animations ; les ondes ne montrent plus que les niveaux. */
   constructor(
@@ -140,8 +144,23 @@ export class SceneSignal {
     u.amplitude.value = amortir(u.amplitude.value, but.amplitude, 6, dt);
     u.son.value = amortir(u.son.value, etat.son && !calme ? 1 : 0, 5, dt);
     u.courbe.value = amortir(u.courbe.value, etat.mode === "fin" ? 1 : 0, 3, dt);
-    renderer.getDrawingBufferSize(u.taille.value);
+    this.dessiner(renderer, performance.now());
+  }
+
+  /** Dessine, si la cadence le permet ; sinon, l'image d'avant reste. */
+  private dessiner(renderer: WebGLRenderer, t: number): void {
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    const fini = this.borne === null || gl.getSyncParameter(this.borne, gl.SYNC_STATUS) !== gl.UNSIGNALED;
+    if (!this.cadence.prete(t, fini)) {
+      return;
+    }
+    renderer.getDrawingBufferSize(this.uniforms.taille.value);
     renderer.render(this.scene, this.camera);
+    if (this.cadence.dessinee(t)) {
+      gl.deleteSync(this.borne);
+      this.borne = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+    }
   }
 }
 

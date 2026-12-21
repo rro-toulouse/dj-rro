@@ -6,6 +6,7 @@ The menus were plain HTML forms over the game scene. Five neon directions were p
 - The waves are drawn by a full-screen shader (`web/src/signal/scene-signal.ts`), in the Lane colours of the Theme, with the WebGL renderer the game already has. The scene of the Highway is not rendered outside a Performance.
 - Text and controls stay DOM (ADR 0013), in Svelte, with one shared stylesheet (`web/src/jeu/ui/signal.css`). No UI library.
 - One font, Big Shoulders Display (OFL-1.1), bundled through `@fontsource`, so nothing is fetched from another origin.
+- The waves time their own drawing (`web/src/signal/cadence.ts`). When it takes more than 50 ms, as it does without a graphics card, they pause for four times as long: a decoration must not slow an Import down. The CI showed it, with menus up to fifty times slower.
 - The end screen draws the real rise of the score with the same three lines.
 - With `prefers-reduced-motion`, the waves are calm.
 - The HUD of a Performance is out of scope.
