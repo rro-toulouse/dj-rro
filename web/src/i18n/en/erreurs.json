@@ -24,6 +24,8 @@
   "import.sansMixJson": "No mix.json, neither at the root nor in a folder: this is not a native Mix.",
   "import.plusieursMixJson": "Several folders contain a mix.json: import them one at a time.",
   "import.zipIllisible": "Unreadable zip: {detail}",
+  "import.opusImpossible": "This browser cannot encode Opus: the Import needs a recent version of Chrome or Edge.",
+  "import.encodage": "The Stem could not be encoded: {detail}",
   "quota": "Not enough space for this Mix: it needs {necessaire} MB, {libre} MB are left.",
 
   "manifeste.invalide": "the bundled Mixes manifest is invalid (Mix {mix}): {raison}.",
