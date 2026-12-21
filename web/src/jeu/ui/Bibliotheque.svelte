@@ -21,6 +21,10 @@
 
   let input: HTMLInputElement;
   let zip: HTMLInputElement;
+  let stems: HTMLInputElement;
+
+  const occupe = $derived(chargement || vue.importEnCours);
+  const LANES = ["green", "blue", "red"] as const;
 
   const difficultes = $derived(vue.mixes.find((m) => m.empreinte === vue.choisi)?.difficultes ?? []);
 
@@ -34,7 +38,7 @@
 <main class="bibliotheque">
   <h1>{t("bibliotheque.titre")}</h1>
   <div class="imports">
-    <button type="button" onclick={choisirDossier} disabled={chargement}>{t("bibliotheque.importerDossier")}</button>
+    <button type="button" onclick={choisirDossier} disabled={occupe}>{t("bibliotheque.importerDossier")}</button>
     <input
       bind:this={input}
       type="file"
@@ -43,7 +47,7 @@
       data-testid="dossier-mix"
       onchange={() => input.files && actions.dossierChoisi(input.files)}
     />
-    <button type="button" onclick={() => zip.click()} disabled={chargement}>{t("bibliotheque.importerZip")}</button>
+    <button type="button" onclick={() => zip.click()} disabled={occupe}>{t("bibliotheque.importerZip")}</button>
     <input
       bind:this={zip}
       type="file"
@@ -51,6 +55,19 @@
       hidden
       data-testid="zip-mix"
       onchange={() => zip.files?.[0] && actions.zipChoisi(zip.files[0])}
+    />
+    <button type="button" onclick={() => stems.click()} disabled={occupe}>{t("bibliotheque.importerStems")}</button>
+    <input
+      bind:this={stems}
+      type="file"
+      accept="audio/*"
+      multiple
+      hidden
+      data-testid="stems-mix"
+      onchange={() => {
+        if (stems.files) actions.stemsChoisis(stems.files);
+        stems.value = "";
+      }}
     />
   </div>
 
@@ -64,7 +81,7 @@
             type="button"
             class="choix"
             aria-pressed={mix.empreinte === vue.choisi}
-            disabled={chargement}
+            disabled={occupe}
             onclick={() => actions.choisirMix(mix.empreinte)}
           >
             <span class="titre" data-testid="titre">{mix.titre || t("bibliotheque.sansTitre")}</span>
@@ -95,7 +112,7 @@
             </span>
           </button>
           {#if mix.telecharge}
-            <button type="button" class="supprimer" disabled={chargement} onclick={() => actions.supprimerMix(mix.empreinte)}>
+            <button type="button" class="supprimer" disabled={occupe} onclick={() => actions.supprimerMix(mix.empreinte)}>
               {t("bibliotheque.supprimer")}
             </button>
           {/if}
@@ -109,7 +126,7 @@
     <select
       data-testid="difficulte"
       value={vue.difficulte ?? ""}
-      disabled={difficultes.length === 0 || chargement}
+      disabled={difficultes.length === 0 || occupe}
       onchange={(e) => actions.choisirDifficulte(Number(e.currentTarget.value))}
     >
       {#each difficultes as d (d.code)}
@@ -117,12 +134,30 @@
       {/each}
     </select>
   </label>
-  <button type="button" onclick={actions.jouer} disabled={!vue.jouer || chargement}>
+  <button type="button" onclick={actions.jouer} disabled={!vue.jouer || occupe}>
     {chargement ? t("bibliotheque.chargement") : t("bibliotheque.jouer")}
   </button>
-  <button type="button" onclick={actions.ouvrirPlaylists} disabled={chargement}>{t("bibliotheque.playlists")}</button>
-  <button type="button" onclick={actions.ouvrirReglages} disabled={chargement}>{t("bibliotheque.reglages")}</button>
+  <button type="button" onclick={actions.ouvrirPlaylists} disabled={occupe}>{t("bibliotheque.playlists")}</button>
+  <button type="button" onclick={actions.ouvrirReglages} disabled={occupe}>{t("bibliotheque.reglages")}</button>
   <a href="calibration.html">{t("bibliotheque.calibrer")}</a>
+
+  {#if vue.stems}
+    <div class="dialogue" role="dialog" aria-labelledby="titre-stems" data-testid="choix-stems">
+      <p id="titre-stems">{t("bibliotheque.stems.titre")}</p>
+      {#each vue.stems as stem, i (i)}
+        <label>
+          {t("bibliotheque.stems.lane", { fichier: stem.nom })}
+          <select data-testid="lane" value={stem.lane} onchange={(e) => actions.choisirLane(i, Number(e.currentTarget.value))}>
+            {#each LANES as lane, code (lane)}
+              <option value={code}>{t(`bibliotheque.stems.${lane}`)}</option>
+            {/each}
+          </select>
+        </label>
+      {/each}
+      <button type="button" onclick={actions.importerStems}>{t("bibliotheque.stems.importer")}</button>
+      <button type="button" onclick={actions.annulerStems}>{t("bibliotheque.stems.annuler")}</button>
+    </div>
+  {/if}
 
   {#if vue.suppression}
     <div class="confirmation" role="alertdialog" aria-labelledby="question" data-testid="confirmation">
@@ -240,6 +275,28 @@
   a {
     color: #3cf;
     text-align: center;
+  }
+  .dialogue {
+    position: fixed;
+    inset: 20% auto auto 50%;
+    transform: translateX(-50%);
+    width: 480px;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: #10101a;
+    border: 1px solid #3cf;
+  }
+  .dialogue p {
+    margin: 0;
+  }
+  .dialogue label,
+  .dialogue select,
+  .dialogue button {
+    width: 100%;
   }
   .confirmation {
     position: fixed;

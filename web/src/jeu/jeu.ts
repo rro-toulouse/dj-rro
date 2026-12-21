@@ -42,12 +42,16 @@ import { dispositionDuClavier } from "./mapping";
 import { Bilan, Hud } from "./hud";
 import { MesureFrames } from "./mesure-frames";
 import { EcranBibliotheque, type DemandePartie } from "./ecran-bibliotheque";
+import { AtelierCharts } from "../import/atelier-charts";
+import { titreDesStems } from "../import/choix-stems";
+import { encoderStem } from "../import/encoder-stem";
+import { decoder, importerStems } from "../import/importer-stems";
 import { EcranPlaylists } from "./ecran-playlists";
 import { EnchainementPlaylist } from "./enchainement";
 import { ERREUR_SANS_SORTIE, VeilleSortieSon } from "./sortie-son";
 import type { ActionsJeu, Ecran, VueDebug, VueJeu } from "./vue";
 import { unAvis, type Avis } from "./avis";
-import { Bibliotheque, ErreurQuota } from "../bibliotheque/bibliotheque";
+import { Bibliotheque, ErreurQuota, type ResultatImport } from "../bibliotheque/bibliotheque";
 import { ErreurJoueur, texteErreur } from "../i18n/erreurs";
 import { lireConfiguration, type Configuration } from "../distribution/configuration";
 import { chargerManifeste, type MixLivre } from "../distribution/manifeste";
@@ -163,6 +167,29 @@ export class Jeu {
       void this.importer(premier.slice(0, premier.indexOf("/")), Promise.resolve(depuisInput(liste)));
     },
     zipChoisi: (zip) => void this.importer(zip.name.replace(/\.zip$/i, ""), depuisZip(zip)),
+    stemsChoisis: (liste) => {
+      this.erreur = null;
+      if (liste.length === 3) {
+        this.ecranBibliotheque.choisirStems([...liste]);
+      } else {
+        this.erreur = new ErreurJoueur("erreurs.import.troisFichiers");
+      }
+    },
+    choisirLane: (i, lane) => this.ecranBibliotheque.choisirLane(i, lane),
+    annulerStems: () => this.ecranBibliotheque.annulerStems(),
+    importerStems: () => {
+      const fichiers = this.ecranBibliotheque.confirmerStems();
+      if (fichiers) {
+        void this.installer(titreDesStems(fichiers.map((f) => f.name)) || fichiers[0].name, (bibliotheque) =>
+          importerStems(fichiers, {
+            bibliotheque,
+            decoder,
+            encoder: encoderStem,
+            ouvrirAtelier: async () => AtelierCharts.ouvrir(await this.modulePage),
+          }),
+        );
+      }
+    },
     choisirMix: (empreinte) => {
       this.ecranBibliotheque.choisir(empreinte);
       void this.telechargerChoisi();
@@ -462,12 +489,21 @@ export class Jeu {
   }
 
   /** Importe le Mix `nom` dont `source` donne les fichiers, puis le choisit dans la Bibliothèque. */
-  private async importer(nom: string, source: Promise<Map<string, Blob>>): Promise<void> {
+  private importer(nom: string, source: Promise<Map<string, Blob>>): Promise<void> {
+    return this.installer(nom, async (bibliotheque) => bibliotheque.importer(await source));
+  }
+
+  /** Un Import à la fois, quelle que soit sa source ; aucune Partie pendant ce temps. */
+  private async installer(nom: string, importation: (bibliotheque: Bibliotheque) => Promise<ResultatImport>): Promise<void> {
+    if (this.ecranBibliotheque.importEnCours) {
+      return;
+    }
+    this.ecranBibliotheque.importEnCours = true;
     this.erreur = null;
     this.avis = [unAvis("bibliotheque.avis.import", { nom })];
     try {
       const bibliotheque = await this.bibliotheque;
-      const { entree, doublon, persistant } = await bibliotheque.importer(await source);
+      const { entree, doublon, persistant } = await importation(bibliotheque);
       await this.rafraichir();
       this.ecranBibliotheque.choisir(entree.empreinte);
       this.avis = [
@@ -477,6 +513,8 @@ export class Jeu {
     } catch (e) {
       this.avis = [];
       this.erreur = e;
+    } finally {
+      this.ecranBibliotheque.importEnCours = false;
     }
   }
 

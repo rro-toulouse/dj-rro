@@ -43,7 +43,7 @@ describe("EcranBibliotheque", () => {
   afterAll(() => utiliserLangue("en"));
 
   it("est vide avant le chargement, sans Partie possible", () => {
-    expect(new EcranBibliotheque().vue()).toEqual({ mixes: [], choisi: null, difficulte: null, jouer: false, suppression: null, telechargement: null });
+    expect(new EcranBibliotheque().vue()).toEqual({ mixes: [], choisi: null, difficulte: null, jouer: false, suppression: null, telechargement: null, stems: null, importEnCours: false });
   });
 
   it("trie les Mix par titre, puis par artiste, sans tenir compte de la casse ni des accents", () => {
@@ -240,5 +240,41 @@ describe("EcranBibliotheque, Mix livrés", () => {
     e.charger([telecharge(l)], [], [l]);
     e.demanderSuppression("l");
     expect(e.vue().suppression).toEqual({ empreinte: "l", titre: "Livré", livre: true });
+  });
+});
+
+describe("le choix des trois Stems (#11)", () => {
+  const fichiers = ["drums.wav", "other.wav", "vocals.wav"].map((n) => new File([], n));
+  const lanes = (ecran: EcranBibliotheque) => ecran.vue().stems?.map((s) => s.lane);
+
+  it("propose une Lane par fichier, et rend les fichiers dans l'ordre des Lanes", () => {
+    const ecran = new EcranBibliotheque();
+    expect(ecran.vue().stems).toBeNull();
+    ecran.choisirStems(fichiers);
+    expect(lanes(ecran)).toEqual([2, 1, 0]);
+    expect(ecran.confirmerStems()?.map((f) => f.name)).toEqual(["vocals.wav", "other.wav", "drums.wav"]);
+    expect(ecran.vue().stems).toBeNull();
+  });
+
+  it("échange les Lanes, pour que chacune garde un seul fichier", () => {
+    const ecran = new EcranBibliotheque();
+    ecran.choisirStems(fichiers);
+    ecran.choisirLane(0, 0);
+    expect(lanes(ecran)).toEqual([0, 1, 2]);
+  });
+
+  it("annuler ferme le choix", () => {
+    const ecran = new EcranBibliotheque();
+    ecran.choisirStems(fichiers);
+    ecran.annulerStems();
+    expect(ecran.vue().stems).toBeNull();
+    expect(ecran.confirmerStems()).toBeNull();
+  });
+
+  it("pendant un Import, aucune Partie ne se lance", () => {
+    const ecran = new EcranBibliotheque();
+    ecran.importEnCours = true;
+    expect(ecran.vue()).toMatchObject({ importEnCours: true, jouer: false });
+    expect(ecran.demande()).toBeNull();
   });
 });

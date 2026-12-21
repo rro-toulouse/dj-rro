@@ -52,6 +52,11 @@ export interface ActionsJeu {
   dossierChoisi(liste: FileList): void;
   /** Le zip d'un Mix, à importer. */
   zipChoisi(zip: File): void;
+  /** Les trois fichiers de Stems choisis : leurs Lanes sont à confirmer (#11). */
+  stemsChoisis(fichiers: FileList): void;
+  choisirLane(fichier: number, lane: number): void;
+  annulerStems(): void;
+  importerStems(): void;
   /** Le Mix de la Bibliothèque à jouer, par son Empreinte. */
   choisirMix(empreinte: string): void;
   choisirDifficulte(code: number): void;

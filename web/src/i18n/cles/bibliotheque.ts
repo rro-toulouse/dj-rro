@@ -14,6 +14,7 @@ declare module "../types" {
       "difficulte": never;
       "importeLe": "date";
       "importerDossier": never;
+      "importerStems": never;
       "importerZip": never;
       "jouer": never;
       "livre": never;
@@ -24,6 +25,13 @@ declare module "../types" {
       "reglages": never;
       "sansMeilleur": "difficulte";
       "sansTitre": never;
+      "stems.annuler": never;
+      "stems.blue": never;
+      "stems.green": never;
+      "stems.importer": never;
+      "stems.lane": "fichier";
+      "stems.red": never;
+      "stems.titre": never;
       "suppression.annuler": never;
       "suppression.confirmer": never;
       "suppression.importe": "titre";
