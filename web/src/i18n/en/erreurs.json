@@ -39,6 +39,9 @@
   "import.tropLong": "“{fichier}” is longer than 10 min.",
   "import.durees": "The lengths of the three files differ by more than 100 ms.",
   "import.troisFichiers": "Choose exactly three files, one per Lane.",
+  "separation.modeleIndisponible": "The Separation model cannot be downloaded. Check your connection and try again. ({cause})",
+  "separation.modeleCorrompu": "The model file \"{fichier}\" is damaged: try again.",
+  "separation.echec": "The Separation failed: {detail}",
   "quota": "Not enough space for this Mix: it needs {necessaire} MB, {libre} MB are left.",
 
   "manifeste.invalide": "the bundled Mixes manifest is invalid (Mix {mix}): {raison}.",

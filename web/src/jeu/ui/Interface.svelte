@@ -36,7 +36,7 @@
 {:else if vue.ecran === "playlists" || (vue.ecran === "chargement" && vue.enchainement)}
   <Playlists vue={vue.playlists} {actions} chargement={vue.ecran === "chargement" || vue.lancementPlaylist} />
 {:else if vue.ecran === "menu" || vue.ecran === "chargement"}
-  <Bibliotheque vue={vue.bibliotheque} {actions} chargement={vue.ecran === "chargement"} />
+  <Bibliotheque vue={vue.bibliotheque} morceau={vue.morceau} {actions} chargement={vue.ecran === "chargement"} />
   {#if vue.verification}
     <Verification vue={vue.verification} {actions} />
   {/if}

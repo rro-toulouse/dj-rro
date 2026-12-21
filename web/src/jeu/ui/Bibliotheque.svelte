@@ -8,20 +8,30 @@
 -->
 <script lang="ts">
   import { t } from "../../i18n/i18n.svelte";
+  import type { VueMorceau } from "../../import/import-morceau";
   import type { VueBibliotheque } from "../ecran-bibliotheque";
   import type { ActionsJeu } from "../vue";
+  import Morceau from "./Morceau.svelte";
 
   interface Props {
     vue: VueBibliotheque;
+    morceau: VueMorceau | null;
     actions: ActionsJeu;
     chargement: boolean;
   }
 
-  const { vue, actions, chargement }: Props = $props();
+  const { vue, morceau, actions, chargement }: Props = $props();
 
   let input: HTMLInputElement;
   let zip: HTMLInputElement;
   let stems: HTMLInputElement;
+  let chanson: HTMLInputElement;
+
+  /** Sans WebGPU, le joueur peut préférer des Stems déjà séparés. */
+  function stemsPlutot(): void {
+    actions.annulerMorceau();
+    stems.click();
+  }
 
   const occupe = $derived(chargement || vue.importEnCours);
   const LANES = ["green", "blue", "red"] as const;
@@ -67,6 +77,18 @@
       onchange={() => {
         if (stems.files) actions.stemsChoisis(stems.files);
         stems.value = "";
+      }}
+    />
+    <button type="button" onclick={() => chanson.click()} disabled={occupe}>{t("bibliotheque.importerMorceau")}</button>
+    <input
+      bind:this={chanson}
+      type="file"
+      accept="audio/*"
+      hidden
+      data-testid="morceau"
+      onchange={() => {
+        if (chanson.files) actions.morceauChoisi(chanson.files);
+        chanson.value = "";
       }}
     />
   </div>
@@ -147,6 +169,10 @@
   <button type="button" onclick={actions.ouvrirPlaylists} disabled={occupe}>{t("bibliotheque.playlists")}</button>
   <button type="button" onclick={actions.ouvrirReglages} disabled={occupe}>{t("bibliotheque.reglages")}</button>
   <a href="calibration.html">{t("bibliotheque.calibrer")}</a>
+
+  {#if morceau}
+    <Morceau vue={morceau} {actions} {stemsPlutot} />
+  {/if}
 
   {#if vue.stems}
     <div class="dialogue" role="dialog" aria-labelledby="titre-stems" data-testid="choix-stems">

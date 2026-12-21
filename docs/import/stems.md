@@ -28,3 +28,17 @@ One Import runs at a time, its check included, and no Performance starts meanwhi
 **Tests.** `web/tests/import/importer-stems.test.ts` (refusals leave nothing behind), `web/e2e/import-stems.e2e.ts` (three files become a Mix that plays to the end).
 
 **10-minute Mix**, measured once in headless Chrome on the development machine (i9-14900KF, 2026-12-21), from three 16-bit WAV files: Import 24 to 31 s, loading the Performance 2.5 s, peak private memory of the tab's process 1,741 MiB over the Import and the first 10 s of play.
+
+## Separating a Song
+
+"Import a Song" takes one whole Song, separates it in the browser into the three Lanes with Spleeter 4 stems (ADR 0016; green: vocals, blue: other, red: drums and bass), then follows the Import of separated Stems.
+
+- The length, 30 s to 10 min, is checked right after decoding, before any other computation.
+- A Song already in the Library (SHA-256 of its file, kept in the entry) gives a warning.
+- Without WebGPU, the player confirms an estimated time, or imports three Stems instead.
+- The model and the WASM of `onnxruntime-web` come from the content origin at the first Import, under `modeles/<sha256>/<name>`. Their SHA-256, in `web/src/separation/modele.json`, is checked, and they are kept in the OPFS. The WASM is not shipped with the game: it is larger than the file limit of Cloudflare Pages.
+- The separation runs in a Web Worker at 44.1 kHz (`web/src/separation/`), then the three Lanes are resampled to 48 kHz. Cancelling stops the Worker. Closing the tab asks for confirmation.
+
+**Publishing the model** (manual, once per change of `modele.json`): put the four `.onnx` files of [Best-Practice/spleeter-4stems-onnx](https://huggingface.co/Best-Practice/spleeter-4stems-onnx) and `ort-wasm-simd-threaded.asyncify.wasm` from `web/node_modules/onnxruntime-web/dist/` in one folder, then run `node tools/publish-model.mjs --dossier <folder>` (dry run) and add `--envoyer`. Until then, "Import a Song" says the model cannot be downloaded. The container image does not include the model yet.
+
+**Tests.** `e2e/separation.e2e.ts` runs the whole chain with a fake model. With the real one, locally: `RRO_MODELE=<folder of the four .onnx> npx playwright test separation`, which requires the sum of the three Stems to give the Song back above 15 dB, Opus included. The Stems were not compared with those of Deezer's TensorFlow Spleeter.

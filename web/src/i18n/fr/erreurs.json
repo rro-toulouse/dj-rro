@@ -40,6 +40,9 @@
   "import.tropLong": "« {fichier} » dure plus de 10 min.",
   "import.durees": "Les durées des trois fichiers diffèrent de plus de 100 ms.",
   "import.troisFichiers": "Choisis exactement trois fichiers, un par Lane.",
+  "separation.modeleIndisponible": "Le modèle de Séparation ne se télécharge pas. Vérifie ta connexion et réessaie. ({cause})",
+  "separation.modeleCorrompu": "Le fichier « {fichier} » du modèle est abîmé : réessaie.",
+  "separation.echec": "La Séparation a échoué : {detail}",
   "quota": "Espace insuffisant pour ce Mix : il faut {necessaire} Mo, il en reste {libre} Mo.",
 
   "manifeste.invalide": "le manifeste des Mix livrés est invalide (Mix {mix}) : {raison}.",

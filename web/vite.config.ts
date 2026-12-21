@@ -148,10 +148,25 @@ function copieDuContenu(): Plugin {
   };
 }
 
+/** Le WASM d'ONNX Runtime ne part pas avec le jeu : il dépasse la taille de fichier de Cloudflare
+ * Pages, et vient de l'origine du contenu avec le modèle (src/separation/modele.ts). */
+function sansWasmOnnx(): Plugin {
+  return {
+    name: "rro-sans-wasm-onnx",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      for (const nom of Object.keys(bundle).filter((n) => /ort-wasm.*\.wasm$/.test(n))) {
+        delete bundle[nom];
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [svelte(), routeGolden(), routeContenuDeTest(), copieDuContenu()],
+  plugins: [svelte(), routeGolden(), routeContenuDeTest(), copieDuContenu(), sansWasmOnnx()],
   // Les Workers ne prennent pas les plugins du jeu : ils importent i18n, dont les runes Svelte se compilent.
-  worker: { plugins: () => [svelte()] },
+  worker: { plugins: () => [svelte(), sansWasmOnnx()] },
+  optimizeDeps: { exclude: ["onnxruntime-web"] },
   build: {
     rollupOptions: {
       input: {

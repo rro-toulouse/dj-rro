@@ -45,9 +45,13 @@ import { EcranBibliotheque, type DemandePartie } from "./ecran-bibliotheque";
 import { AtelierCharts } from "../import/atelier-charts";
 import { titreDesStems } from "../import/choix-stems";
 import { encoderStem } from "../import/encoder-stem";
-import { decoder, preparerImport, preparerRegeneration, type ImportPrepare, type OutilsImport } from "../import/importer-stems";
+import { decoder, preparerImport, preparerLanes, preparerRegeneration, type ImportPrepare, type OutilsImport } from "../import/importer-stems";
 import { jouerExtrait } from "../import/metronome";
 import { VerificationImport } from "../import/verification";
+import { ImportMorceau, type OutilsMorceau } from "../import/import-morceau";
+import { lireTags } from "../import/id3";
+import { chargerModele, MODELE, type ManifesteModele } from "../separation/modele";
+import { reechantillonner, separerHorsFil, webgpu } from "../separation/outils-navigateur";
 import { EcranPlaylists } from "./ecran-playlists";
 import { EnchainementPlaylist } from "./enchainement";
 import { ERREUR_SANS_SORTIE, VeilleSortieSon } from "./sortie-son";
@@ -114,6 +118,10 @@ export class Jeu {
   private enchainement: EnchainementPlaylist | null = null;
   /** L'Import en attente de vérification (#12). */
   private verification: VerificationImport | null = null;
+  /** L'Import d'un morceau avant sa vérification (#14). */
+  private morceau: ImportMorceau | null = null;
+  /** Un morceau est en cours d'Import : fermer l'onglet perdrait le calcul. */
+  private morceauEnCours = false;
   /** Les Mix livrés d'une Playlist se téléchargent avant son lancement. */
   private lancementPlaylist = false;
   private readonly mesure = new MesureFrames();
@@ -194,6 +202,14 @@ export class Jeu {
         void this.preparer(ligne.titre, (outils) => preparerRegeneration(empreinte, outils));
       }
     },
+    morceauChoisi: (fichiers) => {
+      const fichier = fichiers[0];
+      if (fichier && !this.ecranBibliotheque.importEnCours) {
+        void this.importerMorceau(fichier);
+      }
+    },
+    confirmerMorceau: () => this.morceau?.confirmer(),
+    annulerMorceau: () => this.morceau?.annuler(),
     saisirTitre: (titre) => this.verification?.saisirTitre(titre),
     saisirArtiste: (artiste) => this.verification?.saisirArtiste(artiste),
     changerBpm: (bpm) => {
@@ -206,6 +222,7 @@ export class Jeu {
       const verification = this.verification;
       if (verification) {
         this.verification = null;
+        this.morceauEnCours = false;
         this.ecranBibliotheque.importEnCours = false;
         void this.installer(verification.vue().titre, () => verification.ajouter());
       }
@@ -213,6 +230,7 @@ export class Jeu {
     annulerImport: () => {
       this.verification?.annuler();
       this.verification = null;
+      this.morceauEnCours = false;
       this.ecranBibliotheque.importEnCours = false;
     },
     choisirMix: (empreinte) => {
@@ -365,6 +383,11 @@ export class Jeu {
     private readonly base: string,
   ) {
     this.modulePage = JugePage.compiler(`${base}rro_page.wasm`);
+    window.addEventListener("beforeunload", (e) => {
+      if (this.morceauEnCours) {
+        e.preventDefault();
+      }
+    });
     this.appareils = new InputDevices(new ClavierInputDevice(window, () => page.reglages.mapping));
     this.appareils.choisir(page.reglages.inputDevice);
     // Chaque platine relit sa calibration des Réglages : une nouvelle s'applique à chaud.
@@ -525,25 +548,76 @@ export class Jeu {
     this.erreur = null;
     this.avis = [unAvis("bibliotheque.avis.import", { nom })];
     try {
-      const pret = await preparation({
-        bibliotheque: await this.bibliotheque,
-        decoder,
-        encoder: encoderStem,
-        ouvrirAtelier: async () => AtelierCharts.ouvrir(await this.modulePage),
-      });
-      this.verification = new VerificationImport(pret, (extrait, chart) => {
-        const contexte = new AudioContext({ sampleRate: 48_000 });
-        const arreter = jouerExtrait(contexte, extrait, chart);
-        return () => {
-          arreter();
-          void contexte.close();
-        };
-      });
+      this.verifier(await preparation(await this.outilsImport()));
     } catch (e) {
       this.erreur = e;
       this.ecranBibliotheque.importEnCours = false;
     }
     this.avis = [];
+  }
+
+  private async outilsImport(): Promise<OutilsImport> {
+    return {
+      bibliotheque: await this.bibliotheque,
+      decoder,
+      encoder: encoderStem,
+      ouvrirAtelier: async () => AtelierCharts.ouvrir(await this.modulePage),
+    };
+  }
+
+  private verifier(pret: ImportPrepare): void {
+    this.verification = new VerificationImport(pret, (extrait, chart) => {
+      const contexte = new AudioContext({ sampleRate: 48_000 });
+      const arreter = jouerExtrait(contexte, extrait, chart);
+      return () => {
+        arreter();
+        void contexte.close();
+      };
+    });
+  }
+
+  /** Sépare un morceau entier, puis ouvre sa vérification. */
+  private async importerMorceau(fichier: File): Promise<void> {
+    this.ecranBibliotheque.importEnCours = true;
+    this.morceauEnCours = true;
+    this.erreur = null;
+    this.avis = [];
+    this.morceau = new ImportMorceau(this.outilsMorceau());
+    try {
+      const pret = await this.morceau.lancer(fichier);
+      if (pret) {
+        this.verifier(pret);
+      }
+    } catch (e) {
+      this.erreur = e;
+    }
+    this.morceau = null;
+    if (!this.verification) {
+      this.morceauEnCours = false;
+      this.ecranBibliotheque.importEnCours = false;
+    }
+  }
+
+  private outilsMorceau(): OutilsMorceau {
+    // La base du contenu ; en test, le réglage `contenu` donne aussi le manifeste d'un faux modèle.
+    const contenu = async () => this.page.contenu ?? (await (this.configuration ??= lireConfiguration())).contenu;
+    return {
+      dejaImporte: async (morceau) => (await (await this.stockage).mixes()).find((m) => m.morceau === morceau)?.titre ?? null,
+      decoder,
+      webgpu,
+      modele: async (progres, signal) => {
+        const manifeste = this.page.contenu
+          ? ((await (await fetch(`${this.page.contenu}separation.json`)).json()) as ManifesteModele)
+          : MODELE;
+        const opfs = await navigator.storage.getDirectory();
+        return chargerModele(manifeste, `${await contenu()}modeles/`, { opfs, signal }, progres);
+      },
+      separer: separerHorsFil,
+      reechantillonner,
+      preparer: async (lanes, { titre, artiste, morceau }) => preparerLanes(lanes, titre, artiste, await this.outilsImport(), morceau),
+      tags: lireTags,
+      maintenant: () => performance.now(),
+    };
   }
 
   /** Un Import à la fois, quelle que soit sa source ; aucune Partie pendant ce temps. */
@@ -788,6 +862,7 @@ export class Jeu {
       ecran: this.ecran,
       bibliotheque: this.ecranBibliotheque.vue(),
       verification: this.verification?.vue() ?? null,
+      morceau: this.morceau?.vue() ?? null,
       hud: (s?.hud ?? new Hud()).vue(),
       pause: s?.partie.enPause ?? false,
       bilan: (s?.bilan ?? new Bilan()).vue(),

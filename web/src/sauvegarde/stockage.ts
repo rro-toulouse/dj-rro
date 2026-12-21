@@ -60,6 +60,8 @@ export interface EntreeBibliotheque {
   /** `"livre"` : un Mix livré (PRD M17, ticket 3), dont l'entrée et les fichiers ne sont qu'un cache ;
    * absente : un Mix importé. */
   origine?: "livre";
+  /** Le SHA-256 du fichier du morceau dont les Stems sont séparés (#14), pour prévenir d'un second Import. */
+  morceau?: string;
 }
 
 /** Le score d'une Partie finie. */

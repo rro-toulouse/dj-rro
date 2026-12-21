@@ -15,8 +15,9 @@ import { lireTags, type Tags } from "./id3";
 import type { Extrait } from "./metronome";
 
 const FREQUENCE = 48_000;
-const DUREE_MIN = 30 * FREQUENCE;
-const DUREE_MAX = 600 * FREQUENCE;
+/** Les bornes d'un Mix importé, en secondes. */
+export const DUREE_MIN = 30;
+export const DUREE_MAX = 600;
 /** L'écart de durée qu'on complète par du silence : 100 ms. */
 const ECART_MAX = FREQUENCE / 10;
 /** La durée de l'extrait écouté à la vérification. */
@@ -60,9 +61,9 @@ export interface ImportPrepare {
   annuler(): void;
 }
 
-/** Décode `fichier`, quel que soit son format, rééchantillonné à 48 kHz stéréo. */
-export async function decoder(fichier: File): Promise<Canaux> {
-  const contexte = new OfflineAudioContext({ numberOfChannels: 2, length: 1, sampleRate: FREQUENCE });
+/** Décode `fichier`, quel que soit son format, rééchantillonné en stéréo à `frequence`, 48 kHz par défaut. */
+export async function decoder(fichier: File, frequence = FREQUENCE): Promise<Canaux> {
+  const contexte = new OfflineAudioContext({ numberOfChannels: 2, length: 1, sampleRate: frequence });
   const audio = await contexte.decodeAudioData(await fichier.arrayBuffer());
   const gauche = audio.getChannelData(0);
   // Un fichier mono : les deux canaux sont les mêmes, mais transférés séparément.
@@ -89,12 +90,12 @@ async function decoderStems(fichiers: readonly File[], outils: OutilsImport): Pr
       throw new ErreurJoueur("erreurs.import.illisible", { fichier: fichier.name, detail: e instanceof Error ? e.message : String(e) });
     }
     // Refusé dès ce fichier, avant de décoder les suivants.
-    if (stems.at(-1)!.gauche.length > DUREE_MAX) throw new ErreurJoueur("erreurs.import.tropLong", { fichier: fichier.name });
+    if (stems.at(-1)!.gauche.length > DUREE_MAX * FREQUENCE) throw new ErreurJoueur("erreurs.import.tropLong", { fichier: fichier.name });
   }
   const durees = stems.map((s) => s.gauche.length);
   const frames = Math.max(...durees);
   // La durée minimale est celle du Mix, Stems complétés.
-  if (frames < DUREE_MIN) throw new ErreurJoueur("erreurs.import.tropCourt", { fichier: fichiers[durees.indexOf(frames)].name });
+  if (frames < DUREE_MIN * FREQUENCE) throw new ErreurJoueur("erreurs.import.tropCourt", { fichier: fichiers[durees.indexOf(frames)].name });
   if (frames - Math.min(...durees) > ECART_MAX) {
     throw new ErreurJoueur("erreurs.import.durees");
   }
@@ -220,16 +221,30 @@ function aVerifier(
 export async function preparerImport(fichiers: readonly File[], outils: OutilsImport): Promise<ImportPrepare> {
   const stems = await decoderStems(fichiers, outils);
   const tags = await tagsDes(fichiers, outils);
+  return preparerLanes(stems, tags.titre ?? titreDesStems(fichiers.map((f) => f.name)), tags.artiste ?? "", outils);
+}
+
+/**
+ * Prépare l'Import du Mix des Stems décodés `stems`, dans l'ordre des Lanes, de la même durée ; leurs
+ * canaux sont consommés. `morceau` est le SHA-256 du morceau dont ils sont séparés (#14).
+ */
+export async function preparerLanes(
+  stems: Canaux[],
+  titre: string,
+  artiste: string,
+  outils: OutilsImport,
+  morceau?: string,
+): Promise<ImportPrepare> {
   const audio = new Map<string, Blob>();
   const analyse = await analyser(stems, outils, async (nom, { gauche, droite }) => {
     audio.set(`${nom}.opus`, await outils.encoder(gauche, droite));
   });
   return aVerifier(
     analyse,
-    tags.titre ?? titreDesStems(fichiers.map((f) => f.name)),
-    tags.artiste ?? "",
+    titre,
+    artiste,
     {},
-    (nouveaux) => outils.bibliotheque.importer(new Map([...audio, ...nouveaux])),
+    (nouveaux) => outils.bibliotheque.importer(new Map([...audio, ...nouveaux]), { morceau }),
     false,
   );
 }
