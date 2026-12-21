@@ -59,6 +59,8 @@ export interface ActionsJeu {
   choisirLane(fichier: number, lane: number): void;
   annulerStems(): void;
   importerStems(): void;
+  /** Régénère les Charts d'un Mix importé, par son Empreinte (#13). */
+  regenererCharts(empreinte: string): void;
   /** La vérification d'un Import avant son ajout (#12). */
   saisirTitre(titre: string): void;
   saisirArtiste(artiste: string): void;

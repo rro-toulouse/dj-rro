@@ -22,6 +22,7 @@ declare module "../types" {
       "meilleur": "difficulte" | "score";
       "playlists": never;
       "progression": "pourcent";
+      "regenerer": never;
       "reglages": never;
       "sansMeilleur": "difficulte";
       "sansTitre": never;
@@ -41,12 +42,15 @@ declare module "../types" {
       "verification.ajouter": never;
       "verification.arreter": never;
       "verification.artiste": never;
+      "verification.avertissementRemplacement": never;
       "verification.bpm": never;
       "verification.ecouter": never;
       "verification.nom": never;
+      "verification.remplacer": never;
       "verification.tempoInstable": never;
       "verification.tempoIntrouvable": never;
       "verification.titre": never;
+      "verification.titreRegeneration": never;
       "vide": never;
     };
   }

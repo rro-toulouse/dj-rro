@@ -6,7 +6,7 @@
 import type { Bibliotheque, ResultatImport } from "../bibliotheque/bibliotheque";
 import { ErreurJoueur } from "../i18n/erreurs";
 import { fichierDuChart } from "../moteur/chargement";
-import { LANES } from "../moteur/stems";
+import { LANES, NOMS_DES_STEMS } from "../moteur/stems";
 import { ErreurPage } from "../partie/juge-page";
 import type { AtelierCharts } from "./atelier-charts";
 import { titreDesStems } from "./choix-stems";
@@ -31,7 +31,7 @@ export interface Canaux {
 }
 
 export interface OutilsImport {
-  bibliotheque: Pick<Bibliotheque, "importer" | "fichiers">;
+  bibliotheque: Pick<Bibliotheque, "importer" | "fichiers" | "remplacer">;
   decoder(fichier: File): Promise<Canaux>;
   /** `encoderStem` : les canaux sont transférés. */
   encoder(gauche: Float32Array<ArrayBuffer>, droite: Float32Array<ArrayBuffer>): Promise<Blob>;
@@ -40,7 +40,7 @@ export interface OutilsImport {
   tags?(fichier: File): Promise<Tags>;
 }
 
-/** Un Import prêt à être vérifié, puis ajouté ou annulé. */
+/** Un Import, ou une régénération des Charts, prêt à être vérifié, puis ajouté ou annulé. */
 export interface ImportPrepare {
   /** Proposés d'après les tags, sinon les noms des fichiers. */
   readonly titre: string;
@@ -49,6 +49,8 @@ export interface ImportPrepare {
   readonly tempoInstable: boolean;
   /** Aucun tempo détecté : le BPM proposé est arbitraire. */
   readonly tempoIntrouvable: boolean;
+  /** `ajouter` remplace un Mix de la Bibliothèque (#13). */
+  readonly remplacement: boolean;
   readonly extrait: Extrait;
   /** Un Chart, pour sa Beat Grid. */
   readonly chart: string;
@@ -115,25 +117,37 @@ function meler(mixage: Float32Array, canal: Float32Array, debut: number): void {
   for (let i = 0; i < mixage.length; i++) mixage[i] += canal[debut + i];
 }
 
-/** Prépare l'Import du Mix des trois fichiers de `fichiers`, dans l'ordre des Lanes : green, blue, red. */
-export async function preparerImport(fichiers: readonly File[], outils: OutilsImport): Promise<ImportPrepare> {
-  const stems = await decoderStems(fichiers, outils);
-  const tags = await tagsDes(fichiers, outils);
+/** Ce que l'atelier tire des trois Stems d'un Mix. */
+interface Analyse {
+  readonly bpm: number;
+  readonly tempoInstable: boolean;
+  readonly tempoIntrouvable: boolean;
+  readonly extrait: Extrait;
+  readonly charts: Charts;
+  changerBpm(bpm: number): Promise<void>;
+  fermer(): void;
+}
+
+/** Analyse les Stems ; `apres` reçoit les canaux de chaque Lane, une fois l'atelier servi. */
+async function analyser(
+  stems: Canaux[],
+  outils: OutilsImport,
+  apres: (nom: string, canaux: Canaux) => Promise<void> = async () => {},
+): Promise<Analyse> {
   // Au quart du Mix : passée l'introduction.
   const debut = Math.floor(stems[0].gauche.length / 4);
   const extrait: Extrait = { debut: debut / FREQUENCE, gauche: new Float32Array(EXTRAIT), droite: new Float32Array(EXTRAIT) };
-  const audio = new Map<string, Blob>();
   const atelier = await outils.ouvrirAtelier();
   let resultat: { bpm: number; tempoInstable: boolean; charts: Charts };
   let tempoIntrouvable = false;
   try {
-    // Une Lane à la fois : l'atelier reçoit une copie, l'encodeur consomme les canaux décodés.
+    // Une Lane à la fois : l'atelier reçoit une copie, `apres` peut consommer les canaux.
     for (const [lane, nom] of LANES.entries()) {
       const { gauche, droite } = stems[lane];
       meler(extrait.gauche, gauche, debut);
       meler(extrait.droite, droite, debut);
       await atelier.ajouterStem(lane, gauche.slice(), droite.slice());
-      audio.set(`${nom}.opus`, await outils.encoder(gauche, droite));
+      await apres(nom, stems[lane]);
     }
     try {
       resultat = await atelier.analyser();
@@ -146,11 +160,7 @@ export async function preparerImport(fichiers: readonly File[], outils: OutilsIm
     atelier.fermer();
     throw e;
   }
-
-  const titre = tags.titre ?? titreDesStems(fichiers.map((f) => f.name));
   return {
-    titre,
-    artiste: tags.artiste ?? "",
     get bpm() {
       return resultat.bpm;
     },
@@ -159,20 +169,104 @@ export async function preparerImport(fichiers: readonly File[], outils: OutilsIm
     },
     tempoIntrouvable,
     extrait,
-    get chart() {
-      return resultat.charts.easy;
+    get charts() {
+      return resultat.charts;
     },
     changerBpm: async (bpm) => {
       resultat = await atelier.changerBpm(bpm);
     },
-    ajouter: async (titre, artiste) => {
-      atelier.fermer();
-      const source = new Map(audio).set("mix.json", new Blob([JSON.stringify({ format: 1, title: titre, artist: artiste })]));
-      for (const [difficulte, chart] of Object.entries(resultat.charts)) {
-        source.set(fichierDuChart(difficulte), new Blob([chart]));
-      }
-      return outils.bibliotheque.importer(source);
-    },
-    annuler: () => atelier.fermer(),
+    fermer: () => atelier.fermer(),
   };
+}
+
+/** L'écran de vérification d'une analyse ; `installer` reçoit les fichiers des Charts et mix.json. */
+function aVerifier(
+  analyse: Analyse,
+  titre: string,
+  artiste: string,
+  meta: Record<string, unknown>,
+  installer: (nouveaux: Map<string, Blob>) => Promise<ResultatImport>,
+  remplacement: boolean,
+): ImportPrepare {
+  return {
+    titre,
+    artiste,
+    remplacement,
+    get bpm() {
+      return analyse.bpm;
+    },
+    get tempoInstable() {
+      return analyse.tempoInstable;
+    },
+    tempoIntrouvable: analyse.tempoIntrouvable,
+    extrait: analyse.extrait,
+    get chart() {
+      return analyse.charts.easy;
+    },
+    changerBpm: (bpm) => analyse.changerBpm(bpm),
+    ajouter: async (titre, artiste) => {
+      analyse.fermer();
+      const nouveaux = new Map([["mix.json", new Blob([JSON.stringify({ ...meta, format: 1, title: titre, artist: artiste })])]]);
+      for (const [difficulte, chart] of Object.entries(analyse.charts)) {
+        nouveaux.set(fichierDuChart(difficulte), new Blob([chart]));
+      }
+      return installer(nouveaux);
+    },
+    annuler: () => analyse.fermer(),
+  };
+}
+
+/** Prépare l'Import du Mix des trois fichiers de `fichiers`, dans l'ordre des Lanes : green, blue, red. */
+export async function preparerImport(fichiers: readonly File[], outils: OutilsImport): Promise<ImportPrepare> {
+  const stems = await decoderStems(fichiers, outils);
+  const tags = await tagsDes(fichiers, outils);
+  const audio = new Map<string, Blob>();
+  const analyse = await analyser(stems, outils, async (nom, { gauche, droite }) => {
+    audio.set(`${nom}.opus`, await outils.encoder(gauche, droite));
+  });
+  return aVerifier(
+    analyse,
+    tags.titre ?? titreDesStems(fichiers.map((f) => f.name)),
+    tags.artiste ?? "",
+    {},
+    (nouveaux) => outils.bibliotheque.importer(new Map([...audio, ...nouveaux])),
+    false,
+  );
+}
+
+/** Le BPM du premier Marker de tempo du Chart, ou `undefined`. */
+function bpmDuChart(chart: string): number | undefined {
+  const { markers } = JSON.parse(chart) as { markers: { type: string; beat_us?: number }[] };
+  const beat = markers.find((m) => m.type === "tempo")?.beat_us;
+  return beat ? 60e6 / beat : undefined;
+}
+
+/**
+ * Prépare la régénération des Charts du Mix importé `empreinte` (#13), à partir de ses Stems gardés,
+ * au BPM de ses Charts. L'ajout remplace le Mix ; ses autres fichiers restent à l'octet près.
+ */
+export async function preparerRegeneration(empreinte: string, outils: OutilsImport): Promise<ImportPrepare> {
+  const fichiers = await outils.bibliotheque.fichiers(empreinte);
+  const stems: Canaux[] = [];
+  for (let lane = 0; lane < LANES.length; lane++) {
+    const nom = NOMS_DES_STEMS.find((s) => s.lane === lane && fichiers.has(s.chemin))!.chemin;
+    stems.push(await outils.decoder(new File([fichiers.get(nom)!], nom)));
+  }
+  const analyse = await analyser(stems, outils);
+  const chart = [...fichiers].find(([nom]) => nom.startsWith("chart_"))?.[1];
+  const actuel = chart && bpmDuChart(await chart.text());
+  // Un BPM détecté et jamais corrigé redonne les mêmes Charts.
+  if (actuel && Math.abs(actuel - analyse.bpm) > 0.01) {
+    await analyse.changerBpm(actuel).catch(() => {});
+  }
+  const meta = JSON.parse(await fichiers.get("mix.json")!.text()) as { title?: string; artist?: string };
+  const gardes = [...fichiers].filter(([nom]) => !nom.startsWith("chart_"));
+  return aVerifier(
+    analyse,
+    meta.title ?? "",
+    meta.artist ?? "",
+    meta,
+    (nouveaux) => outils.bibliotheque.remplacer(empreinte, new Map([...gardes, ...nouveaux])),
+    true,
+  );
 }

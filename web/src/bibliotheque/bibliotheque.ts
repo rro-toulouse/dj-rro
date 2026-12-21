@@ -22,7 +22,7 @@ const IMPORT = "import";
 const MIXES = "mixes";
 
 /** Les étapes d'un import, pour injecter des fautes dans les tests. */
-export type Etape = "ecrit" | "valide" | "deplace";
+export type Etape = "ecrit" | "valide" | "deplace" | "remplace";
 
 /** La part de `navigator.storage` dont l'import se sert. */
 export interface StockageNavigateur {
@@ -34,7 +34,7 @@ export interface StockageNavigateur {
 export interface OptionsBibliotheque {
   /** La racine de l'OPFS : `navigator.storage.getDirectory()`. */
   opfs: FileSystemDirectoryHandle;
-  stockage: Pick<Stockage, "ajouterMix" | "mix" | "mixes" | "supprimerMix">;
+  stockage: Pick<Stockage, "ajouterMix" | "mix" | "mixes" | "remplacerMix" | "supprimerMix">;
   /** La validation par rro_page.wasm (validation.ts). */
   valider: (fichiers: Map<string, Blob>) => Promise<MixValide>;
   /** `navigator.storage` par défaut. */
@@ -171,6 +171,41 @@ export class Bibliotheque {
   }
 
   /**
+   * Remplace le Mix importé `empreinte` par celui de `source`, aux Charts régénérés (#13) : le
+   * nouveau est écrit à côté de l'ancien, puis l'entrée et les Playlists changent en une transaction.
+   * Interrompu, le remplacement laisse l'ancien Mix ou le nouveau, entier ; le nettoyage du démarrage
+   * supprime l'autre dossier.
+   */
+  async remplacer(empreinte: string, source: Map<string, Blob>): Promise<ResultatImport> {
+    const ancienne = await this.stockage.mix(empreinte);
+    if (!ancienne || ancienne.origine === "livre") {
+      throw new Error(`no imported Mix ${empreinte}`);
+    }
+    const persistant = await this.persister();
+    const resultat = await this.installer(
+      fichiersDuMix(source),
+      persistant,
+      (mix, empreintes) => ({
+        empreinte: empreintes.empreinte,
+        titre: mix.titre,
+        artiste: mix.artiste,
+        licence: mix.licence,
+        charts: mix.difficultes.map((difficulte) => ({ difficulte, empreinteChart: empreintes.charts[difficulte] })),
+        importeLe: ancienne.importeLe,
+      }),
+      undefined,
+      async (nouvelle) => {
+        await this.stockage.remplacerMix(empreinte, nouvelle);
+        await this.apres("remplace");
+      },
+    );
+    if (resultat.entree.empreinte !== empreinte) {
+      await supprimer(await this.opfs.getDirectoryHandle(MIXES, { create: true }), empreinte);
+    }
+    return { ...resultat, doublon: false };
+  }
+
+  /**
    * Télécharge le Mix livré `livre` et l'installe par le chemin de l'Import : voir l'en-tête du
    * module. Un Mix déjà en cache n'est pas retéléchargé. Un audio ou un Chart dont l'Empreinte diffère
    * du manifeste refuse le Mix (`Error` lisible), un quota dépassé lève une `ErreurQuota` ; rien ne
@@ -259,6 +294,7 @@ export class Bibliotheque {
     persistant: boolean,
     entree: (mix: MixValide, empreintes: Empreintes) => EntreeBibliotheque,
     controler: (empreintes: Empreintes) => void = () => {},
+    publier: (entree: EntreeBibliotheque) => Promise<void> = (e) => this.stockage.ajouterMix(e),
   ): Promise<ResultatImport> {
     const imports = await this.opfs.getDirectoryHandle(IMPORT, { create: true });
     const id = this.uuid();
@@ -279,7 +315,7 @@ export class Bibliotheque {
       if (ancienne) {
         await supprimer(imports, id);
         const gardee = { ...ancienne, titre: nouvelle.titre, artiste: nouvelle.artiste, licence: nouvelle.licence };
-        await this.stockage.ajouterMix(gardee);
+        await publier(gardee);
         return { entree: gardee, doublon: true, persistant };
       }
       // Un dossier de même nom sans entrée est le reste d'un import interrompu.
@@ -287,7 +323,7 @@ export class Bibliotheque {
       await ecrire(await mixes.getDirectoryHandle(empreinte, { create: true }), copies);
       await supprimer(imports, id);
       await this.apres("deplace");
-      await this.stockage.ajouterMix(nouvelle);
+      await publier(nouvelle);
       return { entree: nouvelle, doublon: false, persistant };
     } catch (e) {
       if (e instanceof DOMException && e.name === "QuotaExceededError") {

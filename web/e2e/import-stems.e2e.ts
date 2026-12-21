@@ -63,6 +63,18 @@ test("trois fichiers deviennent un Mix de cinq Difficultés, jouable jusqu'au bo
 
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Essai corrigé", { timeout: 60_000 });
   await expect(page.getByTestId("difficulte").locator("option")).toHaveCount(5);
+  // Régénérer les Charts (#13) : le BPM choisi est repris, puis divisé par deux.
+  await page.getByRole("button", { name: "Régénérer les Charts" }).click();
+  await expect(bpm).toBeVisible({ timeout: 60_000 });
+  expect(Number(await bpm.inputValue())).toBeCloseTo(2 * detecte, 1);
+  await expect(page.getByTestId("avertissement-remplacement")).toBeVisible();
+  await page.getByRole("button", { name: "÷2" }).click();
+  await expect.poll(async () => Number(await bpm.inputValue())).toBeCloseTo(detecte, 1);
+  await page.getByRole("button", { name: "Remplacer les Charts" }).click();
+  await expect(page.getByTestId("verification")).toBeHidden();
+  await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Essai corrigé", { timeout: 60_000 });
+  await expect(page.getByTestId("mix")).toHaveCount(1);
+
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("fin")).toBeVisible({ timeout: 60_000 });
