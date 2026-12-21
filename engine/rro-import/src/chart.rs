@@ -187,50 +187,50 @@ impl fmt::Display for ChartImportError {
 impl std::error::Error for ChartImportError {}
 
 #[derive(Serialize)]
-struct ChartJson {
-    format: u32,
-    markers: Vec<MarkerJson>,
-    notes: Vec<NoteJson>,
-    zones: Vec<ZoneJson>,
+pub(crate) struct ChartJson {
+    pub(crate) format: u32,
+    pub(crate) markers: Vec<MarkerJson>,
+    pub(crate) notes: Vec<NoteJson>,
+    pub(crate) zones: Vec<ZoneJson>,
 }
 
 #[derive(Serialize)]
-struct MarkerJson {
+pub(crate) struct MarkerJson {
     #[serde(rename = "type")]
-    kind: &'static str,
-    start_us: i64,
+    pub(crate) kind: &'static str,
+    pub(crate) start_us: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
-    beat_us: Option<u32>,
+    pub(crate) beat_us: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    name: Option<String>,
+    pub(crate) name: Option<String>,
 }
 
 #[derive(Serialize)]
-struct NoteJson {
+pub(crate) struct NoteJson {
     #[serde(rename = "type")]
-    kind: &'static str,
+    pub(crate) kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    lane: Option<&'static str>,
+    pub(crate) lane: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    direction: Option<&'static str>,
+    pub(crate) direction: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    target: Option<&'static str>,
-    start_us: i64,
+    pub(crate) target: Option<&'static str>,
+    pub(crate) start_us: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
-    end_us: Option<i64>,
+    pub(crate) end_us: Option<i64>,
 }
 
 #[derive(Serialize)]
-struct ZoneJson {
+pub(crate) struct ZoneJson {
     #[serde(rename = "type")]
-    kind: &'static str,
-    lane: &'static str,
+    pub(crate) kind: &'static str,
+    pub(crate) lane: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    effect: Option<&'static str>,
+    pub(crate) effect: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    sample: Option<u32>,
-    start_us: i64,
-    end_us: i64,
+    pub(crate) sample: Option<u32>,
+    pub(crate) start_us: i64,
+    pub(crate) end_us: i64,
 }
 
 fn zone(kind: &'static str, lane: &'static str, r: &ChartEvent) -> ZoneJson {

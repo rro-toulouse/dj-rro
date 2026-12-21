@@ -75,3 +75,30 @@ cargo run -p rro-cli -- play "<dossier-du-mix>" --difficulty <d>
 ```
 
 An invalid Chart is rejected on load, naming the rule at fault. A Mix that loads appears in the game's menu.
+
+## 5. The Rust port
+
+`rro_import::chart_genere` ports `tools/auto-chart.py`, for the Import in the game (ADR 0016). Same rules, same settings. Until it replaces the script, a change to one goes into the other.
+
+- **Input.** The PCM of the three Stems, 48 kHz stereo. `StemMono::depuis_stereo` reduces each one to 22,050 Hz mono: the PCM can be freed at once.
+- **Two steps.** `Analyse::nouvelle` does the long part once. `changer_bpm` and `chart` are immediate.
+- **Doubtful tempo.** `tempo_instable()` is true when the detected beats deviate from a constant tempo by more than 10 % of a beat (RMS). The tempo of the Song varies, or a passage without drums misled the detection: in both cases, the BPM needs checking.
+- **Refusals.** No tempo found in `red` and no forced BPM, a forced BPM outside 20 to 400, less than one bar, Stems of different lengths.
+
+**Tests.** `engine/rro-import/tests/chart_genere.rs` compares the five Charts with those of the script, on three synthesised Mixes: BPM within 0.1, phase within 10 ms, same Sections, counts within 5 % and at least 90 % of the Notes and Zones found again within 10 ms.
+
+To redo the references after a change to the script, write the Stems, run the script on each folder, then copy its Charts into `engine/rro-import/tests/chart_genere/references/`:
+
+```powershell
+$env:RRO_STEMS = "$env:TEMP\rro-refs"; cargo test -p rro-import --test chart_genere ecrire_les_stems -- --ignored
+```
+
+```powershell
+foreach ($m in 'chanson', 'instrumental', 'court') { python tools/auto-chart.py "$env:TEMP\rro-refs\$m" --force }
+```
+
+To compare on real Mixes, put copies in one folder, run the script on each, then:
+
+```powershell
+$env:RRO_MIXES = "<folder>"; cargo test --release -p rro-import --test chart_genere vrais_mix -- --ignored --nocapture
+```
