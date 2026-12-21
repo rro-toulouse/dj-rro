@@ -18,8 +18,10 @@
     {#if vue.erreur}
       <p class="alerte" role="alert" data-testid="calibration-erreur">{tm(vue.erreur)}</p>
     {/if}
-    <!-- svelte-ignore a11y_autofocus -->
-    <button type="button" autofocus onclick={actions.fermerCalibration}>{t("platines.terminer")}</button>
+    <div class="mots">
+      <!-- svelte-ignore a11y_autofocus -->
+      <button type="button" autofocus data-depart data-retour onclick={actions.fermerCalibration}>{t("platines.terminer")}</button>
+    </div>
   {:else}
     <h4 data-testid="calibration-etape">{tm(vue.etape)}</h4>
     <p data-testid="calibration-consigne">{tm(vue.consigne)}</p>
@@ -28,35 +30,34 @@
     {/if}
     {#if vue.etat === "mesure"}
       <p role="status" data-testid="calibration-apercu">{vue.apercu ? tm(vue.apercu) : ""}</p>
-      <button type="button" onclick={actions.validerEtapeCalibration}>{t("platines.valider")}</button>
-    {:else}
-      <button type="button" onclick={actions.commencerEtapeCalibration}>{t("platines.commencer")}</button>
     {/if}
-    <button type="button" onclick={actions.fermerCalibration}>{t("platines.annuler")}</button>
+    <div class="mots">
+      {#if vue.etat === "mesure"}
+        <button type="button" data-depart onclick={actions.validerEtapeCalibration}>{t("platines.valider")}</button>
+      {:else}
+        <button type="button" data-depart onclick={actions.commencerEtapeCalibration}>{t("platines.commencer")}</button>
+      {/if}
+      <button type="button" data-retour onclick={actions.fermerCalibration}>{t("platines.annuler")}</button>
+    </div>
   {/if}
 </section>
 
 <style>
-  .calibration {
-    width: 480px;
-    max-width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+  h3 {
+    font-size: 5.4vh;
+    line-height: 1.1;
+    color: #fff;
   }
-  h3,
   h4 {
-    margin: 0.5rem 0 0;
+    margin-top: 2vh;
+    font-size: 1.5em;
+    color: #fff;
   }
   p {
-    margin: 0.25rem 0;
+    margin: 0.4em 0;
     overflow-wrap: anywhere;
   }
-  button {
-    font: inherit;
-    padding: 0.5rem;
-  }
-  .alerte {
-    color: #fc6;
+  .mots {
+    margin-top: 3vh;
   }
 </style>

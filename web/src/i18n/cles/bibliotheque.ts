@@ -4,6 +4,7 @@
 declare module "../types" {
   interface Catalogues {
     bibliotheque: {
+      "actions": never;
       "avis.disparu": "titre";
       "avis.doublon": "titre";
       "avis.import": "nom";
@@ -17,10 +18,10 @@ declare module "../types" {
       "importerMorceau": never;
       "importerStems": never;
       "importerZip": never;
+      "invite": never;
       "jouer": never;
       "livre": never;
       "livreATelecharger": "taille";
-      "meilleur": "difficulte" | "score";
       "morceau.dejaImporte": "titre";
       "morceau.lecture": never;
       "morceau.modele": "pourcent";
@@ -32,10 +33,9 @@ declare module "../types" {
       "morceau.stemsPlutot": never;
       "morceau.surProcesseur": never;
       "playlists": never;
-      "progression": "pourcent";
       "regenerer": never;
       "reglages": never;
-      "sansMeilleur": "difficulte";
+      "retour": never;
       "sansTitre": never;
       "stems.annuler": never;
       "stems.blue": never;
@@ -49,6 +49,7 @@ declare module "../types" {
       "suppression.importe": "titre";
       "suppression.livre": "titre";
       "supprimer": never;
+      "telechargement": "pourcent";
       "titre": never;
       "verification.ajouter": never;
       "verification.arreter": never;

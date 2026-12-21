@@ -4,7 +4,7 @@
 // catalogue `partie` (PRD M18) : les composants les écrivent dans la langue du joueur.
 
 import { describe, expect, it } from "vitest";
-import { Bilan, EUPHORIA_MAX_SEGMENTS, Hud } from "../../src/jeu/hud";
+import { Bilan, EUPHORIA_MAX_SEGMENTS, Hud, POINTS_COURBE } from "../../src/jeu/hud";
 import * as P from "../../src/partie/format";
 import type { EtatJuge, Resultat } from "../../src/partie/partie";
 
@@ -62,6 +62,16 @@ describe("Hud", () => {
 });
 
 describe("Bilan", () => {
+  it("garde la montée du score du début à la fin, en taille bornée", () => {
+    const bilan = new Bilan();
+    for (let i = 0; i < 10_000; i++) bilan.maj([], etat({ score: i }));
+    expect(bilan.courbe.length).toBeLessThan(POINTS_COURBE);
+    expect(bilan.courbe[0]).toBe(0);
+    expect(bilan.courbe.at(-1)).toBeGreaterThan(9_900);
+    const pas = bilan.courbe[1];
+    expect(bilan.courbe.every((s, i) => s === i * pas)).toBe(true);
+  });
+
   it("compte les jugements par type et garde le meilleur streak", () => {
     const bilan = new Bilan();
     bilan.maj([r(P.RESULT_PERFECT), r(P.RESULT_PERFECT), r(P.RESULT_GOOD)], etat({ score: 300, streak: 3, meilleurStreak: 3 }));

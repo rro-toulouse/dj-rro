@@ -38,6 +38,12 @@ async function cache(page: Page): Promise<{ dossiers: string[]; entrees: { empre
   });
 }
 
+/** Ouvre le panneau « Actions » du Mix choisi, et y prend `action`. */
+async function agir(page: Page, action: string): Promise<void> {
+  await page.getByRole("button", { name: "Actions" }).click();
+  await page.getByTestId("actions").getByRole("button", { name: action, exact: true }).click();
+}
+
 test("CA-7 : dans un profil vierge, les Mix livrés sont listés ; l'un se télécharge, se joue, et se retélécharge après suppression", async ({ page }) => {
   const erreurs = erreursDe(page);
   await page.goto("/?test&contenu=/content-test/");
@@ -45,15 +51,18 @@ test("CA-7 : dans un profil vierge, les Mix livrés sont listés ; l'un se tél�
 
   // Listés sans rien télécharger, avec leur taille.
   await expect(page.getByTestId("titre")).toHaveText(["Effets", "Judge Taps"], { timeout: 30_000 });
-  await expect(ligne(page, "Judge Taps").getByTestId("livre")).toHaveText("Mix livré · 1,3 Mo à télécharger");
-  await expect(ligne(page, "Judge Taps").getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+  await expect(ligne(page, "Judge Taps").getByTestId("a-telecharger")).toHaveText("1,3 Mo");
+  await page.getByRole("button", { name: "Actions" }).click();
+  await expect(page.getByTestId("actions")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   expect(await cache(page)).toEqual({ dossiers: [], entrees: [] });
 
   // Le premier choix le télécharge ; il se joue ensuite.
   await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
-  await expect(ligne(page, "Judge Taps").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
+  await expect(page.getByTestId("fiche").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
   expect(await cache(page)).toEqual({ dossiers: [TAPS.empreinte], entrees: [{ empreinte: TAPS.empreinte, origine: "livre" }] });
-  await expect(page.getByTestId("difficulte")).toHaveValue("5");
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => Number(await page.getByTestId("notes-rendues").textContent()), { timeout: 30_000 }).toBeGreaterThan(0);
@@ -61,15 +70,15 @@ test("CA-7 : dans un profil vierge, les Mix livrés sont listés ; l'un se tél�
   await page.getByRole("button", { name: "Quitter" }).click();
 
   // Supprimé : le cache est vidé, le Mix reste listé.
-  await ligne(page, "Judge Taps").getByRole("button", { name: "Supprimer" }).click();
+  await agir(page, "Supprimer");
   await expect(page.getByTestId("confirmation")).toContainText("retiré du cache");
   await page.getByRole("button", { name: "Confirmer la suppression" }).click();
-  await expect(ligne(page, "Judge Taps").getByTestId("livre")).toHaveText("Mix livré · 1,3 Mo à télécharger");
+  await expect(page.getByTestId("fiche").getByTestId("livre")).toHaveText("Mix livré · 1,3 Mo à télécharger");
   expect(await cache(page)).toEqual({ dossiers: [], entrees: [] });
 
   // Choisi de nouveau, il se retélécharge.
   await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
-  await expect(ligne(page, "Judge Taps").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
+  await expect(page.getByTestId("fiche").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
   expect(await cache(page)).toEqual({ dossiers: [TAPS.empreinte], entrees: [{ empreinte: TAPS.empreinte, origine: "livre" }] });
   await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
   expect(erreurs).toEqual([]);

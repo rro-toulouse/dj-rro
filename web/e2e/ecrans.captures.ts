@@ -94,7 +94,7 @@ async function capturerLeJeu(
   await expect(page.getByTestId("mix")).toHaveCount(2, { timeout: 30_000 });
   await page.getByTestId("dossier-mix").setInputFiles(golden("mixes/judge/euphoria"));
   await expect(page.getByTestId("mix")).toHaveCount(3, { timeout: 30_000 });
-  await expect(page.getByRole("button", { pressed: true }).getByTestId("importe-le")).toBeVisible();
+  await expect(page.getByTestId("fiche").getByTestId("importe-le")).toBeVisible();
   await capturer(page, "bibliotheque");
 
   // Playlists : une Playlist de deux Mix.

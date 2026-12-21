@@ -70,4 +70,5 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) fi
 ## Licences
 
 - **Code and art** (everything outside `content/`, including `art/` and `web/public/art/`): `MIT OR Apache-2.0`, at your option, copyright the dj-rro contributors. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+- **Font**: Big Shoulders Display, under the SIL Open Font License 1.1 (npm package `@fontsource/big-shoulders-display`).
 - **Shipped Mixes** (`content/`): each Mix carries its own licence (CC0, CC BY, CC BY-SA or a written permission from the author), listed in [content/CREDITS.md](content/CREDITS.md); its Charts follow the licence of its Song. See [content/LICENSE](content/LICENSE). Their audio is not in this repo: it is published separately, as Opus Stems.

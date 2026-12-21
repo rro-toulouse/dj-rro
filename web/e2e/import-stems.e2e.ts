@@ -62,8 +62,9 @@ test("trois fichiers deviennent un Mix de cinq Difficultés, jouable jusqu'au bo
   await page.getByRole("button", { name: "Ajouter à la Bibliothèque" }).click();
 
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Essai corrigé", { timeout: 60_000 });
-  await expect(page.getByTestId("difficulte").locator("option")).toHaveCount(5);
+  await expect(page.getByTestId("difficulte").getByRole("radio")).toHaveCount(5);
   // Régénérer les Charts (#13) : le BPM choisi est repris, puis divisé par deux.
+  await page.getByRole("button", { name: "Actions" }).click();
   await page.getByRole("button", { name: "Régénérer les Charts" }).click();
   await expect(bpm).toBeVisible({ timeout: 60_000 });
   expect(Number(await bpm.inputValue())).toBeCloseTo(2 * detecte, 1);

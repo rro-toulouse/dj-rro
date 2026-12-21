@@ -30,7 +30,15 @@
 // l'écran intermédiaire montre son score et le cumul ; « Suivant » lance la suivante, avec le Pré-roll
 // et une jauge d'Euphoria neuve (une Partie neuve). Chaque Partie garde son score comme une Partie
 // ordinaire ; le Passage de Playlist n'est gardé qu'à la fin de la dernière.
+//
+// Les menus (ADR 0021) : l'Extrait du Mix choisi joue et anime les ondes du Signal, rendues à la place
+// de la scène hors d'une Partie. La platine active et le clavier y font les mêmes gestes
+// (navigation.ts), que l'interface applique à l'écran affiché.
 
+import type { EtatSignal } from "../signal/scene-signal";
+import { LecteurExtrait } from "../signal/lecteur-extrait";
+import { AiguillagePlatine, gesteDuClavier, type Geste, NavigationPlatine } from "./navigation";
+import { champDeTexte } from "./ui/gestes";
 import { ClavierInputDevice, ecouterPause } from "./clavier";
 import { InputDevices, LumiereEuphoria } from "./input-devices";
 import { DecouverteXbox, navigateurGamepad } from "./xbox";
@@ -83,6 +91,12 @@ export interface PageJeu {
   scene(timeline: Timeline): SceneJeu;
   /** Rend la scène courante. */
   rendre(): void;
+  /** Rend les ondes du Signal, derrière les menus. */
+  signal(etat: EtatSignal, dt: number): void;
+  /** Un geste de navigation, pour l'écran affiché. */
+  geste(geste: Geste): void;
+  /** S'ouvre sur l'écran titre. */
+  titre: boolean;
   /** Affiche la vue de l'interface. */
   afficher(vue: VueJeu): void;
   /** Overlay de debug. */
@@ -95,6 +109,11 @@ export interface PageJeu {
 
 /** Frames entre deux mises à jour de l'overlay de debug. */
 const FRAMES_DEBUG = 30;
+/** Le temps passé sur un Mix livré avant son téléchargement, en ms : défiler vite ne télécharge rien. */
+const POSE_TELECHARGEMENT = 400;
+/** À l'écran de fin, en ms : les derniers gestes de la Partie ne le ferment pas. */
+const GARDE_FIN = 1_000;
+const SANS_COURBE: readonly number[] = [];
 
 interface Session {
   demande: DemandePartie;
@@ -109,6 +128,8 @@ interface Session {
   /** La lumière d'Euphoria de l'Input Device actif. */
   lumiere: LumiereEuphoria;
   debrancher: () => void;
+  /** La platine va au moteur, ou au menu pendant la pause. */
+  aiguillage: AiguillagePlatine;
 }
 
 export class Jeu {
@@ -126,7 +147,13 @@ export class Jeu {
   private lancementPlaylist = false;
   private readonly mesure = new MesureFrames();
   private readonly modulePage: Promise<WebAssembly.Module>;
-  private ecran: Ecran = "menu";
+  private ecran: Ecran;
+  private poseTelechargement: ReturnType<typeof setTimeout> | undefined;
+  /** L'instant où l'écran de fin s'est ouvert. */
+  private finieA = 0;
+  /** L'Extrait du Mix choisi ; public pour le harnais des tests Playwright. */
+  readonly extrait: LecteurExtrait;
+  private readonly navigation = new NavigationPlatine((g) => this.geste(g));
   /** L'erreur montrée au joueur, traduite à l'affichage ; `null` sans erreur. */
   private erreur: unknown = null;
   private avis: Avis[] = [];
@@ -150,8 +177,8 @@ export class Jeu {
   private precedente: number | null = null;
   private debug: VueDebug | null = null;
   private framesDebug = 0;
-  /** L'écran des réglages ouvert, et de quoi débrancher sa lecture du clavier. */
-  private ecranReglages: { ecran: EcranReglages; debrancher: () => void } | null = null;
+  /** L'écran des réglages ouvert ; `clavier` lui donne les touches d'une capture. */
+  private ecranReglages: EcranReglages | null = null;
   /** Les Input Devices connus ; le clavier lit le mapping des réglages à chaque Partie. */
   readonly appareils: InputDevices;
   private readonly xbox: DecouverteXbox;
@@ -159,6 +186,13 @@ export class Jeu {
   private readonly wii: SourceWii | null;
 
   readonly actions: ActionsJeu = {
+    entrer: () => {
+      if (this.ecran === "titre") {
+        this.ecran = "menu";
+        this.extrait.activer();
+        this.poser();
+      }
+    },
     choisirDossier: async () => {
       if (!window.showDirectoryPicker) {
         return false;
@@ -235,7 +269,7 @@ export class Jeu {
     },
     choisirMix: (empreinte) => {
       this.ecranBibliotheque.choisir(empreinte);
-      void this.telechargerChoisi();
+      this.poser();
     },
     choisirDifficulte: (code) => this.ecranBibliotheque.choisirDifficulte(code),
     supprimerMix: (empreinte) => this.ecranBibliotheque.demanderSuppression(empreinte),
@@ -336,17 +370,17 @@ export class Jeu {
       }
     },
     fermerReglages: () => this.fermerReglages(),
-    capturerTouche: (action) => this.ecranReglages?.ecran.capturer(action),
-    toucheParDefaut: () => this.ecranReglages?.ecran.parDefaut(),
-    changerVolume: (volume) => this.ecranReglages?.ecran.changerVolume(volume),
-    choisirLangue: (langue) => this.ecranReglages?.ecran.changerLangue(langue),
-    choisirInputDevice: (valeur) => this.ecranReglages?.ecran.choisirInputDevice(valeur),
-    declarerPlatineXbox: (index, platine) => this.ecranReglages?.ecran.declarerPlatineXbox(index, platine),
-    choisirPlatineWii: () => this.ecranReglages?.ecran.choisirPlatineWii(),
-    calibrerPlatine: () => this.ecranReglages?.ecran.calibrer(),
-    commencerEtapeCalibration: () => this.ecranReglages?.ecran.commencerEtape(),
-    validerEtapeCalibration: () => void this.ecranReglages?.ecran.validerEtape(),
-    fermerCalibration: () => this.ecranReglages?.ecran.fermerCalibration(),
+    capturerTouche: (action) => this.ecranReglages?.capturer(action),
+    toucheParDefaut: () => this.ecranReglages?.parDefaut(),
+    changerVolume: (volume) => this.ecranReglages?.changerVolume(volume),
+    choisirLangue: (langue) => this.ecranReglages?.changerLangue(langue),
+    choisirInputDevice: (valeur) => this.ecranReglages?.choisirInputDevice(valeur),
+    declarerPlatineXbox: (index, platine) => this.ecranReglages?.declarerPlatineXbox(index, platine),
+    choisirPlatineWii: () => this.ecranReglages?.choisirPlatineWii(),
+    calibrerPlatine: () => this.ecranReglages?.calibrer(),
+    commencerEtapeCalibration: () => this.ecranReglages?.commencerEtape(),
+    validerEtapeCalibration: () => void this.ecranReglages?.validerEtape(),
+    fermerCalibration: () => this.ecranReglages?.fermerCalibration(),
     exporterSauvegarde: () => void this.sauvegarde.exporter(),
     basculerMixesExport: (avecMixes) => this.sauvegarde.basculerMixes(avecMixes),
     sauvegardeChoisie: (zip) => void this.sauvegarde.choisir(zip),
@@ -382,6 +416,16 @@ export class Jeu {
     private readonly page: PageJeu,
     private readonly base: string,
   ) {
+    this.ecran = page.titre ? "titre" : "menu";
+    this.extrait = new LecteurExtrait({ fichiers: async (empreinte) => (await this.bibliotheque).fichiers(empreinte) });
+    this.extrait.setVolume(page.reglages.volume);
+    // Le navigateur ne permet le son qu'après un geste.
+    for (const type of ["pointerdown", "keydown"]) {
+      window.addEventListener(type, () => this.extrait.activer(), { once: true });
+    }
+    // Sans frame, personne ne coupe l'Extrait d'un onglet caché.
+    document.addEventListener("visibilitychange", () => document.hidden && this.extrait.vouloir(null));
+    window.addEventListener("keydown", (e) => this.clavier(e));
     this.modulePage = JugePage.compiler(`${base}rro_page.wasm`);
     window.addEventListener("beforeunload", (e) => {
       if (this.morceauEnCours) {
@@ -398,7 +442,9 @@ export class Jeu {
     if (this.wii) {
       this.appareils.ajouterSource(this.wii.source);
     }
+    this.brancherMenu();
     page.reglages.abonner(() => {
+      this.extrait.setVolume(page.reglages.volume);
       this.moteur?.setVolume(page.reglages.volume);
       this.appareils.choisir(page.reglages.inputDevice);
       this.xbox.declarer(page.reglages.platinesXbox);
@@ -430,7 +476,67 @@ export class Jeu {
   private async rafraichir(): Promise<void> {
     const stockage = await this.stockage;
     this.ecranBibliotheque.charger(await stockage.mixes(), await stockage.tousLesScores(), await this.livres);
+    // Le curseur est toujours sur un Mix ; celui du départ ne se télécharge pas de lui-même.
+    const { choisi, mixes } = this.ecranBibliotheque.vue();
+    if (choisi === null && mixes.length > 0) {
+      this.ecranBibliotheque.choisir(mixes[0].empreinte);
+    }
     this.ecranPlaylists.charger(await stockage.playlists(), await stockage.tousLesPassages(), this.ecranBibliotheque.disponibles());
+  }
+
+  /** Le joueur s'arrête sur le Mix choisi : un Mix livré se télécharge, puis son Extrait joue. */
+  private poser(): void {
+    clearTimeout(this.poseTelechargement);
+    this.poseTelechargement = setTimeout(() => void this.telechargerChoisi(), POSE_TELECHARGEMENT);
+  }
+
+  /** Donne aux menus la platine active ; le clavier passe par `clavier`. */
+  private brancherMenu(): void {
+    this.navigation.armer();
+    this.appareils.brancher(this.navigation, { sansClavier: true });
+  }
+
+  /** L'écran de fin vient de s'ouvrir. */
+  private get garde(): boolean {
+    return this.ecran === "fin" && performance.now() - this.finieA < GARDE_FIN;
+  }
+
+  private geste(geste: Geste): void {
+    // La calibration mesure la platine : ses mouvements ne naviguent pas.
+    if (!this.garde && !this.ecranReglages?.vue().calibration) {
+      this.page.geste(geste);
+    }
+  }
+
+  /** Une touche dans les menus. En pleine Partie, elle va au Clavier ; Échap est à `ecouterPause`. */
+  private clavier(e: KeyboardEvent): void {
+    const partie = this.ecran === "partie";
+    if (e.ctrlKey || e.metaKey || e.altKey || (partie && (!this.session?.partie.enPause || e.code === "Escape"))) {
+      return;
+    }
+    if (this.garde) {
+      e.preventDefault();
+      return;
+    }
+    if (this.ecran === "titre") {
+      if (!e.repeat) {
+        e.preventDefault();
+        this.actions.entrer();
+      }
+      return;
+    }
+    // Une capture du mapping prend la touche ; Échap l'annule.
+    if (this.ecranReglages?.keydown(e)) {
+      return;
+    }
+    const geste = gesteDuClavier(e.code, this.page.reglages.mapping, champDeTexte(document.activeElement) ? "texte" : "libre");
+    if (geste) {
+      e.preventDefault();
+      // Une touche tenue défile et règle ; elle ne valide qu'une fois.
+      if (!e.repeat || geste.type === "defiler" || geste.type === "regler") {
+        this.page.geste(geste);
+      }
+    }
   }
 
   /** L'écran où revenir hors d'une Partie : celui des Playlists si une Playlist était lancée. */
@@ -672,15 +778,46 @@ export class Jeu {
       if (tick.vientDeFinir) {
         s.debrancher();
         this.ecran = "fin";
+        this.finieA = performance.now();
         const partie = crypto.randomUUID();
         const passage = this.finDansLaPlaylist(partie, s.partie.etat?.score ?? null);
         void this.garderPartie(s, partie, passage);
       }
     }
-    if (this.ecran === "partie" || this.ecran === "fin") {
+    this.extrait.vouloir(this.mixDeLExtrait());
+    if (this.ecran === "partie") {
+      const pause = this.session?.partie.enPause ?? false;
+      // Le clavier reste au moteur pendant la pause : ses touches de menu passent par `clavier`.
+      this.session?.aiguillage.mettreEnPause(pause && this.appareils.actif.type !== "clavier");
+      if (pause) {
+        this.navigation.tick();
+      }
       this.page.rendre();
+    } else {
+      this.navigation.tick();
+      this.page.signal(this.etatDuSignal(), dt / 1000);
     }
     this.page.afficher(this.vue());
+  }
+
+  /** L'Empreinte du Mix dont l'Extrait doit jouer : le Mix choisi, dans les menus, hors d'un Import. */
+  private mixDeLExtrait(): string | null {
+    if (this.ecran !== "menu" && this.ecran !== "reglages" && this.ecran !== "playlists") {
+      return null;
+    }
+    const { choisi, importEnCours } = this.ecranBibliotheque.vue();
+    return importEnCours || this.ecranBibliotheque.aTelecharger() !== null ? null : choisi;
+  }
+
+  private etatDuSignal(): EtatSignal {
+    const { ecran } = this;
+    const formulaire = ecran === "reglages" || ecran === "playlists" || this.ecranBibliotheque.vue().mixes.length === 0;
+    return {
+      mode: ecran === "titre" || ecran === "fin" ? ecran : formulaire ? "reglages" : "liste",
+      echantillons: this.extrait.lire(),
+      son: this.extrait.joue !== null,
+      courbe: (ecran === "fin" && this.session?.bilan.courbe) || SANS_COURBE,
+    };
   }
 
   /**
@@ -715,6 +852,7 @@ export class Jeu {
   }
 
   private async demarrer(demande: DemandePartie): Promise<void> {
+    clearTimeout(this.poseTelechargement);
     this.ecran = "chargement";
     this.erreur = null;
     try {
@@ -733,7 +871,8 @@ export class Jeu {
       const juge = JugePage.creer(await this.modulePage, chart, demande.difficulte, framesMix);
       const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones()));
       const partie = new Partie(moteur, juge);
-      const debrancherAppareil = this.appareils.brancher(moteur);
+      const aiguillage = new AiguillagePlatine(moteur, this.navigation);
+      const debrancherAppareil = this.appareils.brancher(aiguillage);
       const arreterPause = ecouterPause(window, () => partie.basculerPause());
       const lumiere = new LumiereEuphoria();
       const session: Session = {
@@ -746,8 +885,10 @@ export class Jeu {
         pilote: new PiloteDePartie(),
         veille: new VeilleSortieSon(moteur),
         lumiere,
+        aiguillage,
         debrancher: () => {
           debrancherAppareil();
+          this.brancherMenu();
           arreterPause();
           lumiere.eteindre();
         },
@@ -808,8 +949,7 @@ export class Jeu {
   }
 
   private ouvrirReglages(): void {
-    this.ecranReglages?.ecran.fermerCalibration();
-    this.ecranReglages?.debrancher();
+    this.ecranReglages?.fermerCalibration();
     const ecran = new EcranReglages(
       this.page.reglages,
       null,
@@ -819,15 +959,7 @@ export class Jeu {
       this.xbox,
       this.wii,
     );
-    // Échap annule une capture ; hors capture, il ferme l'écran. La capture lit `keydown`.
-    const lire = (e: Event) => {
-      const touche = e as KeyboardEvent;
-      if (!ecran.keydown(touche) && touche.code === "Escape") {
-        this.fermerReglages();
-      }
-    };
-    window.addEventListener("keydown", lire);
-    this.ecranReglages = { ecran, debrancher: () => window.removeEventListener("keydown", lire) };
+    this.ecranReglages = ecran;
     this.ecran = "reglages";
     void Promise.all([dispositionDuClavier(), etatDuStockage()]).then(([disposition, stockage]) =>
       ecran.maj(disposition, stockage),
@@ -835,8 +967,7 @@ export class Jeu {
   }
 
   private fermerReglages(): void {
-    this.ecranReglages?.ecran.fermerCalibration();
-    this.ecranReglages?.debrancher();
+    this.ecranReglages?.fermerCalibration();
     this.ecranReglages = null;
     if (this.ecran === "reglages") {
       this.ecran = "menu";
@@ -867,7 +998,7 @@ export class Jeu {
       pause: s?.partie.enPause ?? false,
       bilan: (s?.bilan ?? new Bilan()).vue(),
       debug: this.page.debug ? this.vueDebug() : null,
-      reglages: this.ecranReglages?.ecran.vue() ?? null,
+      reglages: this.ecranReglages?.vue() ?? null,
       playlists: this.ecranPlaylists.vue(),
       enchainement: this.enchainement?.vue() ?? null,
       lancementPlaylist: this.lancementPlaylist,

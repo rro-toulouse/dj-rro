@@ -47,6 +47,7 @@ test.describe("navigateur en anglais (PRD M18)", () => {
 
     // Le français choisi dans les Réglages du jeu l'emporte sur la langue du navigateur.
     await page.goto("/");
+    await page.getByTestId("ecran-titre").click();
     await page.getByRole("button", { name: /^(Settings|Réglages)$/ }).click();
     await page.getByTestId("langue").selectOption("fr");
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
