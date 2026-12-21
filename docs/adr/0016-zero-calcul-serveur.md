@@ -27,3 +27,20 @@ Consequences:
 - `tools/split-stems.ps1` remains a development tool.
 
 Source: grill of the web port and publication (2026-12-07).
+
+**Amendment of 2026-12-21 (Song import grill)**: the principle stands, everything is computed in the browser. Details of the Import:
+- **Licence of the weights.** The Demucs code is under MIT, but the licence of the `htdemucs` weights is unclear: some of the training data (MusDB) is reserved for research. The Separation does not go online until this is settled; if it is not, another model with a clear licence replaces it. Until then, the prototype stays local.
+- **The model.** Once the licence is settled, it is served from the content bucket (ADR 0019), and its SHA-256 is checked after the download. The published ONNX exports weigh 166 to 316 MB, not 80, and some do not load on WebGPU. A throwaway prototype measures the size, the speed, the memory and the quality; the "1 min 30 s for 4 min" above is an estimate until then.
+- **Separated Stems first.** The Import of three already separated Stems ships before the Separation. The player assigns each file to a Lane; the game resamples to 48 kHz stereo. A length difference of up to 100 ms is filled with silence; beyond that, the Import is refused.
+- **Sources.** Any format that `decodeAudioData` reads, from 30 s to 10 min. Outside these bounds, the Import is refused before any computation.
+- **Imported Stems in Opus**, 128 kbit/s, as for the Shipped Mixes, encoded with WebCodecs: about 11 MB for a 4-minute Mix, against 100 to 150 MB in FLAC.
+- **Charts.** The Rust port is checked against `tools/auto-chart.py` with tolerances (BPM within 0.1, phase within 10 ms, same Sections, close densities), then becomes the only source. It assumes a constant tempo: an unstable tempo gives a warning, not a refusal.
+- **Check before adding.** The player corrects the title, the artist and the BPM, with a metronome over an extract. Changing the BPM only regenerates the Charts. They can also be regenerated later, from the stored Stems: the Chart Fingerprints change, so the old scores no longer show (ADR 0017).
+- **Same Song twice.** The Separation on the GPU is not guaranteed bit for bit, so a second Import could give another Fingerprint. The Library entry keeps the SHA-256 of the Song's file, and the game warns before separating it again.
+- **During the Separation**, the player cannot play: the Separation and Three.js would compete for the GPU. One Import at a time, with progress, remaining time and cancellation. Closing the tab loses the computation, after a confirmation.
+- **Without WebGPU**, the CPU fallback asks for confirmation, with an estimated time, and offers the Import of separated Stems instead.
+
+**Rejected alternatives:**
+- **Songs of up to 30 min**: the engine keeps the decoded Stems in memory, about 2.1 GB at 30 min with a peak of 4.1 GB while loading (computed, not measured), against 0.7 GB and 1.4 GB at 10 min.
+- **Several tempos from the first version**: the format already accepts several tempo Markers, so this can come later.
+- **Resuming an interrupted Separation**: not worth it for a few minutes of computation.
