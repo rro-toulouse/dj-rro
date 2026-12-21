@@ -38,9 +38,9 @@ claude plugin install mattpocock-skills
 claude mcp add blender uvx mcp-for-blender
 uvx mcp-for-blender install-addon        # then enable the add-on in Blender
 ```
-Check with `/mcp` that `blender` is connected. The exact skill names vary between plugin versions (`to-prd` or `to-spec`, `to-issues` or `to-tickets`): check with `/plugin`.
+Check with `/mcp` that `blender` is connected. The skill names below are those of version 1.3.1 of the plugin; they vary between versions: check with `/plugin`.
 
-Then run the Pocock plugin's setup skill (it asks where to keep the docs and the issue tracker) and `git-guardrails-claude-code` to block `push --force`, `reset --hard`, etc.
+Then run `/setup-matt-pocock-skills` (it asks where to keep the docs and the issue tracker; the glossary of this repo is `CONTEXT.md`, not the plugin's default `GLOSSARY.md`) and `git-guardrails-claude-code` to block `push --force`, `reset --hard`, etc.
 
 ### 0.3 Tooling
 - Stable Rust, `cargo-nextest`, `clippy`, `rustfmt`.
@@ -61,13 +61,13 @@ The workflows in `.github/workflows/` run `cargo fmt --check`, `clippy`, `nextes
 
 1. `/grill-with-docs` on `docs/engine.md` → keeps `CONTEXT.md` up to date (glossary: Deck, Stem, Crossfader, Spike, Zone, Checkpoint, Euphoria, Timeline…) and the ADRs in `docs/adr/`.
    Only decisions that are hard to undo, surprising without context and the result of a real trade-off become ADRs; default values and settings stay in the code and in `docs/engine.md`.
-2. Rule: `docs/engine.md` describes the **what**, the ADRs the **why**, `CONTEXT.md` the **vocabulary**. Every new decision goes through a `/grill-me`, then an ADR.
+2. Rule: `docs/engine.md` describes the **what**, the ADRs the **why**, `CONTEXT.md` the **vocabulary**. Every new decision goes through a `/grill-with-docs`, then an ADR if it meets the criteria above.
 
 ---
 
 ## 2. Split into milestones, then tickets
 
-One PRD per milestone (`/to-prd`), then a split into vertical slices (`/to-issues`). Each ticket must be testable end to end.
+One spec per milestone or feature (`/grill-with-docs`, then `/to-spec`), then a split into vertical slices (`/to-tickets`). Keep these three steps in one session, then `/clear` before each `/implement`. Each ticket must be testable end to end.
 
 | Milestone | Content | Proof of done |
 |---|---|---|
@@ -86,8 +86,8 @@ Useful labels: `core`, `adapter`, `web`, `art`, and **`manuel`** for anything th
    └─ /code-review   compliance with the repo's standard AND with the ticket
 → PR → you review (and listen if labelled "manuel") → merge
 ```
-- **Bug**: `/diagnose` before touching the code.
-- **Lost the big picture**: `/zoom-out`.
+- **Bug**: `/diagnosing-bugs` before touching the code.
+- **Lost the thread of an explanation**: `/wait-what`.
 - **End of session or saturated context**: `/handoff` → the next session starts again from the document.
 - **Architecture debt** (every 2–3 milestones): `/improve-codebase-architecture`.
 - **Parallelism**: one worktree per independent ticket (e.g. a MIDI adapter alongside the scratch). Never two agents on `rro-core` at the same time.
@@ -106,7 +106,7 @@ What stays subjective (feel of the scratch, a curve that "sounds right") is a `m
 
 | Tool | Used for | Not used for |
 |---|---|---|
-| Pocock skills | Clarifying (grill), splitting (PRD, issues), coding (TDD, implement), reviewing (code-review) | — |
+| Pocock skills | Clarifying (grill), splitting (spec, tickets), coding (TDD, implement), reviewing (code-review) | — |
 | Cargo / `rro-cli` | 90 % of engine development, without opening the browser | — |
 | Vite, Vitest, Playwright | Developing and testing the web game, rendering the golden files in the AudioWorklet of headless Chrome | Judging a sound or a rendering: `manuel` |
 | Blender MCP | Generating and cleaning up assets (turntable, DJ booth, highway elements), materials, scripted glTF exports to `web/public/art/` | Creative decisions: yours to approve |
@@ -121,5 +121,5 @@ Convention: one `.blend` per asset in `art/`, glTF export by Blender script (`to
 
 ## 5. Suggested rhythm
 - **Typical session**: 1 ticket → `/implement` → PR. Short, with `/handoff` if needed.
-- **End of milestone**: demo in the browser or with `rro-cli`, `/zoom-out`, update of `docs/engine.md` and the ADRs.
-- **Before each milestone**: `/grill-me` on the milestone's PRD. That is where you save the most time.
+- **End of milestone**: demo in the browser or with `rro-cli`, `/retro`, update of `docs/engine.md` and the ADRs.
+- **Before each milestone**: `/grill-with-docs` on the milestone, before its spec. That is where you save the most time.
