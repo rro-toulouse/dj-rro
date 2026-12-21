@@ -1,0 +1,32 @@
+{"format": 1,
+"markers": [
+{"type": "tempo", "start_us": 1873917, "beat_us": 545306},
+{"type": "section", "start_us": 1873917, "name": "Couplet"},
+{"type": "section", "start_us": 19323704, "name": "Refrain"}
+],
+"notes": [
+{"type": "crossfade", "target": "centre", "start_us": 1873917},
+{"type": "crossfade", "target": "green", "start_us": 4055141},
+{"type": "tap", "lane": "red", "start_us": 8962893},
+{"type": "crossfade", "target": "centre", "start_us": 10598811},
+{"type": "crossfade", "target": "green", "start_us": 12780034},
+{"type": "crossfade", "target": "centre", "start_us": 14961257},
+{"type": "scratch", "lane": "green", "direction": "any", "start_us": 14961257, "end_us": 17142481},
+{"type": "tap", "lane": "blue", "start_us": 19323704},
+{"type": "crossfade", "target": "green", "start_us": 21504927},
+{"type": "tap", "lane": "red", "start_us": 22050233},
+{"type": "crossfade", "target": "blue", "start_us": 22595539},
+{"type": "tap", "lane": "blue", "start_us": 22595539},
+{"type": "tap", "lane": "blue", "start_us": 23140845},
+{"type": "crossfade", "target": "centre", "start_us": 23686151},
+{"type": "tap", "lane": "red", "start_us": 24231456},
+{"type": "tap", "lane": "red", "start_us": 25322068},
+{"type": "crossfade", "target": "centre", "start_us": 25867374}
+],
+"zones": [
+{"type": "forced-centre", "lane": "red", "start_us": 4055141, "end_us": 10598811},
+{"type": "forced-centre", "lane": "red", "start_us": 12780034, "end_us": 14961257},
+{"type": "scratch", "lane": "green", "start_us": 14961257, "end_us": 17142481},
+{"type": "forced-centre", "lane": "red", "start_us": 21504927, "end_us": 22595539},
+{"type": "forced-centre", "lane": "red", "start_us": 22595539, "end_us": 23686151}
+]}

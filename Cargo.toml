@@ -15,3 +15,10 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
+
+# L'analyse du Chart généré (FFT, filtres) est trop lente sans optimisation pour les tests.
+[profile.dev.package.rustfft]
+opt-level = 3
+
+[profile.dev.package.rro-import]
+opt-level = 2
