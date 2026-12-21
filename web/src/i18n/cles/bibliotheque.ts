@@ -38,6 +38,15 @@ declare module "../types" {
       "suppression.livre": "titre";
       "supprimer": never;
       "titre": never;
+      "verification.ajouter": never;
+      "verification.arreter": never;
+      "verification.artiste": never;
+      "verification.bpm": never;
+      "verification.ecouter": never;
+      "verification.nom": never;
+      "verification.tempoInstable": never;
+      "verification.tempoIntrouvable": never;
+      "verification.titre": never;
       "vide": never;
     };
   }

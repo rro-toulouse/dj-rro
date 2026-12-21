@@ -45,7 +45,9 @@ import { EcranBibliotheque, type DemandePartie } from "./ecran-bibliotheque";
 import { AtelierCharts } from "../import/atelier-charts";
 import { titreDesStems } from "../import/choix-stems";
 import { encoderStem } from "../import/encoder-stem";
-import { decoder, importerStems } from "../import/importer-stems";
+import { decoder, preparerImport } from "../import/importer-stems";
+import { jouerExtrait } from "../import/metronome";
+import { VerificationImport } from "../import/verification";
 import { EcranPlaylists } from "./ecran-playlists";
 import { EnchainementPlaylist } from "./enchainement";
 import { ERREUR_SANS_SORTIE, VeilleSortieSon } from "./sortie-son";
@@ -110,6 +112,8 @@ export class Jeu {
   private readonly ecranPlaylists = new EcranPlaylists();
   /** La Playlist en cours de jeu. */
   private enchainement: EnchainementPlaylist | null = null;
+  /** L'Import en attente de vérification (#12). */
+  private verification: VerificationImport | null = null;
   /** Les Mix livrés d'une Playlist se téléchargent avant son lancement. */
   private lancementPlaylist = false;
   private readonly mesure = new MesureFrames();
@@ -180,15 +184,29 @@ export class Jeu {
     importerStems: () => {
       const fichiers = this.ecranBibliotheque.confirmerStems();
       if (fichiers) {
-        void this.installer(titreDesStems(fichiers.map((f) => f.name)) || fichiers[0].name, (bibliotheque) =>
-          importerStems(fichiers, {
-            bibliotheque,
-            decoder,
-            encoder: encoderStem,
-            ouvrirAtelier: async () => AtelierCharts.ouvrir(await this.modulePage),
-          }),
-        );
+        void this.preparer(fichiers);
       }
+    },
+    saisirTitre: (titre) => this.verification?.saisirTitre(titre),
+    saisirArtiste: (artiste) => this.verification?.saisirArtiste(artiste),
+    changerBpm: (bpm) => {
+      this.erreur = null;
+      this.verification?.changerBpm(bpm).catch((e) => (this.erreur = e));
+    },
+    ecouter: () => this.verification?.ecouter(),
+    arreterEcoute: () => this.verification?.arreter(),
+    ajouterImport: () => {
+      const verification = this.verification;
+      if (verification) {
+        this.verification = null;
+        this.ecranBibliotheque.importEnCours = false;
+        void this.installer(verification.vue().titre, () => verification.ajouter());
+      }
+    },
+    annulerImport: () => {
+      this.verification?.annuler();
+      this.verification = null;
+      this.ecranBibliotheque.importEnCours = false;
     },
     choisirMix: (empreinte) => {
       this.ecranBibliotheque.choisir(empreinte);
@@ -493,6 +511,34 @@ export class Jeu {
     return this.installer(nom, async (bibliotheque) => bibliotheque.importer(await source));
   }
 
+  /** Prépare l'Import de trois Stems, puis ouvre sa vérification : l'Import reste en cours jusqu'à
+   * l'ajout ou l'annulation. */
+  private async preparer(fichiers: File[]): Promise<void> {
+    this.ecranBibliotheque.importEnCours = true;
+    this.erreur = null;
+    this.avis = [unAvis("bibliotheque.avis.import", { nom: titreDesStems(fichiers.map((f) => f.name)) || fichiers[0].name })];
+    try {
+      const pret = await preparerImport(fichiers, {
+        bibliotheque: await this.bibliotheque,
+        decoder,
+        encoder: encoderStem,
+        ouvrirAtelier: async () => AtelierCharts.ouvrir(await this.modulePage),
+      });
+      this.verification = new VerificationImport(pret, (extrait, chart) => {
+        const contexte = new AudioContext({ sampleRate: 48_000 });
+        const arreter = jouerExtrait(contexte, extrait, chart);
+        return () => {
+          arreter();
+          void contexte.close();
+        };
+      });
+    } catch (e) {
+      this.erreur = e;
+      this.ecranBibliotheque.importEnCours = false;
+    }
+    this.avis = [];
+  }
+
   /** Un Import à la fois, quelle que soit sa source ; aucune Partie pendant ce temps. */
   private async installer(nom: string, importation: (bibliotheque: Bibliotheque) => Promise<ResultatImport>): Promise<void> {
     if (this.ecranBibliotheque.importEnCours) {
@@ -734,6 +780,7 @@ export class Jeu {
     return {
       ecran: this.ecran,
       bibliotheque: this.ecranBibliotheque.vue(),
+      verification: this.verification?.vue() ?? null,
       hud: (s?.hud ?? new Hud()).vue(),
       pause: s?.partie.enPause ?? false,
       bilan: (s?.bilan ?? new Bilan()).vue(),
