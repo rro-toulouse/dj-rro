@@ -85,6 +85,10 @@ An invalid Chart is rejected on load, naming the rule at fault. A Mix that loads
 - **Doubtful tempo.** `tempo_instable()` is true when the detected beats deviate from a constant tempo by more than 10 % of a beat (RMS). The tempo of the Song varies, or a passage without drums misled the detection: in both cases, the BPM needs checking.
 - **Refusals.** No tempo found in `red` and no forced BPM, a forced BPM outside 20 to 400, less than one bar, Stems of different lengths.
 
+**In the browser.** `rro_page.wasm` exposes it (`docs/web/page.md`, « Generating Charts »), and `web/src/import/atelier-charts.ts` runs it in a Web Worker.
+
+**Speed and memory**, measured once on a synthesised 10-minute Mix in headless Chrome 159 on the development machine (i9-14900KF, 2026-12-21): about 16 s from the first Stem to the five Charts (7 s to add the Stems, 9 s to analyse, in the Worker), then 30 ms to change the BPM. The WASM memory reaches 601 MiB and keeps it until `fermer()`.
+
 **Tests.** `engine/rro-import/tests/chart_genere.rs` compares the five Charts with those of the script, on three synthesised Mixes: BPM within 0.1, phase within 10 ms, same Sections, counts within 5 % and at least 90 % of the Notes and Zones found again within 10 ms.
 
 To redo the references after a change to the script, write the Stems, run the script on each folder, then copy its Charts into `engine/rro-import/tests/chart_genere/references/`:

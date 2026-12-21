@@ -19,13 +19,19 @@
 //! avec son slot (`MIX_SLOT_*`) ; enfin [`rro_page_mix_validate`]. Un fichier audio n'est gardé
 //! que le temps d'en lire l'en-tête : la mémoire tient le plus gros fichier, pas tout le Mix.
 //!
+//! Chart généré (ADR 0016), dans un Web Worker : pour chaque Lane, [`rro_page_stem_alloc`], la
+//! page y écrit le PCM du Stem, puis [`rro_page_stem_add`] ; ensuite [`rro_page_analyse`], et
+//! [`rro_page_chart_generate`] par Difficulté, à lire dans [`rro_page_chart_text`].
+//!
 //! Le Judge alloue : la mémoire du WASM peut grandir à chaque appel, et la page refait ses vues
 //! quand `memory.buffer` change. Ce n'est pas le thread audio.
 
 mod erreurs;
+mod generateur;
 mod messages;
 
 use erreurs::Erreur;
+use generateur::Generateur;
 pub use messages::*;
 
 use rro_adapters::{
@@ -89,6 +95,7 @@ pub struct Page {
     fichier: Vec<u8>,
     mix: MemoryMixHeaders,
     mix_frames: f64,
+    generateur: Generateur,
 }
 
 impl Page {
@@ -108,6 +115,7 @@ impl Page {
             fichier: Vec::new(),
             mix: MemoryMixHeaders::new(),
             mix_frames: 0.0,
+            generateur: Generateur::default(),
         }
     }
 
@@ -212,6 +220,17 @@ impl Page {
         self.state.command_count = c as u32;
         self.state.results_dropped = self.state.results_dropped.saturating_add(dropped);
         n
+    }
+
+    /// 0, ou −1 en gardant l'erreur pour [`rro_page_last_error`].
+    fn retour(&mut self, resultat: Result<(), Erreur>) -> i32 {
+        match resultat {
+            Ok(()) => 0,
+            Err(erreur) => {
+                self.last_error = erreur.json();
+                -1
+            }
+        }
     }
 
     fn update_state(&mut self) {
@@ -450,4 +469,101 @@ pub unsafe extern "C" fn rro_page_mix_validate(page: *mut Page) -> i32 {
 #[no_mangle]
 pub unsafe extern "C" fn rro_page_mix_frames(page: *const Page) -> f64 {
     unsafe { &*page }.mix_frames
+}
+
+/// Réserve un Stem de `frames` frames et renvoie où écrire son PCM : stéréo entrelacée à 48 kHz,
+/// soit 2 × `frames` `f32`. Le pointeur reste valable jusqu'à [`rro_page_stem_add`].
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_stem_alloc(page: *mut Page, frames: u32) -> *mut f32 {
+    unsafe { &mut *page }.generateur.stem_alloc(frames as usize)
+}
+
+/// Ajoute le Stem réservé à la Lane `lane` (0 à 2 : green, blue, red) : seul son mono réduit est
+/// gardé. L'analyse précédente est oubliée. Renvoie 0, ou −1 avec l'erreur de
+/// [`rro_page_last_error`].
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_stem_add(page: *mut Page, lane: u32) -> i32 {
+    let page = unsafe { &mut *page };
+    let resultat = page.generateur.stem_add(lane);
+    page.retour(resultat)
+}
+
+/// Analyse les trois Stems, au BPM `bpm` ou, à 0, au tempo détecté dans red. Les Stems sont
+/// libérés après une analyse réussie, et gardés après un refus. Renvoie 0, ou −1 avec l'erreur de
+/// [`rro_page_last_error`].
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_analyse(page: *mut Page, bpm: f64) -> i32 {
+    let page = unsafe { &mut *page };
+    let resultat = page.generateur.analyser(bpm);
+    page.retour(resultat)
+}
+
+/// Impose le BPM de l'analyse : immédiat. Renvoie 0, ou −1 avec l'erreur de
+/// [`rro_page_last_error`], l'ancien BPM restant en place.
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_analyse_set_bpm(page: *mut Page, bpm: f64) -> i32 {
+    let page = unsafe { &mut *page };
+    let resultat = page.generateur.changer_bpm(bpm);
+    page.retour(resultat)
+}
+
+/// Le BPM de l'analyse, détecté ou imposé ; 0 sans analyse.
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_analyse_bpm(page: *mut Page) -> f64 {
+    unsafe { &*page }.generateur.bpm()
+}
+
+/// 1 si les temps détectés s'écartent d'un tempo constant : le BPM est à vérifier.
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_analyse_unstable(page: *mut Page) -> u32 {
+    u32::from(unsafe { &*page }.generateur.tempo_instable())
+}
+
+/// Génère le Chart de la Difficulté `difficulty` (1 à 5 : Beginner à Expert), à lire dans
+/// [`rro_page_chart_text`]. Renvoie 0, ou −1 avec l'erreur de [`rro_page_last_error`].
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_chart_generate(page: *mut Page, difficulty: u32) -> i32 {
+    let page = unsafe { &mut *page };
+    let resultat = page.generateur.generer(difficulty);
+    page.retour(resultat)
+}
+
+/// Le texte de `chart_<difficulté>.json` du dernier [`rro_page_chart_generate`], en UTF-8 ; sa
+/// longueur est [`rro_page_chart_text_len`].
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_chart_text(page: *mut Page) -> *const u8 {
+    unsafe { &*page }.generateur.chart.as_ptr()
+}
+
+/// Longueur en octets de [`rro_page_chart_text`].
+///
+/// # Safety
+/// `page` vient de [`rro_page_new`].
+#[no_mangle]
+pub unsafe extern "C" fn rro_page_chart_text_len(page: *mut Page) -> u32 {
+    unsafe { &*page }.generateur.chart.len() as u32
 }
