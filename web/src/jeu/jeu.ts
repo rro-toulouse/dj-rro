@@ -58,7 +58,7 @@ import { jouerExtrait } from "../import/metronome";
 import { VerificationImport } from "../import/verification";
 import { ImportMorceau, type OutilsMorceau } from "../import/import-morceau";
 import { lireTags } from "../import/id3";
-import { chargerModele, MODELE, type ManifesteModele } from "../separation/modele";
+import { chargerModele, enPrecision, MODELE, type ManifesteModele } from "../separation/modele";
 import { reechantillonner, separerHorsFil, webgpu } from "../separation/outils-navigateur";
 import { EcranPlaylists } from "./ecran-playlists";
 import { EnchainementPlaylist } from "./enchainement";
@@ -711,12 +711,12 @@ export class Jeu {
       dejaImporte: async (morceau) => (await (await this.stockage).mixes()).find((m) => m.morceau === morceau)?.titre ?? null,
       decoder,
       webgpu,
-      modele: async (progres, signal) => {
+      modele: async (precision, progres, signal) => {
         const manifeste = this.page.contenu
           ? ((await (await fetch(`${this.page.contenu}separation.json`)).json()) as ManifesteModele)
           : MODELE;
         const opfs = await navigator.storage.getDirectory();
-        return chargerModele(manifeste, `${await contenu()}modeles/`, { opfs, signal }, progres);
+        return chargerModele(enPrecision(manifeste, precision), `${await contenu()}modeles/`, { opfs, signal }, progres);
       },
       separer: separerHorsFil,
       reechantillonner,

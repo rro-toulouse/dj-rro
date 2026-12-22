@@ -5,8 +5,12 @@
 import { ErreurJoueur } from "../i18n/erreurs";
 import manifeste from "./modele.json";
 
+export type Precision = "fp16" | "fp32";
+
 export interface FichierModele {
   nom: string;
+  /** Absente pour un fichier commun aux deux précisions. */
+  precision?: Precision;
   taille: number;
   sha256: string;
 }
@@ -21,9 +25,14 @@ export interface OutilsModele {
   signal?: AbortSignal;
 }
 
-/** Le modèle du jeu, `modele.json` : Spleeter 4 stems en fp16 (poids de Deezer,
+/** Le modèle du jeu, `modele.json` : Spleeter 4 stems en fp16 et en fp32 (poids de Deezer,
  * `docs/import/separation.md`) et le WASM d'`onnxruntime-web`, à changer avec sa version. */
-export const MODELE: ManifesteModele = manifeste;
+export const MODELE = manifeste as ManifesteModele;
+
+/** Les seuls fichiers à télécharger pour séparer en `precision`. */
+export function enPrecision({ fichiers }: ManifesteModele, precision: Precision): ManifesteModele {
+  return { fichiers: fichiers.filter((f) => f.precision === undefined || f.precision === precision) };
+}
 
 const DOSSIER = "modele";
 

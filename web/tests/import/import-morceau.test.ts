@@ -17,8 +17,8 @@ function outils(plus: Partial<OutilsMorceau> = {}): OutilsMorceau {
   return {
     dejaImporte: vi.fn(async () => null),
     decoder: vi.fn(async (_f, frequence) => canaux(30, frequence)),
-    webgpu: vi.fn(async () => true),
-    modele: vi.fn(async (progres) => {
+    webgpu: vi.fn(async () => "fp16" as const),
+    modele: vi.fn(async (_precision, progres) => {
       progres(1, 2);
       return new Map<string, ArrayBuffer>();
     }),
@@ -55,6 +55,7 @@ describe("ImportMorceau", () => {
 
     expect(o.decoder).toHaveBeenCalledWith(fichier, 44_100);
     expect(vi.mocked(o.separer).mock.calls[0][2]).toBe("webgpu");
+    expect(vi.mocked(o.modele).mock.calls[0][0]).toBe("fp16");
     // SHA-256 de « abc ».
     expect(vi.mocked(o.preparer).mock.calls[0][1]).toEqual({
       titre: "Mon morceau",
@@ -91,7 +92,7 @@ describe("ImportMorceau", () => {
   });
 
   it("sans WebGPU, demande avant de lancer sur le processeur, avec une durée estimée", async () => {
-    const o = outils({ webgpu: async () => false, decoder: async (_f, frequence) => canaux(300, frequence) });
+    const o = outils({ webgpu: async () => null, decoder: async (_f, frequence) => canaux(300, frequence) });
     const { i } = suivi(o);
     const fin = i.lancer(fichier);
     await attendre(i, "sansWebgpu");
@@ -100,6 +101,16 @@ describe("ImportMorceau", () => {
     i.confirmer();
     await fin;
     expect(vi.mocked(o.separer).mock.calls[0][2]).toBe("wasm");
+    expect(vi.mocked(o.modele).mock.calls[0][0]).toBe("fp16");
+  });
+
+  it("sur une carte sans f16, sépare sur WebGPU avec le modèle en fp32, sans rien demander", async () => {
+    const o = outils({ webgpu: async () => "fp32" });
+    const { i, vues } = suivi(o);
+    expect(await i.lancer(fichier)).toBe(PRET);
+    expect(vi.mocked(o.modele).mock.calls[0][0]).toBe("fp32");
+    expect(vi.mocked(o.separer).mock.calls[0][2]).toBe("webgpu");
+    expect(vues.map((v) => v.etape)).not.toContain("sansWebgpu");
   });
 
   it("annulé pendant la Séparation, ne prépare rien", async () => {

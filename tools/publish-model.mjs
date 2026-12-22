@@ -3,8 +3,8 @@
 //
 //   node tools/publish-model.mjs --dossier <dossier> [--envoyer]
 //
-// `<dossier>` contient les fichiers de web/src/separation/modele.json : les quatre .onnx et le WASM
-// d'onnxruntime-web. Chacun est vérifié par sa taille et son SHA-256. Sans `--envoyer`, le script
+// `<dossier>` contient les fichiers de web/src/separation/modele.json : les huit .onnx (fp16 et fp32) et le
+// WASM d'onnxruntime-web. Chacun est vérifié par sa taille et son SHA-256. Sans `--envoyer`, le script
 // n'écrit rien ; avec, il les pousse par wrangler sous `modeles/<sha256>/<nom>`, comme publish-content.
 // Étape manuelle, jamais lancée par la CI.
 

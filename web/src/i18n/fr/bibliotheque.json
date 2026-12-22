@@ -11,7 +11,7 @@
   "morceau.lecture": "Lecture du morceau…",
   "morceau.dejaImporte": "Ce morceau est déjà dans la Bibliothèque : « {titre} ».",
   "morceau.separerQuandMeme": "Séparer quand même",
-  "morceau.sansWebgpu": "Ce navigateur ou cette carte graphique ne permet pas la Séparation par WebGPU (avec f16). Elle tourne alors sur le processeur : compte environ {minutes} min.",
+  "morceau.sansWebgpu": "Sans WebGPU, la Séparation tourne sur le processeur : compte environ {minutes} min.",
   "morceau.surProcesseur": "Lancer sur le processeur",
   "morceau.stemsPlutot": "Importer trois Stems à la place",
   "morceau.modele": "Téléchargement du modèle : {pourcent} %",

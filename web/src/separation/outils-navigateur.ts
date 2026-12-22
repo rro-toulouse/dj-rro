@@ -3,14 +3,22 @@
 import { ErreurJoueur } from "../i18n/erreurs";
 import type { Executeur } from "../import/import-morceau";
 import type { Canaux } from "../import/importer-stems";
+import type { Precision } from "./modele";
 import type { DemandeSeparation, ReponseSeparation } from "./separation.worker";
 
-/** Vrai si WebGPU peut exécuter le modèle : il est en fp16, et ONNX Runtime échoue sur une carte sans
- * `shader-f16`. */
-export async function webgpu(): Promise<boolean> {
-  const gpu = (navigator as { gpu?: { requestAdapter(): Promise<{ features: ReadonlySet<string> } | null> } }).gpu;
+interface Carte {
+  features: ReadonlySet<string>;
+  info?: { isFallbackAdapter?: boolean };
+}
+
+/** La précision du modèle que WebGPU peut exécuter, ou `null` sans carte. ONNX Runtime n'ouvre pas un
+ * modèle en fp16 sans `shader-f16`, que n'ont pas les cartes d'avant 2018 environ (GTX 10). Une carte
+ * émulée ne compte pas : elle calcule sur le processeur. */
+export async function webgpu(): Promise<Precision | null> {
+  const gpu = (navigator as { gpu?: { requestAdapter(): Promise<Carte | null> } }).gpu;
   const carte = await gpu?.requestAdapter().catch(() => null);
-  return carte?.features.has("shader-f16") ?? false;
+  if (!carte || carte.info?.isFallbackAdapter) return null;
+  return carte.features.has("shader-f16") ? "fp16" : "fp32";
 }
 
 /** Sépare dans un Worker, que l'annulation arrête. Les canaux de `morceau` sont transférés. */
