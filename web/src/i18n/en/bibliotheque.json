@@ -7,7 +7,7 @@
   "morceau.lecture": "Reading the Song…",
   "morceau.dejaImporte": "This Song is already in the Library: \"{titre}\".",
   "morceau.separerQuandMeme": "Separate anyway",
-  "morceau.sansWebgpu": "Without WebGPU, the Separation runs on the processor: allow about {minutes} min.",
+  "morceau.sansWebgpu": "This browser or graphics card cannot run the Separation on WebGPU (with f16). It runs on the processor instead: allow about {minutes} min.",
   "morceau.surProcesseur": "Run on the processor",
   "morceau.stemsPlutot": "Import three Stems instead",
   "morceau.modele": "Downloading the model: {pourcent}%",

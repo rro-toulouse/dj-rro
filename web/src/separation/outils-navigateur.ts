@@ -5,9 +5,12 @@ import type { Executeur } from "../import/import-morceau";
 import type { Canaux } from "../import/importer-stems";
 import type { DemandeSeparation, ReponseSeparation } from "./separation.worker";
 
+/** Vrai si WebGPU peut exécuter le modèle : il est en fp16, et ONNX Runtime échoue sur une carte sans
+ * `shader-f16`. */
 export async function webgpu(): Promise<boolean> {
-  const gpu = (navigator as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-  return (await gpu?.requestAdapter().catch(() => null)) != null;
+  const gpu = (navigator as { gpu?: { requestAdapter(): Promise<{ features: ReadonlySet<string> } | null> } }).gpu;
+  const carte = await gpu?.requestAdapter().catch(() => null);
+  return carte?.features.has("shader-f16") ?? false;
 }
 
 /** Sépare dans un Worker, que l'annulation arrête. Les canaux de `morceau` sont transférés. */
