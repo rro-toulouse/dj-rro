@@ -23,6 +23,13 @@ function erreursDe(page: Page): string[] {
 const regler = (page: Page, brut: Brut) =>
   page.evaluate((b) => (window as unknown as { reglerManette(b: Brut): void }).reglerManette(b), brut);
 
+/** Ouvre les Réglages une fois les Mix affichés : leur arrivée déplace le bouton, et un clic en cours
+ * se perdrait. */
+async function ouvrirReglages(page: Page): Promise<void> {
+  await expect(page.getByTestId("mix").first()).toBeVisible();
+  await page.getByRole("button", { name: "Réglages" }).click();
+}
+
 async function etape(page: Page, titre: string, mesurer: () => Promise<void>): Promise<void> {
   await expect(page.getByTestId("calibration-etape")).toContainText(titre);
   await page.getByRole("button", { name: "Commencer" }).click();
@@ -37,7 +44,7 @@ test("CA-8 : la platine Xbox 360 se calibre par l'écran guidé, et sa calibrati
   const erreurs = erreursDe(page);
   await page.addInitScript(installerFausseManette);
   await page.goto("/?test");
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await ouvrirReglages(page);
   await page.getByRole("button", { name: "Commandes", exact: true }).click();
   await expect(page.getByTestId("calibration-gardee")).toHaveCount(0);
   await page.getByTestId("manette-0").check();
@@ -71,7 +78,7 @@ test("CA-8 : la platine Xbox 360 se calibre par l'écran guidé, et sa calibrati
   await expect(page.getByRole("button", { name: "Calibrer : Platine Xbox 360 (manette n°1)" })).toBeFocused();
 
   await page.reload();
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await ouvrirReglages(page);
   await page.getByRole("button", { name: "Commandes", exact: true }).click();
   await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine Xbox 360 : ${garde}`);
   // La platine relit cette calibration : le Crossfader à sa borne mesurée donne −1.
@@ -105,7 +112,7 @@ test("CA-8 : la platine Wii se calibre sur les captures rejouées, et sa calibra
   const erreurs = erreursDe(page);
   await page.addInitScript(installerFauxHid, { autorisee: true, installer: true });
   await page.goto("/?test");
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await ouvrirReglages(page);
   await page.getByRole("button", { name: "Commandes", exact: true }).click();
   await expect(page.getByTestId("platine-wii")).toHaveText("Platine Wii connectée.", { timeout: 30_000 });
 
@@ -125,7 +132,7 @@ test("CA-8 : la platine Wii se calibre sur les captures rejouées, et sa calibra
   await page.getByRole("button", { name: "Terminer" }).click();
 
   await page.reload();
-  await page.getByRole("button", { name: "Réglages" }).click();
+  await ouvrirReglages(page);
   await page.getByRole("button", { name: "Commandes", exact: true }).click();
   await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine Wii : ${garde}`);
   expect(erreurs).toEqual([]);
