@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { entreesDuScript } from "./script";
+import { importerDossier } from "./dossier";
 
 const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
 const module = new WebAssembly.Module(
@@ -33,7 +34,7 @@ function erreursDe(page: Page): string[] {
 /** Ouvre le jeu et lance le Mix golden `taps` depuis le menu. */
 async function lancerDepuisLeMenu(page: Page): Promise<void> {
   await page.goto("/?test&debug");
-  await page.getByTestId("dossier-mix").setInputFiles(golden("mixes/judge/taps"));
+  await importerDossier(page, golden("mixes/judge/taps"));
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps");
   // La plus difficile par défaut, comme MenuController.
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");

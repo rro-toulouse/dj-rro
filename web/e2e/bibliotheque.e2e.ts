@@ -8,11 +8,11 @@
 // scores. Le score est écrit par la façade du stockage, comme une Partie finie l'écrit (jeu.ts) :
 // une vraie Partie jusqu'au bout est l'affaire de menu-partie.e2e.ts.
 
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { zipSync } from "fflate";
 import { expect, test, type Page } from "@playwright/test";
+import { importerDossier } from "./dossier";
 
 const MIXES = fileURLToPath(new URL("../../engine/tests/golden/mixes/", import.meta.url));
 
@@ -83,22 +83,18 @@ async function importerSuspendu(page: Page, nom: string, etape: string): Promise
   );
 }
 
-function golden(nom: string): Record<string, Uint8Array> {
-  const dossier = join(MIXES, nom);
-  return Object.fromEntries(
-    readdirSync(dossier, { recursive: true, withFileTypes: true })
-      .filter((f) => f.isFile())
-      .map((f) => {
-        const chemin = join(f.parentPath, f.name);
-        return [`${nom.split("/").at(-1)}/${relative(dossier, chemin).split(sep).join("/")}`, new Uint8Array(readFileSync(chemin))];
-      }),
-  );
-}
+const mixJson = (page: Page) => page.getByTestId("mix-json");
 
-test("le zip d'un Mix choisi dans le menu est importé et se choisit", async ({ page }) => {
+test("Import mix.json : le titre et l'artiste saisis sont ceux de la Bibliothèque, et un second Import les repropose", async ({ page }) => {
   await ouvrir(page);
-  await page.getByTestId("zip-mix").setInputFiles({ name: "taps.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(golden("judge/taps"))) });
-  await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps", { timeout: 30_000 });
+  await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/taps"));
+  await expect(page.getByTestId("mix-json-titre")).toHaveValue("Judge Taps", { timeout: 30_000 });
+  await expect(page.getByTestId("mix-json-deja")).toBeHidden();
+  await page.getByTestId("mix-json-titre").fill("Renommé");
+  await page.getByTestId("mix-json-artiste").fill("Moi");
+  await mixJson(page).getByRole("button", { name: "Ajouter à la Bibliothèque" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Renommé", { timeout: 30_000 });
+  await expect(page.getByTestId("fiche")).toContainText("Moi");
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
 
   const { racine, dossiers, entrees, imports } = await etat(page);
@@ -106,14 +102,60 @@ test("le zip d'un Mix choisi dans le menu est importé et se choisit", async ({ 
   expect(racine).toContain("mixes");
   expect(dossiers).toEqual(entrees);
   expect(entrees).toHaveLength(1);
+
+  await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/taps"));
+  await expect(page.getByTestId("mix-json-titre")).toHaveValue("Renommé", { timeout: 30_000 });
+  await expect(page.getByTestId("mix-json-artiste")).toHaveValue("Moi");
+  await expect(page.getByTestId("mix-json-deja")).toBeVisible();
+  await mixJson(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(mixJson(page)).toBeHidden();
+  await expect(page.getByTestId("mix")).toHaveCount(1);
 });
 
-test("PRD M17 : l'auteur et la licence de mix.json s'affichent dans la Bibliothèque", async ({ page }) => {
+test("annuler la saisie d'un mix.json n'ajoute rien", async ({ page }) => {
   await ouvrir(page);
-  const fichiers = golden("judge/taps");
+  await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/taps"));
+  await mixJson(page).getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByTestId("bibliotheque-vide")).toBeVisible();
+  expect(await etat(page)).toMatchObject({ dossiers: [], entrees: [] });
+});
+
+test("le contrôle et l'ajout d'un mix.json passent par l'écran d'attente, en plein écran", async ({ page }) => {
+  await ouvrir(page);
+  // L'écran est bref : on relève chacune de ses apparitions.
+  await page.evaluate(() => {
+    const vues: string[] = [];
+    let presente = false;
+    Object.assign(window, { attentes: vues });
+    new MutationObserver(() => {
+      const attente = document.querySelector('[data-testid="attente"]');
+      if (attente && !presente) {
+        const { width, height } = attente.getBoundingClientRect();
+        vues.push(`${width === innerWidth && height === innerHeight} ${attente.textContent!.trim()}`);
+      }
+      presente = attente !== null;
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+
+  await importerDossier(page, join(MIXES, "judge/taps"));
+  await expect(page.getByTestId("mix")).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.getByTestId("attente")).toBeHidden();
+
+  expect(await page.evaluate(() => (window as unknown as { attentes: string[] }).attentes)).toEqual([
+    "true Import de « taps »…",
+    "true Import de « Judge Taps »…",
+  ]);
+});
+
+test("PRD M17 : l'auteur et la licence de mix.json s'affichent dans la Bibliothèque", async ({ page }, info) => {
+  await ouvrir(page);
+  const dossier = info.outputPath("taps");
+  // Fichier par fichier : `cpSync` se trompe de chemin sous Windows quand il a des accents.
+  mkdirSync(dossier, { recursive: true });
+  for (const nom of readdirSync(join(MIXES, "judge/taps"))) copyFileSync(join(MIXES, "judge/taps", nom), join(dossier, nom));
   const licence = { spdx: "CC-BY-SA-4.0", auteur: "Une Artiste", source: "https://exemple.org/morceau" };
-  fichiers["taps/mix.json"] = new TextEncoder().encode(JSON.stringify({ format: 1, title: "Avec licence", artist: "A", licence }));
-  await page.getByTestId("zip-mix").setInputFiles({ name: "taps.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(fichiers)) });
+  writeFileSync(join(dossier, "mix.json"), JSON.stringify({ format: 1, title: "Avec licence", artist: "A", licence }));
+  await importerDossier(page, dossier);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Avec licence", { timeout: 30_000 });
   await expect(page.getByTestId("fiche").getByTestId("licence")).toHaveText("Une Artiste · CC-BY-SA-4.0");
 });
@@ -121,7 +163,7 @@ test("PRD M17 : l'auteur et la licence de mix.json s'affichent dans la Biblioth�
 for (const etape of ["ecrit", "valide", "deplace"]) {
   test(`CA-8 : un import interrompu après « ${etape} » ne laisse rien d'incohérent après le nettoyage`, async ({ page }) => {
     await ouvrir(page);
-    await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/tenue"));
+    await importerDossier(page, join(MIXES, "judge/tenue"));
     await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Tenue", { timeout: 30_000 });
     await importerSuspendu(page, "judge/taps", etape);
     // Avant le nettoyage, l'import interrompu a laissé un dossier sans entrée.
@@ -139,7 +181,7 @@ for (const etape of ["ecrit", "valide", "deplace"]) {
 
 test("CA-8 : une entrée dont les fichiers ont disparu est retirée au démarrage, avec un message", async ({ page }) => {
   await ouvrir(page);
-  await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/taps"));
+  await importerDossier(page, join(MIXES, "judge/taps"));
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps", { timeout: 30_000 });
   await page.evaluate(async () => {
     const mixes = await (await navigator.storage.getDirectory()).getDirectoryHandle("mixes");
@@ -180,9 +222,9 @@ test("CA-2 : après un rechargement, on retrouve les Mix, les scores et les rég
   page.on("pageerror", (e) => erreurs.push(e.message));
   await ouvrir(page);
   await expect(page.getByTestId("bibliotheque-vide")).toBeVisible();
-  await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/tenue"));
+  await importerDossier(page, join(MIXES, "judge/tenue"));
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Tenue", { timeout: 30_000 });
-  await page.getByTestId("zip-mix").setInputFiles({ name: "taps.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(golden("judge/taps"))) });
+  await importerDossier(page, join(MIXES, "judge/taps"));
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps", { timeout: 30_000 });
   await ajouterScore(page, "Judge Taps", "expert", 12_345);
   await ajouterScore(page, "Judge Taps", "expert", 678);
@@ -212,7 +254,7 @@ test("CA-2 : après un rechargement, on retrouve les Mix, les scores et les rég
 
 test("Supprimer, confirmé, efface les fichiers du Mix et garde ses scores, qui reviennent au réimport", async ({ page }) => {
   await ouvrir(page);
-  await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/taps"));
+  await importerDossier(page, join(MIXES, "judge/taps"));
   await expect(ligne(page, "Judge Taps")).toBeVisible({ timeout: 30_000 });
   await ajouterScore(page, "Judge Taps", "expert", 4_200);
 
@@ -228,6 +270,6 @@ test("Supprimer, confirmé, efface les fichiers du Mix et garde ses scores, qui 
   await expect(page.getByRole("button", { name: "Jouer" })).toBeDisabled();
   expect(await etat(page)).toMatchObject({ dossiers: [], entrees: [] });
 
-  await page.getByTestId("dossier-mix").setInputFiles(join(MIXES, "judge/taps"));
+  await importerDossier(page, join(MIXES, "judge/taps"));
   await expect(page.getByTestId("fiche").getByTestId("meilleur-expert")).toHaveText("4 200", { timeout: 30_000 });
 });

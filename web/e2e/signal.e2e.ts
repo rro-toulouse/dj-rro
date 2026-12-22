@@ -5,6 +5,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { type Brut, installerFausseManette } from "./fausse-manette";
+import { importerDossier } from "./dossier";
 
 const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
 
@@ -19,7 +20,7 @@ const geant = (page: Page) => page.getByRole("heading", { level: 1 });
 async function importer(page: Page, ...mixes: string[]): Promise<void> {
   for (const mix of mixes) {
     const avant = await page.getByTestId("mix").count();
-    await page.getByTestId("dossier-mix").setInputFiles(golden(`mixes/${mix}`));
+    await importerDossier(page, golden(`mixes/${mix}`));
     await expect(page.getByTestId("mix")).toHaveCount(avant + 1, { timeout: 30_000 });
   }
 }

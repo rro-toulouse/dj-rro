@@ -18,6 +18,8 @@
   import Titre from "./Titre.svelte";
   import { appliquerGeste } from "./gestes";
   import Verification from "./Verification.svelte";
+  import MixJson from "./MixJson.svelte";
+  import Attente from "./Attente.svelte";
 
   interface Props {
     initiale: VueJeu;
@@ -53,6 +55,12 @@
     <Bibliotheque vue={vue.bibliotheque} morceau={vue.morceau} {actions} chargement={vue.ecran === "chargement"} />
     {#if vue.verification}
       <Verification vue={vue.verification} {actions} />
+    {/if}
+    {#if vue.mixJson}
+      <MixJson vue={vue.mixJson} {actions} />
+    {/if}
+    {#if vue.attente !== null}
+      <Attente nom={vue.attente} />
     {/if}
   {:else if vue.ecran === "fin"}
     <Fin vue={vue.bilan} playlist={vue.enchainement} menu={actions.quitter} suivant={actions.suivant} />

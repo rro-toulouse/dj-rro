@@ -178,6 +178,8 @@ function vueVide(titre: boolean): VueJeu {
     ecran: titre ? "titre" : "menu",
     bibliotheque: new EcranBibliotheque().vue(),
     verification: null,
+    mixJson: null,
+    attente: null,
     morceau: null,
     hud: new Hud().vue(),
     pause: false,

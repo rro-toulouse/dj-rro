@@ -4,13 +4,14 @@
 
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { importerDossier } from "./dossier";
 
 const MESSAGE = "Aucune sortie son : vérifie le périphérique audio de Chrome, puis relance la Partie.";
 const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
 
 async function lancerDepuisLeMenu(page: Page): Promise<void> {
   await page.goto("/?test");
-  await page.getByTestId("dossier-mix").setInputFiles(golden("mixes/judge/taps"));
+  await importerDossier(page, golden("mixes/judge/taps"));
   const jouer = page.getByRole("button", { name: "Jouer" });
   await expect(jouer).toBeEnabled({ timeout: 30_000 });
   await jouer.click();

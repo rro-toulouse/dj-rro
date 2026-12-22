@@ -51,9 +51,8 @@ import { Bilan, Hud } from "./hud";
 import { MesureFrames } from "./mesure-frames";
 import { EcranBibliotheque, type DemandePartie } from "./ecran-bibliotheque";
 import { AtelierCharts } from "../import/atelier-charts";
-import { titreDesStems } from "../import/choix-stems";
 import { encoderStem } from "../import/encoder-stem";
-import { decoder, preparerImport, preparerLanes, preparerRegeneration, type ImportPrepare, type OutilsImport } from "../import/importer-stems";
+import { decoder, preparerLanes, preparerRegeneration, type ImportPrepare, type OutilsImport } from "../import/importer-stems";
 import { jouerExtrait } from "../import/metronome";
 import { VerificationImport } from "../import/verification";
 import { ImportMorceau, type OutilsMorceau } from "../import/import-morceau";
@@ -65,7 +64,7 @@ import { EnchainementPlaylist } from "./enchainement";
 import { ERREUR_SANS_SORTIE, VeilleSortieSon } from "./sortie-son";
 import type { ActionsJeu, Ecran, VueDebug, VueJeu } from "./vue";
 import { unAvis, type Avis } from "./avis";
-import { Bibliotheque, ErreurQuota, type ResultatImport } from "../bibliotheque/bibliotheque";
+import { Bibliotheque, ErreurQuota, type ExamenMix, type ResultatImport } from "../bibliotheque/bibliotheque";
 import { ErreurJoueur, texteErreur } from "../i18n/erreurs";
 import { lireConfiguration, type Configuration } from "../distribution/configuration";
 import { chargerManifeste, type MixLivre } from "../distribution/manifeste";
@@ -73,7 +72,6 @@ import { DIFFICULTES, fichierDuChart } from "../moteur/chargement";
 import { encoderEnregistrement } from "../partie/enregistrement";
 import { Stockage, type PassagePlaylist } from "../sauvegarde/stockage";
 import { appliquerSauvegarde, exporterSauvegarde, lireSauvegarde, profilVierge } from "../sauvegarde/archive";
-import { depuisZip } from "../bibliotheque/sources";
 import { depuisDossier, depuisInput } from "../page/dossier";
 import type { Timeline } from "../highway/timeline";
 import { MoteurWeb } from "../moteur/moteur-web";
@@ -139,6 +137,10 @@ export class Jeu {
   private enchainement: EnchainementPlaylist | null = null;
   /** L'Import en attente de vérification (#12). */
   private verification: VerificationImport | null = null;
+  /** Le mix.json contrôlé, avant son ajout : ses fichiers et les noms en cours de saisie. */
+  private mixJson: (ExamenMix & { nom: string; source: Map<string, Blob> }) | null = null;
+  /** Le nom du Mix sur l'écran d'attente. */
+  private attente: string | null = null;
   /** L'Import d'un morceau avant sa vérification (#14). */
   private morceau: ImportMorceau | null = null;
   /** Un morceau est en cours d'Import : fermer l'onglet perdrait le calcul. */
@@ -199,7 +201,7 @@ export class Jeu {
       }
       try {
         const dossier = await window.showDirectoryPicker({ mode: "read" });
-        await this.importer(dossier.name, depuisDossier(dossier));
+        await this.examinerDossier(dossier.name, depuisDossier(dossier));
       } catch (e) {
         // Fenêtre fermée sans choix : rien ne change.
         if (!(e instanceof DOMException && e.name === "AbortError")) {
@@ -210,30 +212,12 @@ export class Jeu {
     },
     dossierChoisi: (liste) => {
       const premier = liste[0]?.webkitRelativePath ?? "";
-      void this.importer(premier.slice(0, premier.indexOf("/")), Promise.resolve(depuisInput(liste)));
-    },
-    zipChoisi: (zip) => void this.importer(zip.name.replace(/\.zip$/i, ""), depuisZip(zip)),
-    stemsChoisis: (liste) => {
-      this.erreur = null;
-      if (liste.length === 3) {
-        this.ecranBibliotheque.choisirStems([...liste]);
-      } else {
-        this.erreur = new ErreurJoueur("erreurs.import.troisFichiers");
-      }
-    },
-    choisirLane: (i, lane) => this.ecranBibliotheque.choisirLane(i, lane),
-    annulerStems: () => this.ecranBibliotheque.annulerStems(),
-    importerStems: () => {
-      const fichiers = this.ecranBibliotheque.confirmerStems();
-      if (fichiers) {
-        const nom = titreDesStems(fichiers.map((f) => f.name)) || fichiers[0].name;
-        void this.preparer(nom, (outils) => preparerImport(fichiers, outils));
-      }
+      void this.examinerDossier(premier.slice(0, premier.indexOf("/")), Promise.resolve(depuisInput(liste)));
     },
     regenererCharts: (empreinte) => {
       const ligne = this.ecranBibliotheque.vue().mixes.find((m) => m.empreinte === empreinte);
       if (ligne && !this.ecranBibliotheque.importEnCours) {
-        void this.preparer(ligne.titre, (outils) => preparerRegeneration(empreinte, outils));
+        void this.preparer(ligne.titre, (outils) => preparerRegeneration(empreinte, outils, { titre: ligne.titre, artiste: ligne.artiste }));
       }
     },
     morceauChoisi: (fichiers) => {
@@ -244,8 +228,14 @@ export class Jeu {
     },
     confirmerMorceau: () => this.morceau?.confirmer(),
     annulerMorceau: () => this.morceau?.annuler(),
-    saisirTitre: (titre) => this.verification?.saisirTitre(titre),
-    saisirArtiste: (artiste) => this.verification?.saisirArtiste(artiste),
+    saisirTitre: (titre) => {
+      if (this.mixJson) this.mixJson.titre = titre;
+      else this.verification?.saisirTitre(titre);
+    },
+    saisirArtiste: (artiste) => {
+      if (this.mixJson) this.mixJson.artiste = artiste;
+      else this.verification?.saisirArtiste(artiste);
+    },
     changerBpm: (bpm) => {
       this.erreur = null;
       this.verification?.changerBpm(bpm).catch((e) => (this.erreur = e));
@@ -253,6 +243,13 @@ export class Jeu {
     ecouter: () => this.verification?.ecouter(),
     arreterEcoute: () => this.verification?.arreter(),
     ajouterImport: () => {
+      const mixJson = this.mixJson;
+      if (mixJson) {
+        this.fermerMixJson();
+        const noms = { titre: mixJson.titre.trim(), artiste: mixJson.artiste.trim() };
+        void this.installer(noms.titre || mixJson.nom, (bibliotheque) => bibliotheque.importer(mixJson.source, { noms }));
+        return;
+      }
       const verification = this.verification;
       if (verification) {
         this.verification = null;
@@ -262,6 +259,10 @@ export class Jeu {
       }
     },
     annulerImport: () => {
+      if (this.mixJson) {
+        this.fermerMixJson();
+        return;
+      }
       this.verification?.annuler();
       this.verification = null;
       this.morceauEnCours = false;
@@ -642,9 +643,30 @@ export class Jeu {
     await this.rafraichir().catch(() => {});
   }
 
-  /** Importe le Mix `nom` dont `source` donne les fichiers, puis le choisit dans la Bibliothèque. */
-  private importer(nom: string, source: Promise<Map<string, Blob>>): Promise<void> {
-    return this.installer(nom, async (bibliotheque) => bibliotheque.importer(await source));
+  /** Contrôle le Mix du dossier `nom` dont `source` donne les fichiers, puis ouvre la saisie de son
+   * titre et de son artiste : l'Import reste en cours jusqu'à l'ajout ou l'annulation. */
+  private async examinerDossier(nom: string, source: Promise<Map<string, Blob>>): Promise<void> {
+    if (this.ecranBibliotheque.importEnCours) {
+      return;
+    }
+    this.ecranBibliotheque.importEnCours = true;
+    this.attente = nom;
+    this.erreur = null;
+    this.avis = [];
+    try {
+      const fichiers = await source;
+      const examen = await (await this.bibliotheque).examiner(fichiers, nom);
+      this.mixJson = { ...examen, nom, source: fichiers };
+    } catch (e) {
+      this.erreur = e;
+      this.ecranBibliotheque.importEnCours = false;
+    }
+    this.attente = null;
+  }
+
+  private fermerMixJson(): void {
+    this.mixJson = null;
+    this.ecranBibliotheque.importEnCours = false;
   }
 
   /** Prépare un Import ou une régénération, puis ouvre sa vérification : l'Import reste en cours jusqu'à
@@ -652,14 +674,15 @@ export class Jeu {
   private async preparer(nom: string, preparation: (outils: OutilsImport) => Promise<ImportPrepare>): Promise<void> {
     this.ecranBibliotheque.importEnCours = true;
     this.erreur = null;
-    this.avis = [unAvis("bibliotheque.avis.import", { nom })];
+    this.avis = [];
+    this.attente = nom;
     try {
       this.verifier(await preparation(await this.outilsImport()));
     } catch (e) {
       this.erreur = e;
       this.ecranBibliotheque.importEnCours = false;
     }
-    this.avis = [];
+    this.attente = null;
   }
 
   private async outilsImport(): Promise<OutilsImport> {
@@ -733,7 +756,8 @@ export class Jeu {
     }
     this.ecranBibliotheque.importEnCours = true;
     this.erreur = null;
-    this.avis = [unAvis("bibliotheque.avis.import", { nom })];
+    this.avis = [];
+    this.attente = nom;
     try {
       const bibliotheque = await this.bibliotheque;
       const { entree, doublon, persistant } = await importation(bibliotheque);
@@ -744,9 +768,9 @@ export class Jeu {
         ...(persistant ? [] : [unAvis("bibliotheque.avis.nonPersistant")]),
       ];
     } catch (e) {
-      this.avis = [];
       this.erreur = e;
     } finally {
+      this.attente = null;
       this.ecranBibliotheque.importEnCours = false;
     }
   }
@@ -993,6 +1017,8 @@ export class Jeu {
       ecran: this.ecran,
       bibliotheque: this.ecranBibliotheque.vue(),
       verification: this.verification?.vue() ?? null,
+      mixJson: this.mixJson && { titre: this.mixJson.titre, artiste: this.mixJson.artiste, deja: this.mixJson.deja },
+      attente: this.attente,
       morceau: this.morceau?.vue() ?? null,
       hud: (s?.hud ?? new Hud()).vue(),
       pause: s?.partie.enPause ?? false,

@@ -66,6 +66,18 @@ export interface ResultatImport {
   persistant: boolean;
 }
 
+/** Le titre et l'artiste d'un Mix, saisis par le joueur. */
+export interface Noms {
+  titre: string;
+  artiste: string;
+}
+
+/** Ce qu'un Mix à importer propose à la saisie. */
+export interface ExamenMix extends Noms {
+  /** Le Mix est déjà dans la Bibliothèque : ce sont les noms qu'elle lui donne. */
+  deja: boolean;
+}
+
 const MO = 1024 * 1024;
 /** Des octets en Mo, au dixième. */
 const enMo = (octets: number) => Math.round((octets / MO) * 10) / 10;
@@ -154,16 +166,30 @@ export class Bibliotheque {
   }
 
   /**
-   * Importe le Mix de `source` (un dossier ou un zip, par chemin) : voir l'en-tête du module. Un Mix
+   * Valide le Mix de `source` sans rien écrire, et propose son titre et son artiste : ceux de la
+   * Bibliothèque s'il y est déjà, sinon ceux de mix.json, avec `nom` (le dossier) à défaut de titre.
+   */
+  async examiner(source: Map<string, Blob>, nom: string): Promise<ExamenMix> {
+    const fichiers = fichiersDuMix(source);
+    const { empreinte } = await calculerEmpreintes(fichiers);
+    const mix = await this.valider(fichiers);
+    const ancienne = await this.stockage.mix(empreinte);
+    return ancienne
+      ? { titre: ancienne.titre, artiste: ancienne.artiste, deja: true }
+      : { titre: mix.titre || nom, artiste: mix.artiste, deja: false };
+  }
+
+  /**
+   * Importe le Mix de `source` (les fichiers d'un dossier, par chemin) : voir l'en-tête du module. Un Mix
    * refusé lève une `Error` lisible, un quota dépassé une `ErreurQuota` ; rien ne reste dans les deux cas.
    */
-  async importer(source: Map<string, Blob>, options: { morceau?: string } = {}): Promise<ResultatImport> {
+  async importer(source: Map<string, Blob>, options: { morceau?: string; noms?: Noms } = {}): Promise<ResultatImport> {
     const fichiers = fichiersDuMix(source);
     const persistant = await this.persister();
     return this.installer(fichiers, persistant, (mix, empreintes) => ({
       empreinte: empreintes.empreinte,
-      titre: mix.titre,
-      artiste: mix.artiste,
+      titre: options.noms?.titre ?? mix.titre,
+      artiste: options.noms?.artiste ?? mix.artiste,
       licence: mix.licence,
       charts: mix.difficultes.map((difficulte) => ({ difficulte, empreinteChart: empreintes.charts[difficulte] })),
       importeLe: this.maintenant(),

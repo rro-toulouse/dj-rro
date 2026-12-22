@@ -46,3 +46,5 @@ Source: grill of the web port and publication (2026-12-07).
 - **Resuming an interrupted Separation**: not worth it for a few minutes of computation.
 
 **Amendment of 2026-12-21 (Separation prototype, `docs/import/separation.md`)**: `htdemucs` is not shipped: its author gives the weights for scientific purposes only. Spleeter 4 stems, announced as MIT by Deezer's paper, is the candidate, but it is clearly worse, mainly on the vocals: the maintainer listened to its Stems and found them good enough: the Separation is built with it. On an RTX 4080 SUPER, 4 min take 25 s with `htdemucs` and 17 s with Spleeter; on the CPU, 285 s and 24 s.
+
+**Amendment of 2026-12-22 (Actions menu grill)**: the Import of three already separated Stems is removed, with its fallback without WebGPU, and so is the Import of a zip. The Song covers the need, and a Mix made outside the game comes in through its `mix.json` folder. Without WebGPU, the player runs the Separation on the processor or cancels. This replaces the two points above about separated Stems.

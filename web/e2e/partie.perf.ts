@@ -13,6 +13,7 @@ import { expect, test } from "@playwright/test";
 import { SEUIL_MS } from "../src/jeu/mesure-frames";
 import { lireOverlay, type MesureOverlay } from "./overlay";
 import { entreesDuScript } from "./script";
+import { importerDossier } from "./dossier";
 
 const MIX = fileURLToPath(new URL("../../target/mix-perf", import.meta.url));
 const MESURE_MS = 60_000;
@@ -38,7 +39,7 @@ for (const { nom, width, height, cible } of RESOLUTIONS) {
   test(`Partie scriptée de 60 s en ${nom}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/?test&debug");
-    await page.getByTestId("dossier-mix").setInputFiles(MIX);
+    await importerDossier(page, MIX);
     await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Perf");
     await page.getByRole("button", { name: "Jouer" }).click();
     await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });

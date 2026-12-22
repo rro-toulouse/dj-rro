@@ -8,16 +8,13 @@ declare module "../types" {
       "bibliotheque.indisponible": "cause";
       "configuration.illisible": "detail";
       "import.charts": "detail";
-      "import.durees": never;
       "import.encodage": "detail";
       "import.illisible": "detail" | "fichier";
       "import.opusImpossible": never;
       "import.plusieursMixJson": never;
       "import.sansMixJson": never;
-      "import.troisFichiers": never;
       "import.tropCourt": "fichier";
       "import.tropLong": "fichier";
-      "import.zipIllisible": "detail";
       "inattendue": "detail";
       "livre.empreinte": "titre";
       "livre.http": "statut" | "titre" | "url";

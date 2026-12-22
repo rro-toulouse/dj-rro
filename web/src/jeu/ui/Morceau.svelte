@@ -11,10 +11,9 @@
   interface Props {
     vue: VueMorceau;
     actions: ActionsJeu;
-    stemsPlutot: () => void;
   }
 
-  const { vue, actions, stemsPlutot }: Props = $props();
+  const { vue, actions }: Props = $props();
   const minutes = (secondes: number) => Math.max(1, Math.ceil(secondes / 60));
 </script>
 
@@ -40,8 +39,7 @@
       <button type="button" onclick={actions.confirmerMorceau}>{t("bibliotheque.morceau.separerQuandMeme")}</button>
     {:else if vue.etape === "sansWebgpu"}
       <button type="button" onclick={actions.confirmerMorceau}>{t("bibliotheque.morceau.surProcesseur")}</button>
-      <button type="button" onclick={stemsPlutot}>{t("bibliotheque.morceau.stemsPlutot")}</button>
     {/if}
-    <button type="button" use:focaliser data-depart data-retour onclick={actions.annulerMorceau}>{t("bibliotheque.stems.annuler")}</button>
+    <button type="button" use:focaliser data-depart data-retour onclick={actions.annulerMorceau}>{t("bibliotheque.annuler")}</button>
   </div>
 </div>

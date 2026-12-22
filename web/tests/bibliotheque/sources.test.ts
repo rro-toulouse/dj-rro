@@ -1,9 +1,7 @@
-// Les sources d'un import (PRD M16, ticket 2) : un dossier ou un zip, dont la racine contient mix.json
-// ou un unique dossier qui le contient. Les fichiers inconnus sont ignorés.
+// Les sources d'un import (PRD M16, ticket 2) : un dossier, dont la racine contient mix.json ou un unique dossier qui le contient. Les fichiers inconnus sont ignorés.
 
-import { zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { depuisZip, fichiersDuMix } from "../../src/bibliotheque/sources";
+import { fichiersDuMix } from "../../src/bibliotheque/sources";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
 
 // Les erreurs affichées se lisent en français (PRD M18).
@@ -42,18 +40,5 @@ describe("fichiersDuMix", () => {
 
   it("refuse deux dossiers candidats", () => {
     expect(() => fichiersDuMix(carte(["a/mix.json", "b/mix.json"]))).toThrow(/mix\.json/);
-  });
-});
-
-describe("depuisZip", () => {
-  it("lit les fichiers d'un zip, dossiers compris", async () => {
-    const zip = zipSync({ "Mix/mix.json": new TextEncoder().encode("{}"), "Mix/samples/01.wav": new Uint8Array([1, 2, 3]), "Mix/vide/": new Uint8Array() });
-    const fichiers = await depuisZip(new Blob([zip]));
-    expect([...fichiers.keys()].sort()).toEqual(["Mix/mix.json", "Mix/samples/01.wav"]);
-    expect(new Uint8Array(await fichiers.get("Mix/samples/01.wav")!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
-  });
-
-  it("refuse un fichier qui n'est pas un zip", async () => {
-    await expect(depuisZip(blob("pas un zip"))).rejects.toThrow(/zip/);
   });
 });

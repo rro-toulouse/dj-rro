@@ -57,6 +57,6 @@
     <button type="button" use:focaliser data-depart disabled={vue.occupe} onclick={actions.ajouterImport}>
       {t(vue.remplacement ? "bibliotheque.verification.remplacer" : "bibliotheque.verification.ajouter")}
     </button>
-    <button type="button" data-retour onclick={actions.annulerImport}>{t("bibliotheque.stems.annuler")}</button>
+    <button type="button" data-retour onclick={actions.annulerImport}>{t("bibliotheque.annuler")}</button>
   </div>
 </div>

@@ -12,7 +12,6 @@
 // qu'une fois téléchargé. Le supprimer ne vide que son cache : il reste listé.
 
 import { collateur, langue } from "../i18n/i18n.svelte";
-import { attribuerLanes } from "../import/choix-stems";
 import type { Langue } from "../i18n/langues";
 import { DIFFICULTES } from "../moteur/chargement";
 import type { Licence } from "../bibliotheque/licence";
@@ -59,8 +58,6 @@ export interface VueBibliotheque {
   suppression: { empreinte: string; titre: string; livre: boolean } | null;
   /** Le Mix livré en cours de téléchargement. */
   telechargement: { empreinte: string; pourcent: number } | null;
-  /** Les trois fichiers d'un Import de Stems, avec la Lane de chacun (#11). */
-  stems: { nom: string; lane: number }[] | null;
   /** Un Import tourne : un seul à la fois, et aucune Partie pendant ce temps. */
   importEnCours: boolean;
 }
@@ -109,7 +106,6 @@ export class EcranBibliotheque {
   private difficulte: number | null = null;
   private suppression: Element | null = null;
   private telechargement: VueBibliotheque["telechargement"] = null;
-  private stems: { fichier: File; lane: number }[] | null = null;
   importEnCours = false;
 
   constructor(options: OptionsEcranBibliotheque = {}) {
@@ -210,33 +206,6 @@ export class EcranBibliotheque {
     this.telechargement = null;
   }
 
-  /** Les trois fichiers choisis, chacun avec la Lane que son nom suggère. */
-  choisirStems(fichiers: readonly File[]): void {
-    const lanes = attribuerLanes(fichiers.map((f) => f.name));
-    this.stems = fichiers.map((fichier, i) => ({ fichier, lane: lanes[i] }));
-  }
-
-  /** Donne la Lane `lane` au fichier `i` ; celui qui l'avait prend la sienne. */
-  choisirLane(i: number, lane: number): void {
-    const choisi = this.stems?.[i];
-    const autre = this.stems?.find((s) => s.lane === lane);
-    if (choisi && autre) {
-      autre.lane = choisi.lane;
-      choisi.lane = lane;
-    }
-  }
-
-  annulerStems(): void {
-    this.stems = null;
-  }
-
-  /** Les fichiers à importer, dans l'ordre des Lanes, ou `null` sans choix en cours. */
-  confirmerStems(): File[] | null {
-    const stems = this.stems;
-    this.stems = null;
-    return stems && [...stems].sort((a, b) => a.lane - b.lane).map((s) => s.fichier);
-  }
-
   /** Les Mix de la liste, pour l'écran des Playlists (PRD M17, ticket 7). */
   disponibles(): MixDisponible[] {
     return this.elements.map(({ entree: e, livre, telecharge }) => ({
@@ -304,7 +273,6 @@ export class EcranBibliotheque {
         livre: this.suppression.livre,
       },
       telechargement: this.telechargement,
-      stems: this.stems?.map((s) => ({ nom: s.fichier.name, lane: s.lane })) ?? null,
       importEnCours: this.importEnCours,
     };
   }

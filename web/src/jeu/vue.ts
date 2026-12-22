@@ -2,6 +2,7 @@
 // la page (main.ts) à partir du menu, du Judge et de la mesure des frames, et les actions qu'elle
 // renvoie à la page.
 
+import type { ExamenMix } from "../bibliotheque/bibliotheque";
 import type { VueMorceau } from "../import/import-morceau";
 import type { VueVerification } from "../import/verification";
 import type { VueReglages } from "./ecran-reglages";
@@ -11,6 +12,9 @@ import type { VueBibliotheque } from "./ecran-bibliotheque";
 import type { VuePlaylists } from "./ecran-playlists";
 import type { VueEnchainement } from "./enchainement";
 import type { Avis } from "./avis";
+
+/** La saisie avant l'ajout d'un mix.json : le titre, l'artiste, et si le Mix est déjà là. */
+export type VueMixJson = ExamenMix;
 
 /** `titre` : l'écran titre ; `menu` : l'écran de Bibliothèque, le choix du Mix ; `reglages` : l'écran des réglages ; `playlists` : l'écran des
  * Playlists ; `chargement` : le Mix se charge ; `partie` : le HUD (et la pause) ; `fin` : l'écran de fin, ou l'écran
@@ -32,6 +36,10 @@ export interface VueJeu {
   ecran: Ecran;
   bibliotheque: VueBibliotheque;
   verification: VueVerification | null;
+  /** Le titre et l'artiste d'un mix.json à importer, avant son ajout. */
+  mixJson: VueMixJson | null;
+  /** Le nom du Mix dont l'Import ou la régénération tourne : un écran d'attente. */
+  attente: string | null;
   /** L'Import d'un morceau, avant sa vérification (#14). */
   morceau: VueMorceau | null;
   hud: VueHud;
@@ -57,20 +65,14 @@ export interface ActionsJeu {
   /** Le dossier d'un Mix à importer, par showDirectoryPicker() ; sans lui, par `<input webkitdirectory>`. */
   choisirDossier(): Promise<boolean>;
   dossierChoisi(liste: FileList): void;
-  /** Le zip d'un Mix, à importer. */
-  zipChoisi(zip: File): void;
-  /** Les trois fichiers de Stems choisis : leurs Lanes sont à confirmer (#11). */
-  stemsChoisis(fichiers: FileList): void;
-  choisirLane(fichier: number, lane: number): void;
-  annulerStems(): void;
-  importerStems(): void;
   /** Un morceau entier à séparer (#14). */
   morceauChoisi(fichiers: FileList): void;
   confirmerMorceau(): void;
   annulerMorceau(): void;
   /** Régénère les Charts d'un Mix importé, par son Empreinte (#13). */
   regenererCharts(empreinte: string): void;
-  /** La vérification d'un Import avant son ajout (#12). */
+  /** La vérification d'un Import avant son ajout (#12) ; titre, artiste, ajout et annulation
+   * valent aussi pour la saisie d'un mix.json. */
   saisirTitre(titre: string): void;
   saisirArtiste(artiste: string): void;
   changerBpm(bpm: number): void;

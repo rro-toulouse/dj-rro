@@ -1,5 +1,6 @@
-// L'Import de trois Stems séparés (#11), de leurs fichiers au Mix de la Bibliothèque. Le décodage et
-// l'encodage Opus sont ceux du navigateur (e2e/import-stems.e2e.ts) : ici, ils sont factices. Les
+// La préparation d'un Mix à partir de trois Stems décodés (ceux de la Séparation) et la régénération
+// des Charts. Le décodage et l'encodage Opus sont ceux du navigateur (e2e/separation.e2e.ts) : ici,
+// ils sont factices. Les
 // Charts, la validation et la Bibliothèque sont les vrais, sur un OPFS en mémoire.
 
 import { readFileSync } from "node:fs";
@@ -9,7 +10,7 @@ import { Bibliotheque, ErreurQuota } from "../../src/bibliotheque/bibliotheque";
 import { validerMix } from "../../src/bibliotheque/validation";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
 import { GenerateurCharts } from "../../src/import/generateur-charts";
-import { preparerImport, preparerRegeneration, type OutilsImport } from "../../src/import/importer-stems";
+import { preparerLanes, preparerRegeneration, type OutilsImport } from "../../src/import/importer-stems";
 import { VerificationImport } from "../../src/import/verification";
 import { EcrivainOggOpus, FRAMES_PAR_PAQUET } from "../../src/import/ogg-opus";
 import { Stockage } from "../../src/sauvegarde/stockage";
@@ -33,10 +34,6 @@ function son(frames: number): Float32Array<ArrayBuffer> {
   return pcm;
 }
 
-/** Un fichier factice : son texte est sa durée en frames. */
-const fichier = (nom: string, frames: number) => new File([String(frames)], nom);
-const fichiers = (frames = 30 * SR) => [fichier("Titre_vocals.wav", frames), fichier("Titre_other.wav", frames), fichier("Titre_drums.wav", frames)];
-
 /** Un fichier Opus de `frames` frames, aux paquets factices. */
 function opus(frames: number): Blob {
   const ogg = new EcrivainOggOpus(312);
@@ -46,9 +43,17 @@ function opus(frames: number): Blob {
   return ogg.finir(frames);
 }
 
+/** Les trois Stems décodés d'un Mix, dans l'ordre des Lanes. */
+const stems = (frames = 30 * SR, silence = false) =>
+  [0, 1, 2].map(() => {
+    const pcm = silence ? new Float32Array(frames) : son(frames);
+    return { gauche: pcm, droite: pcm.slice() };
+  });
+const preparer = (avec: OutilsImport, trois = stems()) => preparerLanes(trois, "Titre", "", avec);
+
 /** La préparation suivie de l'ajout, sans rien corriger. */
-async function importerStems(trois: File[], avec: OutilsImport) {
-  const pret = await preparerImport(trois, avec);
+async function ajouter(avec: OutilsImport) {
+  const pret = await preparer(avec);
   return pret.ajouter(pret.titre, pret.artiste);
 }
 
@@ -64,11 +69,7 @@ beforeEach(async () => {
   const bibliotheque = new Bibliotheque({ opfs: disque.opfs, stockage, valider: (f) => validerMix(module, f), navigateur: disque.stockage() });
   outils = {
     bibliotheque,
-    decoder: async (f) => {
-      const frames = Number(await f.text());
-      if (Number.isNaN(frames)) throw new DOMException("bad data", "EncodingError");
-      return { gauche: son(frames), droite: son(frames) };
-    },
+    decoder: async () => ({ gauche: son(30 * SR), droite: son(30 * SR) }),
     encoder: async (gauche) => opus(gauche.length),
     ouvrirAtelier: async () => {
       const g = GenerateurCharts.creer(module);
@@ -100,9 +101,9 @@ async function rienNeReste(): Promise<void> {
   }
 }
 
-describe("importerStems", () => {
-  it("installe un Mix de cinq Difficultés, titré d'après les fichiers", async () => {
-    const { entree } = await importerStems(fichiers(), outils);
+describe("preparerLanes", () => {
+  it("installe un Mix de cinq Difficultés", async () => {
+    const { entree } = await ajouter(outils);
 
     expect(entree.titre).toBe("Titre");
     expect(entree.charts.map((c) => c.difficulte)).toEqual(["beginner", "easy", "medium", "hard", "expert"]);
@@ -111,46 +112,16 @@ describe("importerStems", () => {
     expect(atelierFerme).toBe(true);
   });
 
-  it("complète par du silence un écart de 100 ms", async () => {
-    const trois = fichiers(31 * SR);
-    trois[1] = fichier("other.wav", 31 * SR - SR / 10);
-    const { entree } = await importerStems(trois, outils);
-    expect((await outils.bibliotheque.fichiers(entree.empreinte)).get("blue.opus")!.size).toBe(opus(31 * SR).size);
-  });
-
-  it("juge la durée minimale sur le Mix, une fois les Stems complétés", async () => {
-    const trois = fichiers();
-    trois[0] = fichier("vocals.wav", 30 * SR - SR / 10);
-    await expect(importerStems(trois, outils)).resolves.toBeDefined();
-  });
-
-  it.each([
-    ["un écart de plus de 100 ms", [31 * SR, 31 * SR - SR / 10 - 1, 31 * SR], /durées/],
-    ["moins de 30 s", [30 * SR - 1, 30 * SR - 1, 30 * SR - 1], /30 s/],
-    ["plus de 10 min", [600 * SR + 1, 600 * SR + 1, 600 * SR + 1], /10 min/],
-    ["un fichier illisible", [30 * SR, Number.NaN, 30 * SR], /other\.wav/],
-  ])("refuse %s avant tout calcul, sans rien laisser", async (_, durees, message) => {
-    let ouvert = false;
-    const ouvrir = outils.ouvrirAtelier;
-    outils.ouvrirAtelier = () => ((ouvert = true), ouvrir());
-    const trois = ["vocals.wav", "other.wav", "drums.wav"].map((n, i) => fichier(n, durees[i]));
-
-    await expect(importerStems(trois, outils)).rejects.toThrow(message);
-
-    expect(ouvert).toBe(false);
-    await rienNeReste();
-  });
-
   it("ferme l'atelier et ne laisse rien quand l'encodage échoue", async () => {
     outils.encoder = async () => Promise.reject(new Error("encodage"));
-    await expect(importerStems(fichiers(), outils)).rejects.toThrow("encodage");
+    await expect(ajouter(outils)).rejects.toThrow("encodage");
     expect(atelierFerme).toBe(true);
     await rienNeReste();
   });
 
   it("quota dépassé : ErreurQuota, et rien ne reste", async () => {
     disque.quota = 1000;
-    await expect(importerStems(fichiers(), outils)).rejects.toThrow(ErreurQuota);
+    await expect(ajouter(outils)).rejects.toThrow(ErreurQuota);
     await rienNeReste();
   });
 });
@@ -160,7 +131,7 @@ describe("la vérification avant l'ajout (#12)", () => {
     JSON.parse(await (await outils.bibliotheque.fichiers(entree.empreinte)).get(nom)!.text());
 
   it("écrit le titre, l'artiste et le BPM corrigés dans mix.json et les Charts", async () => {
-    const v = new VerificationImport(await preparerImport(fichiers(), outils), () => () => {});
+    const v = new VerificationImport(await preparer(outils), () => () => {});
     expect(v.vue()).toMatchObject({ titre: "Titre", artiste: "", bpm: expect.closeTo(120, 0), tempoInstable: false, tempoIntrouvable: false });
 
     v.saisirTitre("Nouveau");
@@ -176,28 +147,21 @@ describe("la vérification avant l'ajout (#12)", () => {
     expect(atelierFerme).toBe(true);
   });
 
-  it("préremplit depuis les tags ID3 plutôt que depuis le nom", async () => {
-    outils.tags = async (f) => (f.name.endsWith("other.wav") ? { titre: "Du tag", artiste: "Elle" } : {});
-    outils.decoder = async () => ({ gauche: son(30 * SR), droite: son(30 * SR) });
-    expect(await preparerImport(fichiers(), outils)).toMatchObject({ titre: "Du tag", artiste: "Elle" });
-  });
-
   it("annuler ne laisse rien et ferme l'atelier", async () => {
-    const v = new VerificationImport(await preparerImport(fichiers(), outils), () => () => {});
+    const v = new VerificationImport(await preparer(outils), () => () => {});
     v.annuler();
     expect(atelierFerme).toBe(true);
     await rienNeReste();
   });
 
   it("un BPM refusé garde l'ancien et se dit", async () => {
-    const v = new VerificationImport(await preparerImport(fichiers(), outils), () => () => {});
+    const v = new VerificationImport(await preparer(outils), () => () => {});
     await expect(v.changerBpm(5)).rejects.toThrow(/BPM/);
     expect(v.vue()).toMatchObject({ bpm: expect.closeTo(120, 0), occupe: false });
   });
 
   it("sans tempo détecté, propose 120 BPM et le signale", async () => {
-    outils.decoder = async () => ({ gauche: new Float32Array(30 * SR), droite: new Float32Array(30 * SR) });
-    const pret = await preparerImport(fichiers(), outils);
+    const pret = await preparer(outils, stems(30 * SR, true));
     expect(pret).toMatchObject({ bpm: 120, tempoIntrouvable: true });
   });
 });
@@ -207,10 +171,16 @@ describe("la régénération des Charts d'un Mix importé (#13)", () => {
     JSON.parse(await (await outils.bibliotheque.fichiers(empreinte)).get("chart_expert.json")!.text()).markers[0].beat_us;
 
   async function importe() {
-    const { entree } = await importerStems(fichiers(), outils);
-    outils.decoder = async () => ({ gauche: son(30 * SR), droite: son(30 * SR) });
-    return entree;
+    return (await ajouter(outils)).entree;
   }
+
+  it("garde le titre et l'artiste de la Bibliothèque, même s'ils diffèrent de mix.json", async () => {
+    const entree = await importe();
+    const pret = await preparerRegeneration(entree.empreinte, outils, { titre: "Renommé", artiste: "Moi" });
+
+    expect(pret).toMatchObject({ titre: "Renommé", artiste: "Moi" });
+    pret.annuler();
+  });
 
   it("part du BPM du Mix, et le remplace par le nouveau sans toucher aux Stems", async () => {
     const entree = await importe();
