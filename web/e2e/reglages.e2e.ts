@@ -29,20 +29,23 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByTestId("reglages")).toBeVisible();
-  await expect(page.getByTestId("espace")).toContainText("utilisés");
 
   await page.getByTestId("volume").fill("40");
   await expect(page.getByTestId("volume-valeur")).toHaveText("40 %");
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await page.getByRole("button", { name: "Touches du clavier", exact: true }).click();
   // Green prend S : Red, en conflit, prend A.
   await page.getByTestId("touche-green").click();
   await expect(page.getByTestId("touche-green")).toContainText("Appuie sur une touche");
   await page.keyboard.press("KeyS");
   await expect(page.getByTestId("touche-green")).toHaveText(/^(S|KeyS)$/);
   await expect(page.getByTestId("touche-red")).toHaveText(/^(A|KeyA)$/);
-  // Échap annule une capture, puis ferme l'écran.
+  // Échap annule une capture, revient au mot du menu, puis ferme l'écran.
   await page.getByTestId("touche-blue").click();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("touche-blue")).toHaveText(/^(D|KeyD)$/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Commandes", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Jouer" })).toBeVisible();
 
@@ -51,6 +54,8 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByTestId("volume-valeur")).toHaveText("40 %");
   await expect(page.getByTestId("volume")).toHaveValue("40");
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await page.getByRole("button", { name: "Touches du clavier", exact: true }).click();
   await expect(page.getByTestId("touche-green")).toHaveText(/^(S|KeyS)$/);
   await expect(page.getByTestId("touche-red")).toHaveText(/^(A|KeyA)$/);
 
@@ -59,27 +64,82 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   await page.reload();
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await page.getByRole("button", { name: "Touches du clavier", exact: true }).click();
   await expect(page.getByTestId("touche-green")).toHaveText(/^(A|KeyA)$/);
   expect(erreurs).toEqual([]);
 });
 
-test("la section Version affiche la version du jeu, et son mot du menu y mène", async ({ page }) => {
+test("quatre mots, une section à la fois, et la version du jeu en pied d'écran", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
-  const mot = page.getByRole("button", { name: "Version", exact: true });
-  await mot.click();
+  await expect(page.getByTestId("sections").getByRole("button")).toHaveText(["Son", "Commandes", "Langue", "Sauvegarde"]);
   await expect(page.getByTestId("version")).toBeInViewport();
   await expect(page.getByTestId("version")).toHaveText(/^(v\d|[0-9a-f]{7}|dev)/);
-  await expect(mot).toHaveClass(/courante/);
+
+  await expect(page.getByTestId("volume")).toBeVisible();
+  await expect(page.getByTestId("reglages-offsets")).toBeVisible();
+  await expect(page.getByTestId("input-device")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await expect(page.getByTestId("input-device")).toBeVisible();
+  await expect(page.getByTestId("volume")).toHaveCount(0);
+  // Les touches du clavier sont repliées ; le clavier, actif, ne se calibre pas.
+  await expect(page.getByTestId("touche-green")).toHaveCount(0);
+  await expect(page.getByTestId("calibration-gardee")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Sauvegarde", exact: true }).click();
+  await expect(page.getByTestId("espace")).toContainText("utilisés");
+  await expect(page.getByRole("button", { name: "Exporter la sauvegarde" })).toBeVisible();
 });
 
-test("la section Platines choisit l'Input Device actif, et le choix survit à un rechargement (PRD M15, ticket 0)", async ({
+test("les mots se parcourent sans appui ; Valider entre dans la section, Retour revient au mot puis ferme l'écran", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("ecran-titre").click();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  const mot = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(mot("Son")).toBeFocused();
+
+  await page.keyboard.press("ArrowDown");
+  await expect(mot("Commandes")).toBeFocused();
+  await expect(page.getByTestId("input-device")).toBeVisible();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("volume")).toBeFocused();
+  // Dans la section, défiler reste dans la section.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("link", { name: "Calibrer la latence" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(mot("Son")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("reglages")).toHaveCount(0);
+
+  // Le Retour affiché ferme l'écran, même depuis une section.
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByTestId("volume").focus();
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(page.getByTestId("reglages")).toHaveCount(0);
+});
+
+test("sans stockage, la Sauvegarde reste dans le menu et garde l'alerte, sans export ni import", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "indexedDB", { value: undefined }));
+  await page.goto("/");
+  await page.getByTestId("ecran-titre").click();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Sauvegarde", exact: true }).click();
+  await expect(page.getByTestId("persistance")).toContainText("indisponible");
+  await expect(page.getByRole("button", { name: "Exporter la sauvegarde" })).toHaveCount(0);
+});
+
+test("la section Commandes choisit l'Input Device actif, et le choix survit à un rechargement (PRD M15, ticket 0)", async ({
   page,
 }) => {
   await page.goto("/");
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
   const choix = page.getByTestId("input-device");
   await expect(choix).toHaveValue("");
   await expect(page.getByTestId("input-device-actif")).toContainText("Actif : Clavier");
@@ -89,5 +149,6 @@ test("la section Platines choisit l'Input Device actif, et le choix survit à un
   await page.reload();
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
   await expect(page.getByTestId("input-device")).toHaveValue("clavier");
 });

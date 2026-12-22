@@ -1,74 +1,140 @@
 <!--
-  L'écran des réglages (PRD M16, ticket 4) : offsets (avec le lien vers la calibration), Input Device
-  actif (« Platines », PRD M15, ticket 0, la déclaration des platines Xbox 360, ticket 1, et la calibration, ticket 4), clavier,
-  volume, langue (PRD M18), espace occupé, état de la persistance, export et import de la sauvegarde (ticket 6), et version du jeu.
-  En style Signal (ADR 0021) : les sections en géant à gauche, leur contenu défile à droite. Fine couche : la vue vient d'EcranReglages.
+  L'écran des réglages (PRD M16, ticket 4), en style Signal (ADR 0021) : quatre mots géants à gauche, et à droite la seule section du
+  mot courant. Son : volume et latence ; Commandes : Input Device actif et sa calibration (PRD M15), touches du clavier, repliées ;
+  Langue (PRD M18) ; Sauvegarde : export et import (ticket 6), espace occupé et état de la persistance. La version est en pied d'écran.
+  Fine couche : la vue vient d'EcranReglages.
 -->
 <script lang="ts">
+  import { onMount, tick } from "svelte";
   import { t } from "../../i18n/i18n.svelte";
   import { LANGUES, langueResolue } from "../../i18n/langues";
   import { tm } from "../../i18n/message";
   import type { VueReglages } from "../ecran-reglages";
+  import type { Geste } from "../navigation";
   import type { ActionsJeu } from "../vue";
   import CalibrationPlatine from "./CalibrationPlatine.svelte";
+  import { defilerDans, focaliser } from "./gestes";
 
   const { vue, actions }: { vue: VueReglages; actions: ActionsJeu } = $props();
   let fichier: HTMLInputElement | undefined = $state();
   let contenu: HTMLElement | undefined = $state();
+  let ruban: HTMLElement | undefined = $state();
 
   const SECTIONS = [
-    { id: "latence", cle: "reglages.latence.titre" },
-    { id: "platines", cle: "reglages.platines.titre" },
-    { id: "clavier", cle: "reglages.clavier.titre" },
     { id: "son", cle: "reglages.son.titre" },
+    { id: "commandes", cle: "reglages.commandes.titre" },
     { id: "langue", cle: "langue.titre" },
-    { id: "stockage", cle: "reglages.stockage.titre" },
     { id: "sauvegarde", cle: "reglages.sauvegarde.titre" },
-    { id: "version", cle: "reglages.version.titre" },
   ] as const;
-  const sections = $derived(SECTIONS.filter((s) => (s.id !== "platines" || vue.platines) && (s.id !== "sauvegarde" || vue.sauvegarde)));
-  let courante = $state<string>("latence");
+  type Section = (typeof SECTIONS)[number]["id"];
+  let courante = $state<Section>("son");
+  let clavierDeplie = $state(false);
 
-  const section = (id: string) => contenu?.querySelector<HTMLElement>(`[data-section="${id}"]`);
+  /** Le dernier élément de la section à avoir eu le focus ; `null` : le joueur est sur les mots. Il
+   * reste quand le focus se perd (capture d'une touche, bouton désactivé) : Retour revient au mot. */
+  let dernier: HTMLElement | null = null;
 
-  // La calibration remplace les sections : elle s'ouvre en haut.
-  $effect(() => {
-    if (vue.calibration && contenu) contenu.scrollTop = 0;
-  });
-
-  /** La section courante : la dernière dont le haut a passé le tiers de l'écran. */
-  function suivre(): void {
-    if (!contenu) return;
-    const limite = contenu.getBoundingClientRect().top + contenu.clientHeight / 3;
-    const passees = sections.filter((s) => (section(s.id)?.getBoundingClientRect().top ?? Infinity) <= limite);
-    courante = passees.at(-1)?.id ?? sections[0].id;
+  function montrer(id: Section): void {
+    dernier = null;
+    if (id !== courante) {
+      courante = id;
+      if (contenu) contenu.scrollTop = 0;
+    }
   }
+
+  function focaliserMot(rang: number): void {
+    ruban?.querySelectorAll<HTMLElement>("button")[rang]?.focus();
+  }
+
+  onMount(() => focaliserMot(0));
+
+  /** Sur les mots, défiler change de section et Valider y entre ; dans la section, défiler y reste et
+   * Retour revient au mot. Le reste (Retour sur les mots ferme l'écran, régler) est commun. */
+  function geste(e: CustomEvent<Geste>): void {
+    const g = e.detail;
+    const rang = SECTIONS.findIndex((s) => s.id === courante);
+    if (g.type === "defiler") {
+      e.preventDefault();
+      if (dernier && contenu) {
+        defilerDans(contenu, dernier, g.pas);
+      } else {
+        focaliserMot(Math.max(0, Math.min(SECTIONS.length - 1, rang + g.pas)));
+      }
+    } else if (g.type === "retour" && dernier) {
+      e.preventDefault();
+      focaliserMot(rang);
+    } else if (g.type === "valider" && !dernier && contenu && !document.activeElement?.closest(".commandes")) {
+      e.preventDefault();
+      defilerDans(contenu, null, 0);
+    }
+  }
+
+  /** Une question posée dans la section prend le focus, sauf si le joueur ne fait que parcourir les mots. */
+  function focaliserSiDedans(element: HTMLElement): void {
+    if (dernier) focaliser(element);
+  }
+
+  // La calibration remplace le menu : elle s'ouvre en haut, et rend le focus au bouton qui l'a ouverte.
+  const enCalibration = $derived(vue.calibration !== null);
+  let calibrait = false;
+  $effect(() => {
+    if (enCalibration) {
+      if (contenu) contenu.scrollTop = 0;
+    } else if (calibrait) {
+      void tick().then(() => contenu?.querySelector<HTMLElement>("[data-calibrer]")?.focus());
+    }
+    calibrait = enCalibration;
+  });
 </script>
 
-<main class="ecran formulaire" data-ecran>
+<main class="ecran formulaire" data-ecran ongeste={geste}>
   <h1 class="visuellement-cache">{t("reglages.titre")}</h1>
   {#if !vue.calibration}
-    <nav class="ruban mots">
-      {#each sections as s (s.id)}
-        <button type="button" tabindex="-1" class:courante={s.id === courante} onclick={() => section(s.id)?.scrollIntoView({ block: "start" })}>{t(s.cle)}</button>
+    <nav class="ruban mots" data-testid="sections" bind:this={ruban}>
+      {#each SECTIONS as s (s.id)}
+        <button
+          type="button"
+          tabindex={s.id === courante ? 0 : -1}
+          class:courante={s.id === courante}
+          aria-current={s.id === courante}
+          onfocus={() => montrer(s.id)}
+          onclick={() => montrer(s.id)}>{t(s.cle)}</button
+        >
       {/each}
     </nav>
   {/if}
-  <div class="contenu" class:seul={vue.calibration} data-testid="reglages" bind:this={contenu} onscroll={suivre}>
-
+  <div
+    class="contenu"
+    class:seul={vue.calibration}
+    data-testid="reglages"
+    bind:this={contenu}
+    onfocusin={(e) => (dernier = e.target as HTMLElement)}
+  >
   {#if vue.calibration}
     <CalibrationPlatine vue={vue.calibration} {actions} />
-  {:else}
-    <section data-section="latence">
-      <h3>{t("reglages.latence.titre")}</h3>
+  {:else if courante === "son"}
+    <section aria-label={t("reglages.son.titre")}>
+      <label>
+        {t("reglages.son.volume")} <output data-testid="volume-valeur">{t("reglages.son.pourcent", { n: vue.volume })}</output>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value={vue.volume}
+          style:--part="{vue.volume}%"
+          data-testid="volume"
+          oninput={(e) => actions.changerVolume(Number(e.currentTarget.value))}
+        />
+      </label>
+      <h4>{t("reglages.latence.titre")}</h4>
       <p data-testid="reglages-offsets">{tm(vue.offsets)}</p>
-      <a href="calibration.html" data-depart>{t("reglages.latence.calibrer")}</a>
+      <a href="calibration.html">{t("reglages.latence.calibrer")}</a>
     </section>
-
-    {#if vue.platines}
-      {@const p = vue.platines}
-      <section data-section="platines" data-testid="platines">
-        <h3>{t("reglages.platines.titre")}</h3>
+  {:else if courante === "commandes"}
+    <section aria-label={t("reglages.commandes.titre")}>
+      {#if vue.platines}
+        {@const p = vue.platines}
         <label>
           {t("reglages.platines.appareil")}
           <select
@@ -82,6 +148,12 @@
           </select>
         </label>
         <p data-testid="input-device-actif">{t("reglages.platines.actif", { appareil: tm(p.actif) })}</p>
+        {#if p.calibration}
+          <p data-testid="calibration-gardee">{tm(p.calibration.etat)}</p>
+          <button type="button" data-calibrer onclick={actions.calibrerPlatine}
+            >{t("platines.calibrer", { appareil: tm(p.calibration.appareil) })}</button
+          >
+        {/if}
         <h4>{t("reglages.platines.xbox")}</h4>
         {#if p.manettes.length === 0}
           <p data-testid="manettes-aucune">{t("reglages.platines.aucuneManette")}</p>
@@ -109,66 +181,42 @@
             <span data-testid="platine-wii">{p.wii.etat ? tm(p.wii.etat) : ""}</span>
           </p>
         {/if}
-        <h4>{t("reglages.platines.calibration")}</h4>
-        <p data-testid="calibration-xbox">{tm(p.calibrations.xbox)}</p>
-        <p data-testid="calibration-wii">{tm(p.calibrations.wii)}</p>
-        {#if p.calibrer}
-          <button type="button" onclick={actions.calibrerPlatine}>{t("platines.calibrer", { appareil: tm(p.calibrer) })}</button>
-        {:else}
-          <p>{t("reglages.platines.choisirPourCalibrer")}</p>
-        {/if}
-        <p>{t("reglages.platines.guide")}</p>
-      </section>
-    {/if}
-
-    <section data-section="clavier">
-      <h3>{t("reglages.clavier.titre")}</h3>
-      <table>
-        <tbody>
-          {#each vue.touches as touche (touche.action)}
+      {/if}
+      <h4>
+        <button type="button" aria-expanded={clavierDeplie} onclick={() => (clavierDeplie = !clavierDeplie)}
+          >{t("reglages.clavier.titre")}</button
+        >
+      </h4>
+      {#if clavierDeplie}
+        <table>
+          <tbody>
+            {#each vue.touches as touche (touche.action)}
+              <tr>
+                <th scope="row">{tm(touche.nom)}</th>
+                <td>
+                  <button
+                    type="button"
+                    class:capture={touche.enCapture}
+                    data-testid={`touche-${touche.action}`}
+                    onclick={(e) => {
+                      e.currentTarget.blur();
+                      actions.capturerTouche(touche.action);
+                    }}>{touche.enCapture ? t("reglages.clavier.capture") : touche.touche}</button
+                  >
+                </td>
+              </tr>
+            {/each}
             <tr>
-              <th scope="row">{tm(touche.nom)}</th>
-              <td>
-                <button
-                  type="button"
-                  class:capture={touche.enCapture}
-                  data-testid={`touche-${touche.action}`}
-                  onclick={(e) => {
-                    e.currentTarget.blur();
-                    actions.capturerTouche(touche.action);
-                  }}>{touche.enCapture ? t("reglages.clavier.capture") : touche.touche}</button
-                >
-              </td>
+              <th scope="row">{t("reglages.clavier.pause")}</th>
+              <td class="fixe">{t("reglages.clavier.echap")}</td>
             </tr>
-          {/each}
-          <tr>
-            <th scope="row">{t("reglages.clavier.pause")}</th>
-            <td class="fixe">{t("reglages.clavier.echap")}</td>
-          </tr>
-        </tbody>
-      </table>
-      <button type="button" onclick={actions.toucheParDefaut}>{t("reglages.clavier.parDefaut")}</button>
+          </tbody>
+        </table>
+        <button type="button" onclick={actions.toucheParDefaut}>{t("reglages.clavier.parDefaut")}</button>
+      {/if}
     </section>
-
-    <section data-section="son">
-      <h3>{t("reglages.son.titre")}</h3>
-      <label>
-        {t("reglages.son.volume")} <output data-testid="volume-valeur">{t("reglages.son.pourcent", { n: vue.volume })}</output>
-        <input
-          type="range"
-          min="0"
-          max="100"
-          step="1"
-          value={vue.volume}
-          style:--part="{vue.volume}%"
-          data-testid="volume"
-          oninput={(e) => actions.changerVolume(Number(e.currentTarget.value))}
-        />
-      </label>
-    </section>
-
-    <section data-section="langue" data-testid="section-langue">
-      <h3>{t("langue.titre")}</h3>
+  {:else if courante === "langue"}
+    <section aria-label={t("langue.titre")}>
       <select
         value={vue.langue}
         aria-label={t("langue.titre")}
@@ -183,19 +231,10 @@
         {/each}
       </select>
     </section>
-
-    <section data-section="stockage">
-      <h3>{t("reglages.stockage.titre")}</h3>
-      <p data-testid="espace">{tm(vue.espace)}</p>
-      {#if vue.alerte}
-        <p class="alerte" role="status" data-testid="persistance">{tm(vue.alerte)}</p>
-      {/if}
-    </section>
-
-    {#if vue.sauvegarde}
-      {@const s = vue.sauvegarde}
-      <section data-section="sauvegarde" data-testid="sauvegarde">
-        <h3>{t("reglages.sauvegarde.titre")}</h3>
+  {:else}
+    <section aria-label={t("reglages.sauvegarde.titre")} data-testid="sauvegarde">
+      {#if vue.sauvegarde}
+        {@const s = vue.sauvegarde}
         <label>
           <input
             type="checkbox"
@@ -229,8 +268,7 @@
         {/if}
         {#if s.etape === "choix"}
           <div class="rangee">
-            <!-- svelte-ignore a11y_autofocus -->
-            <button type="button" autofocus onclick={actions.fusionnerSauvegarde}>{t("reglages.sauvegarde.fusionner")}</button>
+            <button type="button" use:focaliserSiDedans onclick={actions.fusionnerSauvegarde}>{t("reglages.sauvegarde.fusionner")}</button>
             <button type="button" onclick={actions.remplacerSauvegarde}>{t("reglages.sauvegarde.remplacer")}</button>
             <button type="button" onclick={actions.annulerImportSauvegarde}>{t("reglages.sauvegarde.annuler")}</button>
           </div>
@@ -240,18 +278,20 @@
             <button type="button" onclick={actions.annulerImportSauvegarde}>{t("reglages.sauvegarde.annuler")}</button>
           </div>
         {/if}
-      </section>
-    {/if}
-
-    <section data-section="version">
-      <h3>{t("reglages.version.titre")}</h3>
-      <p data-testid="version">{vue.version}</p>
+      {/if}
+      <p class="espace" data-testid="espace">{tm(vue.espace)}</p>
+      {#if vue.alerte}
+        <p class="alerte" role="status" data-testid="persistance">{tm(vue.alerte)}</p>
+      {/if}
     </section>
   {/if}
   </div>
   {#if !vue.calibration}
     <nav class="commandes">
-      <button type="button" data-bouton="rouge" data-retour onclick={actions.fermerReglages}>{t("reglages.retour")}</button>
+      <button type="button" data-bouton="rouge" data-retour onfocus={() => (dernier = null)} onclick={actions.fermerReglages}
+        >{t("reglages.retour")}</button
+      >
+      <span class="version">{t("reglages.version.titre")} <span data-testid="version">{vue.version}</span></span>
     </nav>
   {/if}
 </main>
@@ -276,23 +316,22 @@
     top: 0;
     bottom: 16vh;
     box-sizing: border-box;
-    padding: 6vh 1em 45vh 0;
+    padding: 6vh 1em 4vh 0;
     overflow-y: auto;
     scrollbar-color: var(--filet) transparent;
   }
   .contenu.seul {
     left: var(--bord);
   }
-  section {
-    padding-bottom: 5vh;
-    scroll-margin-top: 6vh;
+  .version {
+    margin-left: auto;
+    font-size: 0.7em;
+    align-self: center;
+    color: var(--retrait);
   }
-  h3 {
-    margin-bottom: 0.3em;
-    font-size: 1.5em;
-    line-height: 1.1;
-    font-weight: 800;
-    color: #fff;
+  .espace {
+    margin-top: 0.8em;
+    color: var(--retrait);
   }
   h4 {
     margin-top: 0.8em;
@@ -302,7 +341,7 @@
     margin: 0.2em 0;
     overflow-wrap: anywhere;
   }
-  :is(a, .rangee button, p button, section > button):not(:focus) {
+  :is(a, .rangee button, p button, h4 button, section > button):not(:focus) {
     border-color: var(--retrait);
   }
   table {

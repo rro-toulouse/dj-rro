@@ -3,7 +3,7 @@
 // engine/tests/hardware/wii/webhid/.
 // - CA-2 (transport) : la page donne les Turntable States que le WiiDecoder donne aux mêmes octets.
 //   Le volet natif = web est le test `nextest` de rro-web (`sur_les_captures_webhid_…`).
-// - Le choix de la Wiimote depuis la section « Platines » des Réglages.
+// - Le choix de la Wiimote depuis la section « Commandes » des Réglages.
 // - CA-7 : 10 s de la capture `platine-horaire` pendant une Partie donnent un Enregistrement complet,
 //   qui porte les Turntable States de la platine.
 
@@ -86,15 +86,16 @@ test("CA-2 : les captures WebHID rejouées par le faux navigator.hid donnent les
   expect(erreurs).toEqual([]);
 });
 
-test("la Wiimote se choisit dans la section Platines des Réglages, puis devient l'Input Device actif", async ({ page }) => {
+test("la Wiimote se choisit dans la section Commandes des Réglages, puis devient l'Input Device actif", async ({ page }) => {
   const erreurs = erreursDe(page);
   await ouvrirAvecWiimote(page, false);
   await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
   await expect(page.getByTestId("platine-wii")).toHaveText("");
 
   await page.getByRole("button", { name: "Choisir la platine Wii…" }).click();
   await expect(page.getByTestId("platine-wii")).toHaveText("Platine Wii connectée.");
-  await expect(page.getByTestId("input-device-actif")).toContainText("Actif : Platine Wii.");
+  await expect(page.getByTestId("input-device-actif")).toContainText("Actif : Platine Wii");
   expect(erreurs).toEqual([]);
 });
 
