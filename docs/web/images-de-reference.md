@@ -24,6 +24,14 @@ Without a PR, the workflow can be run by hand (`gh workflow run images-de-refere
 
 Redo them when the rendering changes on purpose: the test fails, and the Playwright report (`web/test-results/`, uploaded as the `playwright-test-results` artifact of the CI) shows the expected image, the actual one and their difference.
 
+### Planned with the new look (ADR 0022)
+
+The three images are redone, and a fourth shows Euphoria. To keep a frozen instant stable:
+- the particles use a seeded random generator;
+- the afterglow, which depends on the previous frames, is off when the `instant` setting is used.
+
+The feel of the effects cannot be measured: it is checked by the author, under the `manuel` label.
+
 ## Performance measurement (CA-5)
 
 `npm run perf`, from `web/`, on a dev machine only:
@@ -33,6 +41,6 @@ Redo them when the rendering changes on purpose: the test fails, and the Playwri
 3. plays a scripted 60 s Game in 1080p, then in 4K, and reads the debug overlay (`?debug`): p50, p99, frames over 16.7 ms and dropped Engine Events;
 4. prints a table to copy into the PR, and writes `web/test-results/perf.json`.
 
-Do not hide or minimise Chrome during the measurement: a hidden tab slows down `requestAnimationFrame`. The 1080p target (60 frames per second, p99 under 16.7 ms) is checked without stopping the run; 4K is only recorded. If the target is missed, lower the bloom resolution first. The screen's refresh rate caps the frame rate: on a 144 Hz screen, `requestAnimationFrame` gives 144.
+Do not hide or minimise Chrome during the measurement: a hidden tab slows down `requestAnimationFrame`. The 1080p target (60 frames per second, p99 under 16.7 ms) is checked without stopping the run; 4K is only recorded. If the target is missed, look first at what the game drops on a slow machine (ADR 0022): the afterglow, then the bloom resolution. The measurement must include Euphoria, the most expensive moment. The screen's refresh rate caps the frame rate: on a 144 Hz screen, `requestAnimationFrame` gives 144.
 
 The CI measures no performance: its runners have no GPU.

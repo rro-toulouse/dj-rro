@@ -29,3 +29,5 @@ The menus were plain HTML forms over the game scene. Five neon directions were p
 - **Playing the Preview through the engine**: it loads a whole Mix, and would tie the menus to the audio thread.
 
 Source: grill on the menus and choice of the prototype (2026-12-21).
+
+**Amendment of 2026-12-22 (ADR 0022)**: the HUD and the look of a Performance are decided there. The Signal no longer stops at the menus: its waves become the Wires when a Performance starts, and stay on the horizon.

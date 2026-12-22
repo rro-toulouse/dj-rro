@@ -1,28 +1,30 @@
 # Visuals of the highway's Notes and Zones
 
-Status: proposed on 2026-12-05 · References: `docs/engine.md` §7.2, PRD M8 (skinning), PRD M9 (gesture readability), ADR 0011 (Blender → glTF pipeline).
+Status: proposed on 2026-12-05, revised on 2026-12-22 (ADR 0022) · References: `docs/engine.md` §7.2, PRD M8, PRD M9 (gesture readability), ADR 0011 (Blender → glTF pipeline), ADR 0022 (look of a Performance).
+
+The revision describes the target: the game follows it ticket by ticket.
 
 This document is the production spec for the highway's 3D assets: one sheet per Note or Zone type of `docs/engine.md` §7.2. Each sheet is written to be turned into a `tools/blender/assets/sm_*.py` script (ADR 0011).
 
-**Art direction**: neon in a "glowing grid" style, that is, dark solids outlined by glowing edges, clean lines, 45° chamfers and a gridded floor. The style is **original**, in line with PRD M8: nothing in it is taken from an existing game's visual universe. The sheets describe what each visual must **tell the player** (the gesture, the Lane, the duration, the direction) and the shape chosen for this project.
+**Art direction**: luminous lines on black, in the continuity of the menus (ADR 0022). The assets are dark solids outlined by glowing edges, with clean lines and 45° chamfers. They ride on Wires drawn by code; there is no floor. The style is **original**, in line with PRD M8: nothing in it is taken from an existing game's visual universe. The sheets describe what each visual must **tell the player** (the gesture, the Lane, the duration, the direction) and the shape chosen for this project.
 
 ## 1. Common rules
 
 ### 1.1 Frame of reference and dimensions
 
-- 1 unit = 1 m. Dimensions are given **in the Unity scene**, with `LaneSpacing = 1`:
+- 1 unit = 1 m. Dimensions are given in the frame of reference inherited from Unity, with `LaneSpacing = 1`:
   - X across: Green at −1, Red at 0, Blue at +1;
   - Y up;
   - Z in depth, from 0 on the hit line to +20 at the horizon.
-- `build_asset.py` handles the conversion to Blender (Z up, 180° rotation about Z). When a sheet says "points towards +Z", this is the direction seen in Unity.
-- **Pivot**: at the centre of the bounding box, as for the current assets, unless stated otherwise. `HighwayView` scales the unit meshes (`SM_Lane`, tails) according to the duration.
+- `build_asset.py` handles the conversion to Blender (Z up, 180° rotation about Z). When a sheet says "points towards +Z", this is the direction in that frame. Three.js reads a point (X, Y, Z) of it as (X, Y, −Z) (ADR 0011).
+- **Pivot**: at the centre of the bounding box, as for the current assets, unless stated otherwise. The code scales the unit meshes (tails, plates) according to the duration.
 - The highway is tilted and seen from afar, up to 20 m. No detail goes below **0.03 m**, and every silhouette must read at 20 m.
 
 ### 1.2 Materials
 
-Exported materials are only placeholders. Unity creates the URP materials from the Theme (ADR 0011). Each mesh exposes these slots, in this order:
+Exported materials are only placeholders. The game creates the Three.js materials from the Theme (ADR 0011, ADR 0013). Each mesh exposes these slots, in this order:
 
-| Slot | Role | URP rendering |
+| Slot | Role | Rendering |
 |---|---|---|
 | `M_Body` | Volume of the solid | Almost black (≈ `#06080C`), low roughness, no emission |
 | `M_Edge` | Glowing edges | Emissive, colour of the sheet's **Theme token** × `noteGlow`; this slot carries the bloom |
@@ -52,9 +54,10 @@ The tokens are those of `Theme`: `Green`, `Red`, `Blue`, `Crossfade`, `Spike`, `
 These states come from the materials and from `HighwayFeedback`. They need no extra mesh.
 
 - **Upcoming**: `M_Edge` at full intensity, `M_Body` opaque.
-- **Hit**: a `FlashGlow` burst, then the Note disappears (M8 behaviour).
+- **Hit**: the Note disappears in a burst of sparks; its Wire vibrates and a flash runs up it (drawn by code, ADR 0022).
 - **Missed**: `M_Edge` drops to 20 % and turns grey; the Note keeps scrolling until it leaves.
-- **Euphoria**: edges shift towards `Euphoria` (50 % blend, as the tracks do). **Rewind**: towards `Rewind`.
+- **Euphoria**: Notes keep the colour of their Lane. The Euphoria filter covers the whole image and leaves saturated colours alone (ADR 0022).
+- **Rewind**: edges shift towards `Rewind`.
 
 ### 1.6 "High contrast" Theme
 
@@ -62,12 +65,9 @@ In this Theme, Lanes are also told apart by shape (`Theme.Shape`). Pucks therefo
 
 ### 1.7 Context, outside the sheets
 
-- The Lane plate (`SM_Lane`) and the hit line (`SM_HitLine`) are not Notes. The "grid" style applies to them all the same:
-  - on each plate, one thin glowing line per bar, across;
-  - two glowing rails on the edges.
-  
-  This will be a separate ticket.
-- The **Stem wire** (PRD M9 §2.1) carries the crossfades and spikes. Its parts are described in sheet N5.
+- The **Wires**, the **Hit Line** and its rings, the beat lines and the effects are drawn by code (ADR 0022). `SM_Lane`, `SM_HitLine`, `SM_WireSegment` and `SM_WireJoint` are no longer used.
+- The Green and Blue Wires carry the crossfades and spikes (PRD M9 §2.1): sheets N5 and N14 give the path to draw.
+- `SM_Crossfader` stays as the Crossfader marker.
 
 ## 2. Sheets
 
@@ -159,12 +159,8 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 ### N5 — Crossfade right-Blue / centre / left-Green (9, 10, 11)
 
 - **Gesture**: move the Crossfader to the target position (Blue on the right, centre, Green on the left) when the Note passes. A direct move from one side to the other is possible.
-- **Assets**:
-  - `SM_WireSegment` and `SM_WireJoint` for the Stem wire (PRD M9 §2.1);
-  - `SM_Chevron` standing upright for the direction of the gesture.
-- **Shape of the wire**:
-  - `SM_WireSegment` is a unit ribbon 1 m long, with a 0.07 × 0.03 cross-section. The top and both edges are in `M_Edge`, the underside in `M_Body`. The code stretches it into straight lines and square steps.
-  - `SM_WireJoint` is a 0.09 m cube, chamfered by 0.015 m, all in `M_Edge`. It is placed at each corner of a step to make a "circuit node".
+- **Asset**: `SM_Chevron` standing upright for the direction of the gesture. The Wire is drawn by code (ADR 0022).
+- **Shape of the Wire**: a continuous line that moves outwards, or back, in one short step at the time of the Note.
 - **Shape of the chevron**:
   - The current outline of `SM_Chevron` (1 m square, thickness 0.2), scaled to 0.70 m by the code (`ChevronSize`).
   - It stands **upright**, tilted by 70° (`ChevronTilt`), and points left or right in the direction of the gesture.
@@ -176,8 +172,7 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
   - **Crossfade to centre (10)**: the moved-out wire returns to its place, and the chevron points inwards.
   - **Direct move**: two chevrons at the same Z, one on each wire, in opposite directions. One comes in, the other goes out.
 - **Gap with what exists**:
-  - The wire is drawn today with generic strokes (`TraitWidth` 0.07), which must be replaced by these assets.
-  - The joint is new.
+  - The Wire is drawn today with `SM_WireSegment` and `SM_WireJoint`, which the code replaces.
   - `SM_Chevron` must get the `M_Body` and `M_Edge` slots.
 
 ---
@@ -245,7 +240,7 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
   - Three 0.04 × 0.12 m notches, in `M_Edge`, on the left, in the centre and on the right.
   - A 0.16 × 0.30 × 0.12 m slider on the central notch, with its edges in `M_Edge`.
 - **Materials**: `Crossfade` token.
-- **Variants**: during the Zone, the Stem wires turn **dotted**. These are 0.3 m `SM_WireSegment` pieces spaced 0.2 m apart, to say "free".
+- **Variants**: during the Zone, the Green and Blue Wires turn **dotted**: 0.3 m strokes spaced 0.2 m apart, to say "free".
 - **Gap with what exists**:
   - Nothing exists yet: the `freestyle-crossfade` type is in the Chart, but it is not drawn.
   - The dots need a change in `HighwayLayout`.
@@ -284,7 +279,7 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
   - A central vertical 0.08 × 0.70 m bar in `M_Edge`.
   - Two small 0.30 m chevrons, one on each side, that **point towards the bar** ("> | <"). They are in `M_Body`, with their edges in `M_Edge`.
 - **Materials**: `Crossfade` token.
-- **Variants**: the Stem wires stay straight during the Zone (PRD M9 §2.1). The code handles this, with no extra asset.
+- **Variants**: the Wires stay straight during the Zone (PRD M9 §2.1). The code handles this, with no extra asset.
 - **Gap with what exists**: the icon is new. Today, the Zone is only a plate.
 
 ---
@@ -298,12 +293,12 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 ### N14 — Crossfade spike Green / Blue / centre (27, 28, 29)
 
 - **Gesture**: a quick **back-and-forth** of the Crossfader to the target position, in 1/32 to 1/16 of a bar, then back to the starting position.
-- **Assets**: `SM_WireSegment` and `SM_WireJoint` (N5), `SM_ChevronSpike`.
-- **Shape of the wire**: a **triangular spike**. The wire leaves its place at a slant, then comes back at a slant, with no plateau. The code draws it with `SM_WireSegment`, and an `SM_WireJoint` caps the tip.
+- **Asset**: `SM_ChevronSpike`.
+- **Shape of the wire**: a **triangular spike**. The wire leaves its place at a slant, then comes back at a slant, with no plateau. The code draws it, with a bright point at the tip.
 - **Shape of the chevron**: `SM_ChevronSpike` has the outline of `SM_Chevron`, plus, behind the tip, a **return hook**.
   - The hook is a small 0.25 m arm, folded back at 135°, that says "and come back".
   - Same placement and size as N5.
-- **Materials**: `Spike` token, for the chevron and for the tip joint. The wire keeps the colour of its Lane.
+- **Materials**: `Spike` token, for the chevron and for the tip. The wire keeps the colour of its Lane.
 - **Variants**:
   - **Centre spike (29)**: it always starts from one side. The spike forms an **inward notch** and the chevron points towards the centre.
   - **High contrast**: the slanted spike (no plateau) and the return hook are enough to tell a spike from a crossfade, without colour.
@@ -345,7 +340,8 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 | `SM_NoteScratch` | N2, N3 | Done (#227) |
 | `SM_ChevronDouble` | N4 | Done (#227) |
 | `SM_TailZigzag`, `SM_TailJoint` | N4 | Done (#227) |
-| `SM_WireSegment`, `SM_WireJoint` | N5, N9, N14 | New |
+| `SM_WireSegment`, `SM_WireJoint`, `SM_Lane`, `SM_HitLine` | none | Replaced by code (ADR 0022) |
+| `SM_Booth`, `SM_Turntable` | none | Removed from the game (ADR 0022) |
 | `SM_Chevron` | N5 | To rework (slots) |
 | `SM_ChevronSpike` | N14 | New |
 | `SM_ChevronOutline` | N16 | New |
@@ -356,4 +352,4 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 | `SM_IconFader`, `SM_IconCentre` | N9, N12 | New |
 | `SM_EuphoriaRail`, `SM_EuphoriaGate` | N7 | New |
 
-Reworking these assets will be done in separate tickets: one ticket per family (Notes, wire, Zones, icons, Euphoria). Each ticket will produce validation captures labelled `manuel`, as in M8.
+Reworking these assets will be done in separate tickets: one ticket per family (Notes, Zones, icons, Euphoria). Each ticket will produce validation captures labelled `manuel`, as in M8.

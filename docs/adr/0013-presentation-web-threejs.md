@@ -26,3 +26,5 @@ This choice is hard to undo: scenes, interface and tests are rewritten.
 Supersedes ADR 0010, as well as the Unity and C API part of ADR 0007.
 
 Source: grill of the web port and publication (2026-12-07).
+
+**Amendment of 2026-12-22 (ADR 0022)**: the turntables and the set leave the scene, and there is no Skin, so no skin manifest to test.
