@@ -7,7 +7,7 @@ import { ThemeColor, type Theme } from "./theme";
 
 /**
  * Slot de matériau d'un asset du highway :
- * - `none` : un asset sans slots (SM_Lane, rayures...), peint d'un bloc au matériau néon ;
+ * - `none` : un asset sans slots (icônes, rayures...), peint d'un bloc au matériau néon ;
  * - `body` : volume du solide, presque noir, sans émission ;
  * - `edge` : arêtes lumineuses, jeton du thème × noteGlow ; c'est lui qui porte le bloom ;
  * - `fill` : remplissage des Zones et des traînées, jeton, émission faible, translucide.

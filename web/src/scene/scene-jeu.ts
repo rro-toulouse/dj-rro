@@ -1,37 +1,30 @@
-// Scène de jeu (PRD M14, ticket 3) : le highway, la platine 3D et le décor, dans le graphe de
-// scène de Three.js. À chaque frame, l'état piloté (pilotage.ts) passe par le retour visuel des
-// jugements (HighwayFeedback), le plan du highway et l'état visuel de la platine, puis par les
-// vues. Le rendu (renderer, bloom, caméra) est l'affaire de la page (src/jeu/main.ts).
+// Scène de jeu (PRD M14, ticket 3 ; ADR 0022) : le highway, dans le graphe de scène de Three.js.
+// À chaque frame, l'état piloté (pilotage.ts) passe par le retour visuel des jugements
+// (HighwayFeedback) et le plan du highway, puis par les vues. Le rendu (renderer, bloom, caméra) est
+// l'affaire de la page (src/jeu/main.ts).
 
-import { Group, type Object3D } from "three";
+import { Group } from "three";
 import { HighwayFeedback } from "../highway/highway-feedback";
 import type { HighwayConfig } from "../highway/highway-layout";
-import type { Theme, ThemeColor } from "../highway/theme";
+import type { Theme } from "../highway/theme";
 import type { Timeline } from "../highway/timeline";
-import { TurntableVisual } from "../highway/turntable-visual";
 import type { EtatScene } from "./pilotage";
 import { PlanHighway, type Plan } from "./plan-highway";
-import { CompteurNotes, VueDecor, VueHighway, VuePlatine, type FournirAsset } from "./vues";
+import { CompteurNotes, VueHighway, VueTraits, type FournirAsset } from "./vues";
 
-/** Les assets de la scène : une copie neuve d'un asset du highway à la demande, la platine
- * (SM_Turntable) et le décor (SM_Booth). */
+/** Les assets de la scène : une copie neuve d'un asset du highway à la demande. */
 export interface AssetsScene {
   highway: FournirAsset;
-  platine: Object3D;
-  decor: Object3D;
 }
 
 export class SceneJeu {
   readonly racine = new Group();
   readonly highway: VueHighway;
-  private readonly platine: VuePlatine;
-  private readonly decor: VueDecor;
+  readonly traits = new VueTraits();
   private readonly plan: PlanHighway;
-  private readonly visuel = new TurntableVisual();
   private readonly compteur = new CompteurNotes();
   private feedback: HighwayFeedback;
-  private accent: ThemeColor | null = null;
-  private _dernierPlan: Plan = { placements: [], notes: [] };
+  private _dernierPlan: Plan = { placements: [], traits: [], notes: [] };
 
   constructor(
     private readonly timeline: Timeline,
@@ -39,12 +32,10 @@ export class SceneJeu {
     assets: AssetsScene,
     config: Partial<HighwayConfig> = {},
   ) {
-    this.plan = new PlanHighway(timeline.notes, timeline.zones, theme, config);
+    this.plan = new PlanHighway(timeline.notes, timeline.zones, theme, config, timeline.tempos);
     this.highway = new VueHighway(assets.highway, theme);
-    this.platine = new VuePlatine(assets.platine, theme);
-    this.decor = new VueDecor(assets.decor, theme);
     this.feedback = new HighwayFeedback(timeline.notes, timeline.zones);
-    this.racine.add(this.decor.racine, this.highway.racine, this.platine.racine);
+    this.racine.add(this.highway.racine, this.traits.maillage);
   }
 
   get config(): Readonly<HighwayConfig> {
@@ -61,8 +52,8 @@ export class SceneJeu {
     return this._dernierPlan;
   }
 
-  /** Une frame : l'état piloté, à l'instant `timeSeconds`, `deltaSeconds` après la précédente. */
-  frame(etat: EtatScene, timeSeconds: number, deltaSeconds: number): void {
+  /** Une frame : l'état piloté, à l'instant `timeSeconds`. */
+  frame(etat: EtatScene, timeSeconds: number): void {
     if (etat.recommence) {
       this.feedback = new HighwayFeedback(this.timeline.notes, this.timeline.zones);
     }
@@ -70,12 +61,7 @@ export class SceneJeu {
     this.feedback.phrase(etat.phraseRatee, etat.songPosition);
     this._dernierPlan = this.plan.composer(etat.songPosition, etat.videoOffsetUs, etat.crossfaderPosition, this.feedback, timeSeconds);
     this.highway.appliquer(this._dernierPlan.placements);
+    this.traits.appliquer(this._dernierPlan.traits);
     this.compteur.frame(this._dernierPlan.notes);
-    this.platine.appliquer(this.visuel.update(etat.platine, deltaSeconds));
-    const accent = this.feedback.euphoria ? this.theme.euphoriaColor : this.feedback.rewinding ? this.theme.rewindColor : this.theme.accent;
-    if (accent !== this.accent) {
-      this.decor.accent(accent);
-      this.accent = accent;
-    }
   }
 }

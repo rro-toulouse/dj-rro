@@ -8,14 +8,6 @@ export interface WirePoint {
   x: number;
 }
 
-/** Nœud du fil d'un Stem (docs/art/notes.md N5, N14, #228) : posé à chaque angle de marche, ou sur
- * la pointe d'un spike (`isSpike` : il prend alors le jeton Spike). */
-export interface WireJoint {
-  z: number;
-  x: number;
-  isSpike: boolean;
-}
-
 /** Morceau de la piste, valable de `start` au début du suivant. */
 export interface Piece {
   start: number;

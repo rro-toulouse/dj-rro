@@ -5,7 +5,7 @@
 // Repère du highway, celui de Unity : X vers la droite (Green à gauche, Blue à droite), Z de la ligne
 // de frappe (0) vers le bout (`length`), en unités de la scène.
 
-import { CrossfadeTrack, type WireJoint, type WirePoint } from "./crossfade-track";
+import { CrossfadeTrack, type WirePoint } from "./crossfade-track";
 import type { CrossfaderZone, Lane, Note, ScratchDirection, Zone, ZoneKind } from "./timeline";
 import * as ZonePlate from "./zone-plate";
 
@@ -181,24 +181,6 @@ export class HighwayLayout {
     }
     couper(trace, 0, this.config.length, points);
     simplifier(points);
-  }
-
-  /** Remplace `joints` par les nœuds d'un tracé de fil (`wire`) : un à chaque angle de marche (un
-   * des deux traits qui s'y croisent va en travers) et un sur chaque pointe de spike (les deux
-   * traits vont en biais). Le pied d'une pointe, entre un trait droit et un biais, et les bouts du
-   * tracé n'en ont pas. */
-  static wireJoints(wire: readonly WirePoint[], joints: WireJoint[]): void {
-    joints.length = 0;
-    for (let i = 1; i + 1 < wire.length; i++) {
-      const [a, b, c] = [wire[i - 1], wire[i], wire[i + 1]];
-      const travers = b.z - a.z < EPS || c.z - b.z < EPS;
-      const biais = Math.abs(b.x - a.x) > EPS && Math.abs(c.x - b.x) > EPS;
-      if (travers) {
-        joints.push({ z: b.z, x: b.x, isSpike: false });
-      } else if (biais) {
-        joints.push({ z: b.z, x: b.x, isSpike: true });
-      }
-    }
   }
 
   /** Ajoute à `items` les Notes, les accords puis les Zones visibles à `displayFrames` : ceux qui

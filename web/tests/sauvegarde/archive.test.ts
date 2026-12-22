@@ -294,14 +294,14 @@ describe("lireSauvegarde", () => {
   it("ignore les sections inconnues, avec un message", async () => {
     await a.stockage.ajouterScore(score("p1", 10));
     const zip = contenu(await exporterSauvegarde(a.stockage, null));
-    zip["skins.json"] = strToU8("[]");
+    zip["inconnu.json"] = strToU8("[]");
     zip["themes/neon.json"] = strToU8("{}");
 
     const lue = await lireSauvegarde(zipSync(zip), lecture);
 
     expect(lue.scores).toEqual([score("p1", 10)]);
     expect(lue.messages).toHaveLength(2);
-    expect(lue.messages.join("\n")).toMatch(/skins\.json/);
+    expect(lue.messages.join("\n")).toMatch(/inconnu\.json/);
     expect(lue.messages.join("\n")).toMatch(/themes/);
   });
 });

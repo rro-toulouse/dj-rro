@@ -122,7 +122,7 @@ describe("build", () => {
     const fichiers = readdirSync(dist, { recursive: true, encoding: "utf8" }).map((f) => f.replaceAll("\\", "/"));
 
     expect(fichiers).toContain("index.html");
-    expect(fichiers).toContain("art/Turntable/SM_Turntable.glb");
+    expect(fichiers).toContain("art/Highway/SM_NoteTap.glb");
     expect(fichiers).toContain("rro_web.wasm");
     expect(fichiers.some((f) => /processeur.*\.js$/.test(f))).toBe(true);
     expect(fichiers.filter((f) => f.includes("golden") || f.endsWith(".flac"))).toEqual([]);

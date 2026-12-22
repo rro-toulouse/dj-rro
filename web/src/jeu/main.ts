@@ -1,5 +1,5 @@
-// Page du jeu, index.html (PRD M14, tickets 3 et 4) : la scène Three.js (highway, décor, platine 3D,
-// caméra de M8, retour visuel des jugements) sous l'interface Svelte (menu, HUD, pause, écran de
+// Page du jeu, index.html (PRD M14, tickets 3 et 4) : la scène Three.js (highway, caméra de M8, retour
+// visuel des jugements) sous l'interface Svelte (menu, HUD, pause, écran de
 // fin, overlay de debug). Une Partie se joue au clavier sur un Mix choisi dans la Bibliothèque (jeu.ts) ;
 // avec le réglage `demo`, une Partie simulée sur une Timeline de test, sans menu. Réglages dans
 // l'URL : reglages.ts.
@@ -8,6 +8,7 @@ import { mount } from "svelte";
 import { AmbientLight, Color, PerspectiveCamera, Scene, WebGLRenderer, type Object3D } from "three";
 import { chargerAsset } from "../art/assets";
 import { creerPostTraitement } from "../art/bloom";
+import { QualiteBloom } from "../art/qualite-bloom";
 import { HighwayFraming } from "../highway/highway-framing";
 import { Theme } from "../highway/theme";
 import { lireTimeline, type Timeline } from "../highway/timeline";
@@ -29,8 +30,8 @@ import { ouvrirReglages } from "../reglages/reglages";
 import Interface from "./ui/Interface.svelte";
 import type { VueJeu } from "./vue";
 
-/** Fond et lumière ambiante de la scène, ceux de NeonPostProcess (Unity). */
-const FOND = new Color().setRGB(0.02, 0.02, 0.04);
+/** Fond noir (ADR 0022) et lumière ambiante de la scène. */
+const FOND = new Color(0, 0, 0);
 const AMBIANTE = new Color().setRGB(0.05, 0.05, 0.07);
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -53,19 +54,13 @@ async function lancer(): Promise<void> {
   const theme = Theme.fromId(reglages.theme);
 
   const modeles = new Map<string, Object3D>();
-  const [platine, decor] = await Promise.all([
-    chargerAsset("Turntable", "SM_Turntable"),
-    chargerAsset("Booth", "SM_Booth"),
-    ...ASSETS_HIGHWAY.map(async (nom) => modeles.set(nom, await chargerAsset("Highway", nom))),
-  ]);
+  await Promise.all(ASSETS_HIGHWAY.map(async (nom) => modeles.set(nom, await chargerAsset("Highway", nom))));
   const assets = {
     highway: (nom: string) => {
       const modele = modeles.get(nom);
       if (!modele) throw new Error(`asset Highway/${nom} not loaded`);
       return modele.clone(true);
     },
-    platine,
-    decor,
   };
 
   const canvas = element<HTMLCanvasElement>("scene");
@@ -77,7 +72,7 @@ async function lancer(): Promise<void> {
   const camera = new PerspectiveCamera();
   const { composer, bloom } = creerPostTraitement(renderer, scene, camera, theme.bloomIntensity);
 
-  let jeu = new SceneJeu({ notes: [], zones: [] }, theme, assets);
+  let jeu = new SceneJeu({ notes: [], zones: [], tempos: [] }, theme, assets);
   scene.add(jeu.racine);
   const cadrage = new HighwayFraming(jeu.config);
   /** Une scène neuve sur `timeline`, à la place de la précédente. */
@@ -88,11 +83,28 @@ async function lancer(): Promise<void> {
     return jeu;
   }
 
+  const qualite = new QualiteBloom();
+  /** Le bloom à la résolution que la machine tient ; `composer.setSize` le remet à la pleine. */
+  function reduireBloom(): void {
+    const echelle = qualite.echelle * renderer.getPixelRatio();
+    bloom.setSize(canvas.clientWidth * echelle, canvas.clientHeight * echelle);
+  }
+  let rendu: number | null = null;
+  /** La frame d'une Partie : mesure sa durée et baisse le bloom si les frames durent trop. */
+  function rendrePartie(): void {
+    const maintenant = performance.now();
+    if (rendu !== null && qualite.mesurer(maintenant - rendu)) {
+      reduireBloom();
+    }
+    rendu = maintenant;
+    composer.render();
+  }
+
   function cadrer(): void {
     const { clientWidth: largeur, clientHeight: hauteur } = canvas;
     renderer.setSize(largeur, hauteur, false);
     composer.setSize(largeur, hauteur);
-    bloom.resolution.set(largeur, hauteur);
+    reduireBloom();
     poserCamera(cadrage.for(largeur / hauteur), largeur / hauteur, camera);
   }
   new ResizeObserver(cadrer).observe(canvas);
@@ -124,7 +136,7 @@ async function lancer(): Promise<void> {
       scene: nouvelleScene,
       rendre: () => {
         signal.interrompre();
-        composer.render();
+        rendrePartie();
       },
       signal: (etat, dt) => signal.frame(renderer, etat, dt),
       geste: (geste) => ui?.geste(geste),
@@ -170,11 +182,9 @@ function demonstration(
 ): void {
   const partie = new PartieSimulee(timeline);
   let debut: number | null = instant === null ? null : 0;
-  let precedent: number | null = null;
   function frame(maintenant: number): void {
     const t = instant ?? maintenant / 1000;
-    jeu.frame(partie.etat(t - (debut ??= t)), t, precedent === null ? 0 : t - precedent);
-    precedent = t;
+    jeu.frame(partie.etat(t - (debut ??= t)), t);
     compteur.value = String(jeu.notesRendues);
     rendre();
     requestAnimationFrame(frame);

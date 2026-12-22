@@ -24,29 +24,8 @@ function asset(nom: string): Object3D {
   return g;
 }
 
-const PIECES = ["Body", "CrossfaderSlot", "Jog", "JogMarker", "Crossfader", "Dial", "DialMarker"];
-const BOUTONS = ["Button_Green", "Button_Red", "Button_Blue", "Button_Euphoria"];
-
-function platine(): Object3D {
-  const g = new Group();
-  for (const nom of [...PIECES, ...BOUTONS]) {
-    const m = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
-    m.name = nom;
-    g.add(m);
-  }
-  return g;
-}
-
-function decor(): Object3D {
-  const g = new Group();
-  const m = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
-  m.name = "Neon_Column_L0";
-  g.add(m);
-  return g;
-}
-
 function scene(timeline: Timeline): SceneJeu {
-  return new SceneJeu(timeline, neon, { highway: asset, platine: platine(), decor: decor() });
+  return new SceneJeu(timeline, neon, { highway: asset });
 }
 
 const DEMO = fileURLToPath(new URL("../../src/scene/timelines/demo.json", import.meta.url));
@@ -58,24 +37,23 @@ describe("SceneJeu", () => {
     const partie = new PartieSimulee(demo);
     let precedent = 0;
     for (let t = 0; t < 6; t += 1 / 60) {
-      s.frame(partie.etat(t), t, 1 / 60);
+      s.frame(partie.etat(t), t);
     }
     expect(s.notesRendues).toBeGreaterThan(precedent);
     precedent = s.notesRendues;
     for (let t = 6; t < 12; t += 1 / 60) {
-      s.frame(partie.etat(t), t, 1 / 60);
+      s.frame(partie.etat(t), t);
     }
     expect(s.notesRendues).toBeGreaterThan(precedent);
   });
 
   it("masque une Note réussie, et la rend de nouveau quand la boucle recommence", () => {
-    const timeline: Timeline = { notes: [note("tap", 10 * T, 10 * T)], zones: [] };
+    const timeline: Timeline = { notes: [note("tap", 10 * T, 10 * T)], zones: [], tempos: [] };
     const s = scene(timeline);
     const etat = (position: number, o: Partial<EtatScene> = {}): EtatScene => ({
       songPosition: position,
       videoOffsetUs: 0,
       crossfaderPosition: 0,
-      platine: { platterSpeed: 0, buttons: 0, crossfaderPosition: 0, effectsParam: 0.5 },
       results: [],
       beats: 0,
       euphoria: false,
@@ -85,41 +63,30 @@ describe("SceneJeu", () => {
       ...o,
     });
 
-    s.frame(etat(10 * T - 100), 0, 0);
+    s.frame(etat(10 * T - 100), 0);
     expect(s.highway.visibles("SM_NoteTap").length).toBe(1);
-    s.frame(etat(10 * T, { results: [{ kind: "perfect", noteIndex: 0 }] }), 0.1, 0.1);
+    s.frame(etat(10 * T, { results: [{ kind: "perfect", noteIndex: 0 }] }), 0.1);
     // Plus de palet : seul l'éclat de la Lane Green, peint d'un bloc, reste sur SM_NoteTap.
     expect(s.highway.visibles("SM_NoteTap").length).toBe(1);
     expect(s.dernierPlan.notes).toEqual([]);
-    s.frame(etat(10 * T - 100, { recommence: true }), 2, 0.1);
+    s.frame(etat(10 * T - 100, { recommence: true }), 2);
     expect(s.dernierPlan.notes).toEqual([0]);
   });
 
   it("passe à « Ratée » la phrase Euphoria que le Judge dit ratée, jusqu'à ce que la boucle recommence", () => {
-    const timeline: Timeline = { notes: [], zones: [zone("euphoria", 10 * T, 11 * T, "red")] };
+    const timeline: Timeline = { notes: [], zones: [zone("euphoria", 10 * T, 11 * T, "red")], tempos: [] };
     const s = scene(timeline);
     const partie = new PartieSimulee(timeline);
     const ratees = () => s.dernierPlan.placements.filter((p) => p.role === "euphoria" && p.look.missed).length;
 
-    s.frame({ ...partie.etat(0), songPosition: 10.2 * T, phraseRatee: true }, 0, 0);
+    s.frame({ ...partie.etat(0), songPosition: 10.2 * T, phraseRatee: true }, 0);
     expect(ratees()).toBe(3);
-    s.frame({ ...partie.etat(0), songPosition: 10.3 * T }, 0.1, 0.1);
+    s.frame({ ...partie.etat(0), songPosition: 10.3 * T }, 0.1);
     expect(ratees()).toBe(3);
-    s.frame({ ...partie.etat(0), songPosition: 9.9 * T, recommence: true }, 0.2, 0.1);
+    s.frame({ ...partie.etat(0), songPosition: 9.9 * T, recommence: true }, 0.2);
     expect(ratees()).toBe(0);
   });
 
-  it("teinte le décor de l'Euphoria, puis revient à l'accent", () => {
-    const modele = decor();
-    const s = new SceneJeu({ notes: [], zones: [] }, neon, { highway: asset, platine: platine(), decor: modele });
-    const partie = new PartieSimulee({ notes: [], zones: [] });
-    const colonne = (modele.getObjectByName("Neon_Column_L0") as Mesh).material as MeshStandardMaterial;
-
-    s.frame({ ...partie.etat(0), euphoria: true }, 0, 0);
-    expect(colonne.emissive.g).toBeCloseTo(neon.euphoriaColor.g, 6);
-    s.frame(partie.etat(0.1), 0.1, 0.1);
-    expect(colonne.emissive.g).toBeCloseTo(neon.accent.g, 6);
-  });
 });
 
 describe("ASSETS_HIGHWAY", () => {

@@ -2,7 +2,7 @@
 // une caméra fixe, légèrement en hauteur derrière la ligne de frappe, qui garde le highway centré et
 // entier. Au-delà du 16:9, le champ vertical reste celui du 16:9 : le highway garde sa taille et le
 // décor s'élargit sur les côtés. En deçà, le champ s'ouvre pour garder la largeur du 16:9. La ligne
-// de frappe tombe vers 20 % de la hauteur de l'écran : la bande du bas est pour la platine.
+// de frappe tombe vers 20 % de la hauteur de l'écran.
 //
 // Repère de Unity : Y vers le haut, Z vers le bout du highway, X vers la droite. Three.js regarde
 // vers −Z : la scène retourne l'axe Z (ou X) en posant la caméra.

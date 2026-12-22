@@ -802,7 +802,7 @@ export class Jeu {
       s.lumiere.maj(this.appareils.actif, s.partie.etat);
       const etat = s.pilote.etat(tick, s.partie.etat);
       if (etat) {
-        s.scene.frame(etat, maintenant / 1000, dt / 1000);
+        s.scene.frame(etat, maintenant / 1000);
       }
       if (tick.vientDeFinir) {
         s.debrancher();
@@ -898,7 +898,7 @@ export class Jeu {
       const framesMix = await moteur.loadMix(fichiers, demande.difficulte);
       const chart = new Uint8Array(await fichierChart.arrayBuffer());
       const juge = JugePage.creer(await this.modulePage, chart, demande.difficulte, framesMix);
-      const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones()));
+      const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones(), juge.markers()));
       const partie = new Partie(moteur, juge);
       const aiguillage = new AiguillagePlatine(moteur, this.navigation);
       const debrancherAppareil = this.appareils.brancher(aiguillage);

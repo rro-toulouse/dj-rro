@@ -61,16 +61,15 @@ describe("PiloteDePartie", () => {
     expect(new PiloteDePartie().etat(tick(null), null)).toBeNull();
   });
 
-  it("lit la Song Position, le Crossfader et la platine dans le snapshot", () => {
+  it("lit la Song Position, le Crossfader et l'offset vidéo dans le snapshot", () => {
     const etat = new PiloteDePartie().etat(
-      tick(snapshot(4_800, { crossfaderPosition: -1, buttons: 5, platterSpeed: 0.4, videoOffset: 480 })),
+      tick(snapshot(4_800, { crossfaderPosition: -1, videoOffset: 480 })),
       juge(),
     );
     expect(etat).toMatchObject({
       songPosition: 4_800,
       crossfaderPosition: -1,
       videoOffsetUs: 10_000,
-      platine: { buttons: 5, platterSpeed: 0.4, crossfaderPosition: -1 },
     });
   });
 

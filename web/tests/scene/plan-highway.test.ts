@@ -8,7 +8,8 @@ import * as NoteSlots from "../../src/highway/note-slots";
 import { Theme } from "../../src/highway/theme";
 import type { Note, Zone } from "../../src/highway/timeline";
 import { PlanHighway, type Placement, type Role } from "../../src/scene/plan-highway";
-import { crossfade, note, T, zone } from "../highway/aide";
+import type { RoleTrait, Trait } from "../../src/scene/traits";
+import { note, T, zone } from "../highway/aide";
 
 const neon = Theme.NEON;
 
@@ -39,41 +40,15 @@ describe("PlanHighway", () => {
     expect(p.notes).toEqual([]);
   });
 
-  it("pose toujours la piste Red, la ligne de frappe et le marqueur du Crossfader", () => {
+  it("pose toujours le marqueur du Crossfader, et dessine les trois Fils et la ligne de frappe", () => {
     const p = new PlanHighway([], [], neon).composer(0, 0, 1, null, 0);
 
-    const [piste] = parRole(p.placements, "piste");
-    expect(piste.asset).toBe("SM_Lane");
-    expect(piste.pose.position).toEqual({ x: 0, y: -0.05, z: 10 });
-    expect(piste.pose.scale).toEqual({ x: 0.8, y: 0.02, z: 20 });
-    expect(piste.slots).toBe(false);
-    const [ligne] = parRole(p.placements, "ligne");
-    expect(ligne.asset).toBe("SM_HitLine");
-    // Des fils écartés l'un à l'autre plus une demi-bande : 4 unités, pour un asset de 3,2.
-    expect(ligne.pose.scale.x).toBeCloseTo(1.25, 6);
-    expect(ligne.legacyGlow).toBe(neon.markerGlow);
     const [crossfader] = parRole(p.placements, "crossfader");
     expect(crossfader.asset).toBe("SM_Crossfader");
     // Crossfader en butée Blue : sur le fil Blue écarté.
     expect(crossfader.pose.position.x).toBeCloseTo(1.6, 6);
-  });
-
-  it("tend les fils Green et Blue sur le highway, avec leur bande de Lane", () => {
-    const p = plan([], [], 10 * T);
-    const fils = parRole(p.placements, "fil");
-    expect(fils.map((f) => f.asset)).toEqual(["SM_WireSegment", "SM_WireSegment"]);
-    expect(fils.map((f) => f.pose.position.x)).toEqual([-1, 1]);
-    // Prolongés d'une largeur de fil pour fermer les angles.
-    expect(fils[0].pose.scale.z).toBeCloseTo(20.07, 6);
-    const bandes = parRole(p.placements, "bande");
-    expect(bandes.map((b) => b.asset)).toEqual(["SM_Lane", "SM_Lane"]);
-    expect(bandes[0].pose.scale).toEqual({ x: 0.8, y: 0.02, z: 20 });
-  });
-
-  it("met un nœud au coin de chaque marche d'un fil", () => {
-    // Crossfade vers Green 1 s après : le fil Green s'écarte, avec deux angles.
-    const p = plan([crossfade(11 * T, "green")], [], 10 * T);
-    expect(parRole(p.placements, "noeud-fil").map((n) => n.asset)).toEqual(["SM_WireJoint", "SM_WireJoint"]);
+    expect(new Set(p.traits.filter((t) => t.role === "fil").map((t) => t.lane))).toEqual(new Set(["green", "red", "blue"]));
+    expect(p.traits.filter((t) => t.role === "ligne")).toHaveLength(1);
   });
 
   it("habille une Note tenue d'une traînée droite fermée par sa butée", () => {
@@ -140,15 +115,14 @@ describe("PlanHighway", () => {
     expect(palet.look.missed).toBe(true);
   });
 
-  it("fait pulser les pistes et la ligne de frappe sur un temps", () => {
+  it("fait pulser les Fils et la ligne de frappe sur un temps", () => {
     const feedback = new HighwayFeedback([]);
     feedback.update([], 1, false, false, 5);
+    const eclat = (p: { traits: readonly Trait[] }, role: RoleTrait) => p.traits.find((t) => t.role === role)!.eclat;
 
-    const p = plan([], [], 10 * T, { feedback, t: 5 });
-    expect(parRole(p.placements, "piste")[0].legacyGlow).toBeCloseTo(neon.laneGlow * 2.5, 6);
-    // Les bandes des fils pulsent comme la piste Red.
-    expect(parRole(p.placements, "bande")[0].legacyGlow).toBeCloseTo(neon.laneGlow * 2.5, 6);
-    expect(parRole(p.placements, "ligne")[0].legacyGlow).toBeCloseTo(neon.markerGlow * 1.6, 6);
+    const [repos, temps] = [plan([], [], 10 * T), plan([], [], 10 * T, { feedback, t: 5 })];
+    expect(eclat(temps, "fil")).toBeCloseTo(eclat(repos, "fil") * 2.5, 6);
+    expect(eclat(temps, "ligne")).toBeCloseTo(eclat(repos, "ligne") * 1.6, 6);
   });
 
   describe("Euphoria Phrase ratée (N7, #364)", () => {

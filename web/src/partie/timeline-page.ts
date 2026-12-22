@@ -3,9 +3,9 @@
 // (src/highway/timeline.ts). La traduction se fait ici, une fois, et garde l'ordre des Notes :
 // l'index d'une Note reste celui des jugements.
 
-import type { CrossfaderZone, Lane, Note, NoteKind, ScratchDirection, Timeline, Zone, ZoneKind } from "../highway/timeline";
+import type { CrossfaderZone, Lane, Note, NoteKind, ScratchDirection, Tempo, Timeline, Zone, ZoneKind } from "../highway/timeline";
 import * as P from "./format";
-import type { NotePage, ZonePage } from "./juge-page";
+import type { MarkerPage, NotePage, ZonePage } from "./juge-page";
 
 const KINDS: Record<number, NoteKind> = {
   [P.NOTE_CROSSFADE]: "crossfade",
@@ -31,12 +31,20 @@ const ZONE_EFFET = 3;
 /** Bit du paramètre d'une Zone d'effets sur tout le mix. */
 const EFFET_ALL = 0x80;
 
-/** La Timeline du highway, depuis les Notes et les Zones de JugePage. Lève une erreur qui nomme le
+/** La Timeline du highway, depuis les Notes, les Zones et les Markers de tempo de JugePage. Lève une erreur qui nomme le
  * premier code inconnu. */
-export function timelineDePage(notes: readonly NotePage[], zones: readonly ZonePage[]): Timeline {
+export function timelineDePage(
+  notes: readonly NotePage[],
+  zones: readonly ZonePage[],
+  markers: readonly MarkerPage[],
+): Timeline {
+  const tempos: Tempo[] = markers
+    .filter((m) => m.kind === P.MARKER_TEMPO)
+    .map((m) => ({ startFrames: m.start, beatFrames: m.beatFrames }));
   return {
     notes: notes.map((n, i) => note(n, `notes[${i}]`)),
     zones: zones.map((z, i) => zone(z, `zones[${i}]`)),
+    tempos,
   };
 }
 
