@@ -4,6 +4,7 @@
 // - `RRO_URL` : l'URL du jeu, `http://localhost:8080/` par défaut (`docker compose up --build`) ;
 // - `RRO_ORIGINES` : les origines permises en plus de celle de la page, séparées par des virgules
 //   (`https://content.dj-rro.party` pour la démo) ;
+// - `RRO_VERSION` : le tag que les Réglages doivent afficher ; vide, il n'est pas vérifié ;
 // - `RRO_ACCES_URLS` : les URL de la démo qui doivent servir le jeu sans jeton (acces.dist.ts).
 
 import { defineConfig } from "@playwright/test";

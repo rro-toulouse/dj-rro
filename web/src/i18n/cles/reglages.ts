@@ -68,6 +68,7 @@ declare module "../types" {
       "unite.To": "n";
       "unite.ko": "n";
       "unite.o": "n";
+      "version.titre": never;
     };
   }
 }

@@ -62,5 +62,6 @@
   "sauvegarde.confirmation": "Replace all: this profile's scores, Recordings and settings will be lost, and its Mixes too if the save carries its own. Confirm?",
   "sauvegarde.importEnCours": "Importing…",
   "sauvegarde.importee": "Save imported.",
+  "version.titre": "Version",
   "retour": "Back"
 }

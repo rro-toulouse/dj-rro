@@ -62,5 +62,6 @@
   "sauvegarde.confirmation": "Remplacer tout : les scores, les Enregistrements et les réglages de ce profil seront perdus, et ses Mix aussi si la sauvegarde porte les siens. Confirmer ?",
   "sauvegarde.importEnCours": "Import en cours…",
   "sauvegarde.importee": "Sauvegarde importée.",
+  "version.titre": "Version",
   "retour": "Retour"
 }

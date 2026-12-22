@@ -2,6 +2,7 @@
 // capture d'une touche, « Par défaut », le volume, l'espace occupé et l'état de la persistance.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { VERSION } from "../../src/distribution/version";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
 import { message, type Message } from "../../src/i18n/message";
 import { EcranReglages, octetsLisibles, type EtatStockage } from "../../src/jeu/ecran-reglages";
@@ -236,6 +237,12 @@ describe("EcranReglages", () => {
     await utiliserLangue("en");
     expect(ecrit(e.vue().espace)).toBe("1.2 MB used of 10 GB");
     await utiliserLangue("fr");
+  });
+
+  it("montre la version du jeu", async () => {
+    const { ecran: e } = await ecran();
+    expect(e.vue().version).toBe(VERSION);
+    expect(VERSION).not.toBe("");
   });
 
   it("signale un stockage non persistant et propose l'export", async () => {

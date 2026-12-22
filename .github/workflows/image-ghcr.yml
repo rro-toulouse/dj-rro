@@ -54,6 +54,9 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          # La version affichée dans les Réglages : le tag Git, ou sha-<court> à la main.
+          build-args: |
+            RRO_VERSION=${{ github.ref_type == 'tag' && github.ref_name || steps.meta.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -125,6 +128,7 @@ jobs:
       - run: npx playwright test -c playwright.distribution.config.ts
         env:
           RRO_URL: http://localhost:8080/
+          RRO_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       - if: failure()
         run: docker logs jeu
       - uses: actions/upload-artifact@v7

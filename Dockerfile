@@ -26,7 +26,9 @@ COPY web/ ./
 COPY content/ /src/content/
 COPY --from=wasm /wasm/ public/
 # `vite build` directement : le script `build` reconstruirait le WASM (prebuild).
-RUN npx vite build
+# La version affichée dans les Réglages : le tag Git, « dev » sans lui (`.git` n'est pas dans le contexte).
+ARG RRO_VERSION=
+RUN RRO_VERSION="$RRO_VERSION" npx vite build
 # L'audio est dans l'image, sur la même origine. Sans config.json, le jeu prendrait la même base,
 # mais le 404 de sa requête s'afficherait en erreur dans la console du joueur.
 RUN echo '{ "contenu": "/content/" }' > dist/config.json
