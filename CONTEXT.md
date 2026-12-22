@@ -157,7 +157,7 @@ Splitting a Song into three Stems, one per Lane.
 _Avoid_: split, demixing
 
 **Import** — `Import`, `importer`:
-Any conversion of a source (Song, already separated Stems, MIDI Chart) into a Mix in the native format. From a Song or from separated Stems, it gives one Generated Chart per Difficulty, and the player checks the title, the artist and the tempo before the Mix joins the Library.
+Any conversion of a source (Song, MIDI Chart) into a Mix in the native format, or the addition to the Library of a Mix already in that format. From a Song, it gives one Generated Chart per Difficulty, and the player checks the title, the artist and the tempo before the Mix joins the Library.
 _Avoid_: Conversion, upload
 
 **Performance** — `Partie`:
@@ -203,7 +203,7 @@ _Avoid_: Visualizer, spectrum
 - The **Beat Grid** is built from the tempo **Markers** of the **Timeline**.
 - The **Judge** reads the **Timeline** and the **Engine Events**; it drives the engine only through commands (rewind, Euphoria).
 - An **Input Device** produces **Turntable States**; the engine takes the player's **Crossfader** position from them, which an **Override** can supersede.
-- The **Import** of a **Song** goes through a **Separation**, then five **Generated Charts** (one per **Difficulty**), and adds a **Mix** to the **Library**; the **Import** of already separated **Stems** skips the **Separation**.
+- The **Import** of a **Song** goes through a **Separation**, then five **Generated Charts** (one per **Difficulty**), and adds a **Mix** to the **Library**.
 - Regenerating the **Charts** of an imported **Mix** gives a new **Fingerprint**: the scores of the replaced **Charts** no longer show.
 - A **Performance** plays a **Mix** at one **Difficulty**; its score is attached to the **Fingerprint** of the **Mix**, and its **Recording** lets it be replayed.
 - A **Playlist** chains **Performances**, one per **Mix**, with no audio transition between them; a **Playlist Run** groups them with their total score.

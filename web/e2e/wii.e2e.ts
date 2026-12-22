@@ -14,6 +14,7 @@ import { DecodeurWii } from "../src/jeu/wii/decodeur";
 import type { EtatPlatine } from "../src/moteur/commandes";
 import * as F from "../src/moteur/format";
 import { installerFauxHid, type LigneFauxHid } from "./faux-hid";
+import { importerDossier } from "./dossier";
 
 const module = new WebAssembly.Module(
   readFileSync(new URL("../../target/wasm32-unknown-unknown/release/rro_web.wasm", import.meta.url)),
@@ -101,7 +102,7 @@ test("CA-7 : une Partie jouée sur 10 s de la capture platine-horaire donne un E
   const erreurs = erreursDe(page);
   await ouvrirAvecWiimote(page, true);
   await actifEstLaWii(page);
-  await page.getByTestId("dossier-mix").setInputFiles(golden("mixes/judge/taps"));
+  await importerDossier(page, golden("mixes/judge/taps"));
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps");
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });

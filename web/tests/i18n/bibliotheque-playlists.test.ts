@@ -85,8 +85,7 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
     await en("en");
     const page = bibliotheque("i") + bibliotheque("l") + bibliotheque("sans") + vide();
     for (const attendu of [
-      "Import a folder",
-      "Import a zip",
+      "Import mix.json",
       "Untitled",
       "imported on 12/8/26, 2:05 PM",
       "Bundled Mix · 1.3 MB to download",
@@ -151,7 +150,7 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
   it("le français reste celui d'avant, avec les nombres et les dates en français", async () => {
     await en("fr");
     const b = bibliotheque("i") + bibliotheque("l") + bibliotheque("sans") + vide();
-    for (const attendu of ["Importer un dossier", "importé le 08/12/2026 14:05", "Mix livré · 1,3 Mo à télécharger", "Expert 12 345", "Easy –", "Sans titre", "Calibrer la latence"]) {
+    for (const attendu of ["Importer mix.json", "importé le 08/12/2026 14:05", "Mix livré · 1,3 Mo à télécharger", "Expert 12 345", "Easy –", "Sans titre", "Calibrer la latence"]) {
       expect(b).toContain(attendu);
     }
     const p = playlists();
@@ -162,7 +161,6 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
 
   it("les avis de la Bibliothèque sont traduits au rendu, dans la langue active", async () => {
     const avis = [
-      unAvis("bibliotheque.avis.import", { nom: "Taps" }),
       unAvis("bibliotheque.avis.telechargement", { titre: "Taps" }),
       unAvis("bibliotheque.avis.doublon", { titre: "Taps" }),
       unAvis("bibliotheque.avis.disparu", { titre: "Taps" }),
@@ -170,7 +168,6 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
     ];
     await en("en");
     expect(avis.map(texteAvis)).toEqual([
-      "Importing “Taps”…",
       "Downloading “Taps”…",
       "“Taps” was already in the Library: its title and artist are updated.",
       "The files of “Taps” are missing: the Mix is removed from the Library. Its scores are kept, and will come back if it is imported again.",
@@ -178,7 +175,6 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
     ]);
     await en("fr");
     expect(avis.map(texteAvis)).toEqual([
-      "Import de « Taps »…",
       "Téléchargement de « Taps »…",
       "« Taps » était déjà dans la Bibliothèque : son titre et son artiste sont mis à jour.",
       "Les fichiers de « Taps » ont disparu : le Mix est retiré de la Bibliothèque. Ses scores restent, et reviendront s'il est réimporté.",

@@ -102,13 +102,40 @@ test("un morceau devient un Mix jouable, et un second Import est signalé", asyn
   await expect(page.getByTestId("sans-webgpu")).toBeVisible();
   await surProcesseurSiDemande(page);
 
+  // La vérification (#12) : BPM ×2, écoute au métronome, titre et artiste corrigés.
   await expect(page.getByTestId("verification-titre")).toHaveValue("Ma chanson", { timeout: 120_000 });
+  const bpm = page.getByTestId("verification-bpm");
+  const detecte = Number(await bpm.inputValue());
+  await page.getByRole("button", { name: "×2" }).click();
+  await expect.poll(async () => Number(await bpm.inputValue())).toBeCloseTo(2 * detecte, 1);
+  await page.getByRole("button", { name: "Écouter avec métronome" }).click();
+  await expect(page.getByRole("button", { name: "Arrêter" })).toBeEnabled();
+  await page.getByTestId("verification-titre").fill("Essai corrigé");
+  await page.getByTestId("verification-artiste").fill("Moi");
   await page.getByRole("button", { name: "Ajouter à la Bibliothèque" }).click();
-  await expect(page.getByTestId("mix")).toHaveCount(1, { timeout: 60_000 });
-  await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
+  await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Essai corrigé", { timeout: 60_000 });
+  await expect(page.getByTestId("difficulte").getByRole("radio")).toHaveCount(5);
+
+  // Régénérer les Charts (#13) : le BPM choisi est repris, puis divisé par deux.
+  await page.getByRole("button", { name: "Actions" }).click();
+  await page.getByRole("button", { name: "Régénérer les Charts" }).click();
+  await expect(bpm).toBeVisible({ timeout: 60_000 });
+  expect(Number(await bpm.inputValue())).toBeCloseTo(2 * detecte, 1);
+  await expect(page.getByTestId("avertissement-remplacement")).toBeVisible();
+  await page.getByRole("button", { name: "÷2" }).click();
+  await expect.poll(async () => Number(await bpm.inputValue())).toBeCloseTo(detecte, 1);
+  await page.getByRole("button", { name: "Remplacer les Charts" }).click();
+  await expect(page.getByTestId("verification")).toBeHidden();
+  await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Essai corrigé", { timeout: 60_000 });
+  await expect(page.getByTestId("mix")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Jouer" }).click();
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("fin")).toBeVisible({ timeout: 60_000 });
+  await page.reload();
 
   await choisir(page);
-  await expect(page.getByTestId("deja-importe")).toContainText("Ma chanson");
+  await expect(page.getByTestId("deja-importe")).toContainText("Essai corrigé");
   await page.getByTestId("import-morceau").getByRole("button", { name: "Annuler" }).click();
   await expect(page.getByTestId("import-morceau")).toBeHidden();
   await expect(page.getByTestId("mix")).toHaveCount(1);

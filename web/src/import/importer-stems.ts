@@ -1,25 +1,21 @@
-// L'Import de trois Stems séparés (#11, #12). La préparation : décodage à 48 kHz stéréo, contrôle des
-// durées, Charts générés, Stems en Opus. Le joueur vérifie ensuite le titre, l'artiste et le BPM ;
-// l'ajout prend le chemin de l'Import d'un Mix natif (`Bibliotheque.importer`), qui porte
-// l'atomicité, la validation, l'Empreinte et le quota. Rien n'est écrit avant l'ajout.
+// La préparation d'un Mix à partir de ses trois Stems décodés, à 48 kHz stéréo (ceux de la
+// Séparation) : Charts générés, Stems en Opus. Le joueur vérifie ensuite le titre, l'artiste et le
+// BPM ; l'ajout prend le chemin de l'Import d'un Mix natif (`Bibliotheque.importer`), qui porte
+// l'atomicité, la validation, l'Empreinte et le quota. Rien n'est écrit avant l'ajout. La
+// régénération des Charts d'un Mix importé passe par la même vérification.
 
-import type { Bibliotheque, ResultatImport } from "../bibliotheque/bibliotheque";
-import { ErreurJoueur } from "../i18n/erreurs";
+import type { Bibliotheque, Noms, ResultatImport } from "../bibliotheque/bibliotheque";
 import { fichierDuChart } from "../moteur/chargement";
 import { LANES, NOMS_DES_STEMS } from "../moteur/stems";
 import { ErreurPage } from "../partie/juge-page";
 import type { AtelierCharts } from "./atelier-charts";
-import { titreDesStems } from "./choix-stems";
 import type { Charts } from "./generateur-charts";
-import { lireTags, type Tags } from "./id3";
 import type { Extrait } from "./metronome";
 
 const FREQUENCE = 48_000;
 /** Les bornes d'un Mix importé, en secondes. */
 export const DUREE_MIN = 30;
 export const DUREE_MAX = 600;
-/** L'écart de durée qu'on complète par du silence : 100 ms. */
-const ECART_MAX = FREQUENCE / 10;
 /** La durée de l'extrait écouté à la vérification. */
 const EXTRAIT = 12 * FREQUENCE;
 /** Le BPM proposé quand aucun n'est détecté. */
@@ -37,8 +33,6 @@ export interface OutilsImport {
   /** `encoderStem` : les canaux sont transférés. */
   encoder(gauche: Float32Array<ArrayBuffer>, droite: Float32Array<ArrayBuffer>): Promise<Blob>;
   ouvrirAtelier(): Promise<Pick<AtelierCharts, "ajouterStem" | "analyser" | "changerBpm" | "fermer">>;
-  /** Les tags du fichier ; ceux d'ID3 par défaut. */
-  tags?(fichier: File): Promise<Tags>;
 }
 
 /** Un Import, ou une régénération des Charts, prêt à être vérifié, puis ajouté ou annulé. */
@@ -69,48 +63,6 @@ export async function decoder(fichier: File, frequence = FREQUENCE): Promise<Can
   // Un fichier mono : les deux canaux sont les mêmes, mais transférés séparément.
   const droite = audio.numberOfChannels > 1 ? audio.getChannelData(1) : gauche.slice();
   return { gauche, droite };
-}
-
-/** `canal` complété par du silence jusqu'à `frames`. */
-function complete(canal: Float32Array<ArrayBuffer>, frames: number): Float32Array<ArrayBuffer> {
-  if (canal.length === frames) return canal;
-  const long = new Float32Array(frames);
-  long.set(canal);
-  return long;
-}
-
-/** Les trois Stems décodés, de la même durée. Lève une `ErreurJoueur` sur un fichier illisible ou une
- * durée refusée. */
-async function decoderStems(fichiers: readonly File[], outils: OutilsImport): Promise<Canaux[]> {
-  const stems: Canaux[] = [];
-  for (const fichier of fichiers) {
-    try {
-      stems.push(await outils.decoder(fichier));
-    } catch (e) {
-      throw new ErreurJoueur("erreurs.import.illisible", { fichier: fichier.name, detail: e instanceof Error ? e.message : String(e) });
-    }
-    // Refusé dès ce fichier, avant de décoder les suivants.
-    if (stems.at(-1)!.gauche.length > DUREE_MAX * FREQUENCE) throw new ErreurJoueur("erreurs.import.tropLong", { fichier: fichier.name });
-  }
-  const durees = stems.map((s) => s.gauche.length);
-  const frames = Math.max(...durees);
-  // La durée minimale est celle du Mix, Stems complétés.
-  if (frames < DUREE_MIN * FREQUENCE) throw new ErreurJoueur("erreurs.import.tropCourt", { fichier: fichiers[durees.indexOf(frames)].name });
-  if (frames - Math.min(...durees) > ECART_MAX) {
-    throw new ErreurJoueur("erreurs.import.durees");
-  }
-  return stems.map((s) => ({ gauche: complete(s.gauche, frames), droite: complete(s.droite, frames) }));
-}
-
-/** Les tags des trois fichiers : pour chaque champ, le premier qui le porte. */
-async function tagsDes(fichiers: readonly File[], outils: OutilsImport): Promise<Tags> {
-  const tags: Tags = {};
-  for (const fichier of fichiers) {
-    const { titre, artiste } = await (outils.tags ?? lireTags)(fichier);
-    tags.titre ??= titre;
-    tags.artiste ??= artiste;
-  }
-  return tags;
 }
 
 /** Ajoute le passage de `canal` qui commence à `debut` à `mixage`. */
@@ -217,13 +169,6 @@ function aVerifier(
   };
 }
 
-/** Prépare l'Import du Mix des trois fichiers de `fichiers`, dans l'ordre des Lanes : green, blue, red. */
-export async function preparerImport(fichiers: readonly File[], outils: OutilsImport): Promise<ImportPrepare> {
-  const stems = await decoderStems(fichiers, outils);
-  const tags = await tagsDes(fichiers, outils);
-  return preparerLanes(stems, tags.titre ?? titreDesStems(fichiers.map((f) => f.name)), tags.artiste ?? "", outils);
-}
-
 /**
  * Prépare l'Import du Mix des Stems décodés `stems`, dans l'ordre des Lanes, de la même durée ; leurs
  * canaux sont consommés. `morceau` est le SHA-256 du morceau dont ils sont séparés (#14).
@@ -258,9 +203,10 @@ function bpmDuChart(chart: string): number | undefined {
 
 /**
  * Prépare la régénération des Charts du Mix importé `empreinte` (#13), à partir de ses Stems gardés,
- * au BPM de ses Charts. L'ajout remplace le Mix ; ses autres fichiers restent à l'octet près.
+ * au BPM de ses Charts. L'ajout remplace le Mix ; ses autres fichiers restent à l'octet près. `noms`
+ * donne ceux de la Bibliothèque, qui priment sur ceux de mix.json.
  */
-export async function preparerRegeneration(empreinte: string, outils: OutilsImport): Promise<ImportPrepare> {
+export async function preparerRegeneration(empreinte: string, outils: OutilsImport, noms?: Noms): Promise<ImportPrepare> {
   const fichiers = await outils.bibliotheque.fichiers(empreinte);
   const stems: Canaux[] = [];
   for (let lane = 0; lane < LANES.length; lane++) {
@@ -278,8 +224,8 @@ export async function preparerRegeneration(empreinte: string, outils: OutilsImpo
   const gardes = [...fichiers].filter(([nom]) => !nom.startsWith("chart_"));
   return aVerifier(
     analyse,
-    meta.title ?? "",
-    meta.artist ?? "",
+    noms?.titre ?? meta.title ?? "",
+    noms?.artiste ?? meta.artist ?? "",
     meta,
     (nouveaux) => outils.bibliotheque.remplacer(empreinte, new Map([...gardes, ...nouveaux])),
     true,

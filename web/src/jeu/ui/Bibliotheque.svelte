@@ -25,19 +25,10 @@
   const { vue, morceau, actions, chargement }: Props = $props();
 
   let input: HTMLInputElement;
-  let zip: HTMLInputElement;
-  let stems: HTMLInputElement;
   let chanson: HTMLInputElement;
   let actionsOuvertes = $state(false);
 
-  /** Sans WebGPU, le joueur peut préférer des Stems déjà séparés. */
-  function stemsPlutot(): void {
-    actions.annulerMorceau();
-    stems.click();
-  }
-
   const occupe = $derived(chargement || vue.importEnCours);
-  const LANES = ["green", "blue", "red"] as const;
 
   const rang = $derived(vue.mixes.findIndex((m) => m.empreinte === vue.choisi));
   const mix = $derived(vue.mixes[rang]);
@@ -85,7 +76,7 @@
   // La molette, et le pavé tactile qui envoie beaucoup de petits pas.
   let molette = 0;
   function rouler(e: WheelEvent): void {
-    if (actionsOuvertes || vue.stems || vue.suppression || morceau) {
+    if (actionsOuvertes || vue.suppression || morceau) {
       return;
     }
     molette += e.deltaMode === 0 ? e.deltaY : e.deltaY * 40;
@@ -99,9 +90,7 @@
 
 {#snippet imports()}
   <button type="button" use:focaliser data-depart onclick={lancer(() => chanson.click())} disabled={occupe}>{t("bibliotheque.importerMorceau")}</button>
-  <button type="button" onclick={lancer(() => stems.click())} disabled={occupe}>{t("bibliotheque.importerStems")}</button>
-  <button type="button" onclick={lancer(() => zip.click())} disabled={occupe}>{t("bibliotheque.importerZip")}</button>
-  <button type="button" onclick={lancer(choisirDossier)} disabled={occupe}>{t("bibliotheque.importerDossier")}</button>
+  <button type="button" onclick={lancer(choisirDossier)} disabled={occupe}>{t("bibliotheque.importerMixJson")}</button>
 {/snippet}
 
 <main class="ecran" class:vierge={!mix} data-ecran ongeste={geste} onwheel={rouler}>
@@ -182,26 +171,6 @@
     onchange={() => input.files && actions.dossierChoisi(input.files)}
   />
   <input
-    bind:this={zip}
-    type="file"
-    accept=".zip,application/zip"
-    hidden
-    data-testid="zip-mix"
-    onchange={() => zip.files?.[0] && actions.zipChoisi(zip.files[0])}
-  />
-  <input
-    bind:this={stems}
-    type="file"
-    accept="audio/*"
-    multiple
-    hidden
-    data-testid="stems-mix"
-    onchange={() => {
-      if (stems.files) actions.stemsChoisis(stems.files);
-      stems.value = "";
-    }}
-  />
-  <input
     bind:this={chanson}
     type="file"
     accept="audio/*"
@@ -228,27 +197,7 @@
   {/if}
 
   {#if morceau}
-    <Morceau vue={morceau} {actions} {stemsPlutot} />
-  {/if}
-
-  {#if vue.stems}
-    <div class="panneau" role="dialog" aria-labelledby="titre-stems" data-testid="choix-stems">
-      <h2 class="question" id="titre-stems">{t("bibliotheque.stems.titre")}</h2>
-      {#each vue.stems as stem, i (i)}
-        <label>
-          {t("bibliotheque.stems.lane", { fichier: stem.nom })}
-          <select data-testid="lane" value={stem.lane} onchange={(e) => actions.choisirLane(i, Number(e.currentTarget.value))}>
-            {#each LANES as lane, code (lane)}
-              <option value={code}>{t(`bibliotheque.stems.${lane}`)}</option>
-            {/each}
-          </select>
-        </label>
-      {/each}
-      <div class="mots">
-        <button type="button" use:focaliser data-depart onclick={actions.importerStems}>{t("bibliotheque.stems.importer")}</button>
-        <button type="button" data-retour onclick={actions.annulerStems}>{t("bibliotheque.stems.annuler")}</button>
-      </div>
-    </div>
+    <Morceau vue={morceau} {actions} />
   {/if}
 
   {#if vue.suppression}

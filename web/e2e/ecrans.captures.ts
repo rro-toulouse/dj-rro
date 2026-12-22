@@ -14,6 +14,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { installerFauxHid } from "./faux-hid";
 import { installerFausseManette } from "./fausse-manette";
 import { entreesDuScript } from "./script";
+import { importerDossier } from "./dossier";
 
 const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
 const module = new WebAssembly.Module(
@@ -92,7 +93,7 @@ async function capturerLeJeu(
   await page.goto("/?test&contenu=/content-test/");
   await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
   await expect(page.getByTestId("mix")).toHaveCount(2, { timeout: 30_000 });
-  await page.getByTestId("dossier-mix").setInputFiles(golden("mixes/judge/euphoria"));
+  await importerDossier(page, golden("mixes/judge/euphoria"));
   await expect(page.getByTestId("mix")).toHaveCount(3, { timeout: 30_000 });
   await expect(page.getByTestId("fiche").getByTestId("importe-le")).toBeVisible();
   await capturer(page, "bibliotheque");

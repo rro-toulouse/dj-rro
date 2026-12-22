@@ -63,7 +63,45 @@ beforeEach(async () => {
   fautes = {};
 });
 
+describe("examiner, avant l'ajout d'un mix.json", () => {
+  it("propose le titre et l'artiste de mix.json, sans rien écrire", async () => {
+    const examen = await bibliotheque().examiner(avecMeta(golden("judge/taps"), "Titre lu"), "dossier");
+
+    expect(examen).toEqual({ titre: "Titre lu", artiste: "Artiste", deja: false });
+    expect(await stockage.mixes()).toEqual([]);
+    expect(disque.racine.chemins()).toEqual([]);
+  });
+
+  it("propose le nom du dossier quand mix.json n'a pas de titre", async () => {
+    const examen = await bibliotheque().examiner(avecMeta(golden("judge/taps"), "", ""), "Mon dossier");
+
+    expect(examen).toEqual({ titre: "Mon dossier", artiste: "", deja: false });
+  });
+
+  it("propose les noms de la Bibliothèque pour un Mix déjà là", async () => {
+    const b = bibliotheque();
+    await b.importer(golden("judge/taps"), { noms: { titre: "Renommé", artiste: "Moi" } });
+
+    expect(await b.examiner(golden("judge/taps"), "dossier")).toEqual({ titre: "Renommé", artiste: "Moi", deja: true });
+  });
+
+  it("refuse un Mix invalide avant toute saisie", async () => {
+    const source = golden("judge/taps");
+    source.delete("green.flac");
+
+    await expect(bibliotheque().examiner(source, "dossier")).rejects.toThrow();
+  });
+});
+
 describe("importer", () => {
+  it("garde le titre et l'artiste saisis, avec la même Empreinte", async () => {
+    const { empreinte } = await calculerEmpreintes(golden("judge/taps"));
+
+    const { entree } = await bibliotheque().importer(golden("judge/taps"), { noms: { titre: "Saisi", artiste: "Elle" } });
+
+    expect(entree).toMatchObject({ empreinte, titre: "Saisi", artiste: "Elle" });
+  });
+
   it("copie le Mix dans mixes/<empreinte>/ et ajoute son entrée", async () => {
     const source = golden("judge/taps");
     const { empreinte, charts } = await calculerEmpreintes(source);
