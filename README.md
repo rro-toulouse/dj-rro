@@ -26,7 +26,7 @@ The distribution tests run against the container: `npx playwright test -c playwr
 
 ## Turntables
 
-The game is played with the keyboard, an Xbox 360 DJ turntable (Gamepad API) or a Wii DJ turntable (WebHID). Connect and calibrate them from **Settings › Turntables**: see [Playing with a turntable](docs/joueur/platines.md).
+The game is played with the keyboard, an Xbox 360 DJ turntable (Gamepad API) or a Wii DJ turntable (WebHID). Connect and calibrate them from **Settings › Controls**: see [Playing with a turntable](docs/joueur/platines.md).
 
 ## Build from source
 

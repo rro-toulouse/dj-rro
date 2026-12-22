@@ -20,7 +20,7 @@ The **Démo** workflow runs on a `v*` tag, the same as the GHCR image's, or by h
 - started from `main` or on a tag, it deploys to production (`dj-rro.party`);
 - started from another branch, it creates a preview at `<hash>.dj-rro.pages.dev`.
 
-**Settings › Version** shows the Git tag of the build. Both workflows pass it in `RRO_VERSION`, and the
+The bottom of the **Settings** shows the Git tag of the build. Both workflows pass it in `RRO_VERSION`, and the
 distribution tests check it. Without `RRO_VERSION`, the build uses `git describe --tags --always`, or `dev`
 where Git is absent (an image built locally; `docker build --build-arg RRO_VERSION=<tag>` sets it).
 

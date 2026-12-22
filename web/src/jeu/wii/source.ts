@@ -1,7 +1,7 @@
 // La découverte de la platine Wii par WebHID (PRD M15, ticket 3), source du registre des Input
 // Devices :
 // - au chargement, une Wiimote déjà autorisée est rouverte sans sélecteur (`getDevices`) ;
-// - la première fois, le joueur la choisit dans la section « Platines » des Réglages
+// - la première fois, le joueur la choisit dans la section « Commandes » des Réglages
 //   (`requestDevice`, qui demande un geste) ;
 // - `connect` (un bouton appuyé après une veille) la rouvre et refait l'init ; `disconnect` la marque
 //   débranchée. Une fois connue, la platine reste dans le registre, débranchée ou non.
@@ -60,7 +60,7 @@ export class SourceWii {
     };
   };
 
-  /** Ce que la section « Platines » des Réglages dit de la Wii ; `null` avant toute Wiimote. */
+  /** Ce que la section « Commandes » des Réglages dit de la Wii ; `null` avant toute Wiimote. */
   get etat(): Message | null {
     const p = this.platine;
     if (p === null) {

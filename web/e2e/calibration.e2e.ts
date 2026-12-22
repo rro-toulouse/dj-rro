@@ -49,6 +49,7 @@ test.describe("navigateur en anglais (PRD M18)", () => {
     await page.goto("/");
     await page.getByTestId("ecran-titre").click();
     await page.getByRole("button", { name: /^(Settings|Réglages)$/ }).click();
+    await page.getByRole("button", { name: /^(Langue|Language)$/ }).click();
     await page.getByTestId("langue").selectOption("fr");
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await page.goto("/calibration.html");

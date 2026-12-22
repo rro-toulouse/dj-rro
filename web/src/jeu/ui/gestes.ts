@@ -17,13 +17,25 @@ const visible = (e: HTMLElement) => e.tabIndex >= 0 && !e.matches(":disabled") &
 export const champDeTexte = (e: Element | null): boolean =>
   e instanceof HTMLInputElement && !["checkbox", "range", "button", "file"].includes(e.type);
 
+const navigables = (portee: ParentNode): HTMLElement[] =>
+  [...portee.querySelectorAll<HTMLElement>(NAVIGABLES)].filter(visible);
+
+/** Déplace le focus de `pas` dans `portee`, depuis `depart` ; sans départ, sur le premier élément. */
+export function defilerDans(portee: ParentNode, depart: HTMLElement | null, pas: number): void {
+  const liste = navigables(portee);
+  const i = depart ? liste.indexOf(depart) : -1;
+  const suivant = liste[i < 0 ? 0 : Math.max(0, Math.min(liste.length - 1, i + pas))];
+  suivant?.focus();
+  suivant?.scrollIntoView({ block: "nearest" });
+}
+
 export function appliquerGeste(racine: ParentNode, geste: Geste): void {
   const dialogue = [...racine.querySelectorAll<HTMLElement>("[role=dialog], [role=alertdialog]")].at(-1);
   const portee = dialogue ?? racine.querySelector<HTMLElement>("[data-ecran]");
   if (!portee || (!dialogue && !portee.dispatchEvent(new CustomEvent("geste", { detail: geste, cancelable: true })))) {
     return;
   }
-  const liste = [...portee.querySelectorAll<HTMLElement>(NAVIGABLES)].filter(visible);
+  const liste = navigables(portee);
   const actif = liste.find((e) => e === document.activeElement);
   switch (geste.type) {
     case "defiler": {

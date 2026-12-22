@@ -10,9 +10,10 @@ async function ouvrirReglages(page: Page): Promise<void> {
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: /^(Settings|Réglages)$/ }).click();
   await expect(page.getByTestId("reglages")).toBeVisible();
+  await page.getByRole("button", { name: /^(Langue|Language)$/ }).click();
 }
 
-const titre = (page: Page) => page.getByTestId("section-langue").getByRole("heading");
+const titre = (page: Page) => page.getByRole("button", { name: /^(Langue|Language)$/ });
 
 test.describe("navigateur en anglais", () => {
   test.use({ locale: "en-US" });

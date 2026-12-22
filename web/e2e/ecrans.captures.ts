@@ -4,7 +4,7 @@
 // par git), une série par appel : `RRO_CAPTURES=avant npm run captures`, `courantes` par défaut.
 //
 // Les écrans : la Bibliothèque vide puis avec des Mix (livrés, de /content-test/, et un Mix importé), une
-// erreur affichée (un Mix invalide importé), les Playlists, les Réglages de haut en bas, la
+// erreur affichée (un Mix invalide importé), les Playlists, les Réglages section par section, la
 // calibration d'une platine (fausse API Gamepad et faux WebHID), la Partie avec le HUD, la pause, l'écran
 // de fin et `calibration.html`.
 
@@ -116,22 +116,25 @@ async function capturerLeJeu(
   await bouton(page, "Cancel", "Annuler").click();
   await bouton(page, "Back", "Retour").click();
 
-  // Réglages, de haut en bas : la manette n°1 est une platine.
+  // Réglages, section par section : la manette n°1 est une platine.
   await bouton(page, "Settings", "Réglages").click();
   await expect(page.getByTestId("reglages")).toBeVisible();
+  await capturer(page, "reglages-son");
+  await bouton(page, "Language", "Langue").click();
+  await capturer(page, "reglages-langue");
+  await bouton(page, "Save", "Sauvegarde").click();
+  await capturer(page, "reglages-sauvegarde");
+  await bouton(page, "Controls", "Commandes").click();
   await page.getByTestId("manette-0").check();
   await expect(page.getByTestId("platine-wii")).not.toBeEmpty({ timeout: 30_000 });
-  const reglages = page.getByTestId("reglages");
-  const { scrollHeight, clientHeight } = await reglages.evaluate((e) => ({ scrollHeight: e.scrollHeight, clientHeight: e.clientHeight }));
-  for (let haut = 0, n = 1; ; haut += clientHeight - 100, n++) {
-    await reglages.evaluate((e, y) => e.scrollTo(0, y), haut);
-    await capturer(page, `reglages-${n}`);
-    if (haut + clientHeight >= scrollHeight) break;
-  }
+  await capturer(page, "reglages-commandes");
+  await bouton(page, "Keyboard keys", "Touches du clavier").click();
+  await page.getByTestId("touche-scratchArriere").scrollIntoViewIfNeeded();
+  await capturer(page, "reglages-clavier");
 
   // Calibration de la platine active (la Wii, prise d'abord en automatique) : la première étape,
   // puis son aperçu.
-  await page.getByTestId("platines").getByRole("button", { name: /^(Calibrate|Calibrer)/ }).click();
+  await page.getByTestId("reglages").getByRole("button", { name: /^(Calibrate|Calibrer)/ }).click();
   await expect(page.getByTestId("calibration-etape")).toBeVisible();
   await capturer(page, "calibration-platine");
   await bouton(page, "Start", "Commencer").click();

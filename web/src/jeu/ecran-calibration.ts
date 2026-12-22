@@ -1,5 +1,5 @@
 // L'écran guidé de la calibration des platines (PRD M15, ticket 4) : un seul écran, dans
-// l'application, ouvert par « Calibrer » dans la section « Platines » des Réglages. Il enchaîne les
+// l'application, ouvert par « Calibrer » dans la section « Commandes » des Réglages. Il enchaîne les
 // étapes que déclare la capacité `calibration` de l'Input Device actif, déjà ouvert : pour chacune,
 // la consigne, puis la mesure entre « Commencer » et « Valider ». Une étape dont la mesure ne suffit
 // pas est à refaire ; à la fin, la calibration produite est gardée dans les Réglages.

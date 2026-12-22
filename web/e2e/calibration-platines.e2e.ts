@@ -1,5 +1,5 @@
 // Calibration des platines dans la page du jeu (PRD M15, ticket 4, CA-8) : l'écran guidé, ouvert
-// par « Calibrer » dans la section « Platines » des Réglages, produit une calibration qui est relue
+// par « Calibrer » dans la section « Commandes » des Réglages, produit une calibration qui est relue
 // après un rechargement.
 // - Platine Xbox 360 : une fausse API Gamepad, installée avant le jeu, dont le test règle les axes ;
 // - Platine Wii : le faux `navigator.hid` (faux-hid.ts), qui rejoue les captures WebHID.
@@ -38,11 +38,13 @@ test("CA-8 : la platine Xbox 360 se calibre par l'écran guidé, et sa calibrati
   await page.addInitScript(installerFausseManette);
   await page.goto("/?test");
   await page.getByRole("button", { name: "Réglages" }).click();
-  await expect(page.getByTestId("calibration-xbox")).toHaveText(
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await expect(page.getByTestId("calibration-gardee")).toHaveCount(0);
+  await page.getByTestId("manette-0").check();
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(
     "Platine Xbox 360 : réglages par défaut (pas encore calibrée)",
   );
-  await page.getByTestId("manette-0").check();
-  await expect(page.getByTestId("input-device-actif")).toContainText("Actif : Platine Xbox 360 (manette n°1).");
+  await expect(page.getByTestId("input-device-actif")).toContainText("Actif : Platine Xbox 360 (manette n°1)");
 
   await page.getByRole("button", { name: "Calibrer : Platine Xbox 360 (manette n°1)" }).click();
   await etape(page, "Étape 1 sur 3 : Repos", async () => {
@@ -65,11 +67,13 @@ test("CA-8 : la platine Xbox 360 se calibre par l'écran guidé, et sa calibrati
   await expect(resultat).toHaveText(/^Calibration gardée : 1 unité = \d,\d{4} tour\/s · Crossfader de −30000 à 30000 · zone morte ±1$/);
   const garde = (await resultat.textContent())!.replace("Calibration gardée : ", "");
   await page.getByRole("button", { name: "Terminer" }).click();
-  await expect(page.getByTestId("calibration-xbox")).toHaveText(`Platine Xbox 360 : ${garde}`);
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine Xbox 360 : ${garde}`);
+  await expect(page.getByRole("button", { name: "Calibrer : Platine Xbox 360 (manette n°1)" })).toBeFocused();
 
   await page.reload();
   await page.getByRole("button", { name: "Réglages" }).click();
-  await expect(page.getByTestId("calibration-xbox")).toHaveText(`Platine Xbox 360 : ${garde}`);
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine Xbox 360 : ${garde}`);
   // La platine relit cette calibration : le Crossfader à sa borne mesurée donne −1.
   await expect(page.getByTestId("input-device-actif")).toContainText("Platine Xbox 360");
   const crossfader = await page.evaluate(async () => {
@@ -102,6 +106,7 @@ test("CA-8 : la platine Wii se calibre sur les captures rejouées, et sa calibra
   await page.addInitScript(installerFauxHid, { autorisee: true, installer: true });
   await page.goto("/?test");
   await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
   await expect(page.getByTestId("platine-wii")).toHaveText("Platine Wii connectée.", { timeout: 30_000 });
 
   await page.getByRole("button", { name: "Calibrer : Platine Wii" }).click();
@@ -121,7 +126,8 @@ test("CA-8 : la platine Wii se calibre sur les captures rejouées, et sa calibra
 
   await page.reload();
   await page.getByRole("button", { name: "Réglages" }).click();
-  await expect(page.getByTestId("calibration-wii")).toHaveText(`Platine Wii : ${garde}`);
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine Wii : ${garde}`);
   expect(erreurs).toEqual([]);
 });
 
