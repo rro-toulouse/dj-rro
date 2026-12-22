@@ -19,31 +19,38 @@ for (const chemin of ["/", "/calibration.html", "/banc.html", "/404.html"]) {
   });
 }
 
-test("l'icône d'onglet est la version claire du logo : du blanc sur fond transparent", async ({ page }) => {
-  await page.goto("/404.html");
-  const pixels = await page.evaluate(async () => {
-    const img = new Image();
-    img.src = document.querySelector<HTMLLinkElement>('head link[rel="icon"]')!.href;
-    await img.decode();
-    const toile = document.createElement("canvas");
-    toile.width = toile.height = 64;
-    const ctx = toile.getContext("2d")!;
-    ctx.drawImage(img, 0, 0, 64, 64);
-    const { data } = ctx.getImageData(0, 0, 64, 64);
-    let transparents = 0;
-    let blancs = 0;
-    let colores = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3]! === 0) transparents++;
-      // Sous une faible opacité, le canvas arrondit les couleurs : seuls les pixels pleins comptent.
-      else if (data[i + 3]! > 200) {
-        if (Math.min(data[i]!, data[i + 1]!, data[i + 2]!) > 250) blancs++;
-        else colores++;
+// La version claire du logo sur un navigateur sombre, la version foncée sur un navigateur clair.
+for (const { theme, couleur } of [
+  { theme: "dark", couleur: [0xff, 0xff, 0xff] },
+  { theme: "light", couleur: [0x14, 0x11, 0x1f] },
+] as const) {
+  test(`l'icône d'onglet contraste avec un navigateur en thème ${theme}, sur fond transparent`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto("/404.html");
+    const pixels = await page.evaluate(async (couleur) => {
+      const img = new Image();
+      img.src = document.querySelector<HTMLLinkElement>('head link[rel="icon"]')!.href;
+      await img.decode();
+      const toile = document.createElement("canvas");
+      toile.width = toile.height = 64;
+      const ctx = toile.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 64, 64);
+      const { data } = ctx.getImageData(0, 0, 64, 64);
+      let transparents = 0;
+      let attendus = 0;
+      let autres = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3]! === 0) transparents++;
+        // Sous une faible opacité, le canvas arrondit les couleurs : seuls les pixels pleins comptent.
+        else if (data[i + 3]! > 200) {
+          if (couleur.every((c, k) => Math.abs(data[i + k]! - c) <= 4)) attendus++;
+          else autres++;
+        }
       }
-    }
-    return { transparents, blancs, colores };
+      return { transparents, attendus, autres };
+    }, couleur);
+    expect(pixels.autres).toBe(0);
+    expect(pixels.attendus).toBeGreaterThan(200);
+    expect(pixels.transparents).toBeGreaterThan(1000);
   });
-  expect(pixels.colores).toBe(0);
-  expect(pixels.blancs).toBeGreaterThan(200);
-  expect(pixels.transparents).toBeGreaterThan(1000);
-});
+}
