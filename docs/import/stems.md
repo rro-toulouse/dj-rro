@@ -35,7 +35,7 @@ One Import runs at a time, its check included, and no Performance starts meanwhi
 
 - The length, 30 s to 10 min, is checked right after decoding, before any other computation.
 - A Song already in the Library (SHA-256 of its file, kept in the entry) gives a warning.
-- Without WebGPU, the player confirms an estimated time, or imports three Stems instead.
+- Without WebGPU, or when the graphics adapter lacks `shader-f16` (the model is in fp16), the player confirms an estimated time, or imports three Stems instead.
 - The model and the WASM of `onnxruntime-web` come from the content origin at the first Import, under `modeles/<sha256>/<name>`. Their SHA-256, in `web/src/separation/modele.json`, is checked, and they are kept in the OPFS. The WASM is not shipped with the game: it is larger than the file limit of Cloudflare Pages.
 - The separation runs in a Web Worker at 44.1 kHz (`web/src/separation/`), then the three Lanes are resampled to 48 kHz. Cancelling stops the Worker. Closing the tab asks for confirmation.
 
