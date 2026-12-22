@@ -18,6 +18,7 @@ import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vite";
+import { versionDuBuild } from "./scripts/version";
 
 const ISOLATION = {
   "Cross-Origin-Opener-Policy": "same-origin",
@@ -163,6 +164,7 @@ function sansWasmOnnx(): Plugin {
 }
 
 export default defineConfig({
+  define: { __RRO_VERSION__: JSON.stringify(versionDuBuild()) },
   plugins: [svelte(), routeGolden(), routeContenuDeTest(), copieDuContenu(), sansWasmOnnx()],
   // Les Workers ne prennent pas les plugins du jeu : ils importent i18n, dont les runes Svelte se compilent.
   worker: { plugins: () => [svelte(), sansWasmOnnx()] },

@@ -1,7 +1,7 @@
 <!--
   L'écran des réglages (PRD M16, ticket 4) : offsets (avec le lien vers la calibration), Input Device
   actif (« Platines », PRD M15, ticket 0, la déclaration des platines Xbox 360, ticket 1, et la calibration, ticket 4), clavier,
-  volume, langue (PRD M18), espace occupé, état de la persistance, et export et import de la sauvegarde (ticket 6).
+  volume, langue (PRD M18), espace occupé, état de la persistance, export et import de la sauvegarde (ticket 6), et version du jeu.
   En style Signal (ADR 0021) : les sections en géant à gauche, leur contenu défile à droite. Fine couche : la vue vient d'EcranReglages.
 -->
 <script lang="ts">
@@ -24,6 +24,7 @@
     { id: "langue", cle: "langue.titre" },
     { id: "stockage", cle: "reglages.stockage.titre" },
     { id: "sauvegarde", cle: "reglages.sauvegarde.titre" },
+    { id: "version", cle: "reglages.version.titre" },
   ] as const;
   const sections = $derived(SECTIONS.filter((s) => (s.id !== "platines" || vue.platines) && (s.id !== "sauvegarde" || vue.sauvegarde)));
   let courante = $state<string>("latence");
@@ -242,6 +243,10 @@
       </section>
     {/if}
 
+    <section data-section="version">
+      <h3>{t("reglages.version.titre")}</h3>
+      <p data-testid="version">{vue.version}</p>
+    </section>
   {/if}
   </div>
   {#if !vue.calibration}

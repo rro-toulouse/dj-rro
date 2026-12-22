@@ -63,6 +63,17 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   expect(erreurs).toEqual([]);
 });
 
+test("la section Version affiche la version du jeu, et son mot du menu y mène", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("ecran-titre").click();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  const mot = page.getByRole("button", { name: "Version", exact: true });
+  await mot.click();
+  await expect(page.getByTestId("version")).toBeInViewport();
+  await expect(page.getByTestId("version")).toHaveText(/^(v\d|[0-9a-f]{7}|dev)/);
+  await expect(mot).toHaveClass(/courante/);
+});
+
 test("la section Platines choisit l'Input Device actif, et le choix survit à un rechargement (PRD M15, ticket 0)", async ({
   page,
 }) => {

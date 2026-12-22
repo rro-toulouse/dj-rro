@@ -24,6 +24,9 @@ env:
   PROJET_PAGES: dj-rro
   BUCKET_CONTENU: dj-rro-content
   WRANGLER_VERSION: 4.171.1
+  # La version affichée dans les Réglages, et vérifiée par les tests de distribution : le tag Git.
+  # Vide hors d'un tag : le build prend `git describe`.
+  RRO_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
 jobs:
   deployer:

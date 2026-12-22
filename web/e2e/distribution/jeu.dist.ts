@@ -58,6 +58,16 @@ test("la démonstration joue sans erreur ni requête hors de la liste blanche", 
   expect(suivi.horsListe).toEqual([]);
 });
 
+// La version du build publié : le tag Git, donné par le workflow. Sans `RRO_VERSION`, non vérifiée.
+test("les Réglages affichent le tag de la version", async ({ page }) => {
+  const version = process.env.RRO_VERSION ?? "";
+  test.skip(version === "", "RRO_VERSION absent : pas de version attendue.");
+  await page.goto("/");
+  await page.getByTestId("ecran-titre").click();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await expect(page.getByTestId("version")).toHaveText(version);
+});
+
 test("la page de calibration est servie isolée", async ({ page }) => {
   await page.goto("/calibration.html");
 

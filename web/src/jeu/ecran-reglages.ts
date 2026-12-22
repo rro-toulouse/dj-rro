@@ -4,6 +4,7 @@
 // (PRD M18) ; l'interface Svelte (ui/Reglages.svelte) l'affiche et renvoie les actions.
 
 import { offsets } from "../calibration/ecran";
+import { VERSION } from "../distribution/version";
 import type { ReglageLangue } from "../i18n/langues";
 import { message, type Message } from "../i18n/message";
 import { EcranCalibration, type VueCalibration } from "./ecran-calibration";
@@ -114,6 +115,8 @@ export interface VueReglages {
   alerte: Message | null;
   /** L'export et l'import de la sauvegarde ; `null` sans stockage gardé. */
   sauvegarde: VueSauvegarde | null;
+  /** Le tag Git du build. */
+  version: string;
   /** L'écran guidé de la calibration des platines, `null` s'il est fermé. */
   calibration: VueCalibration | null;
 }
@@ -278,6 +281,7 @@ export class EcranReglages {
           ? message("reglages.stockage.effacable")
           : null,
       sauvegarde: this.reglages.persistants && this.sauvegarde ? this.sauvegarde.vue() : null,
+      version: VERSION,
       calibration: this.calibration?.vue() ?? null,
     };
   }
