@@ -277,7 +277,8 @@ describe("remplacer les Charts d'un Mix (#13)", () => {
     expect((await stockage.playlist("p"))!.mix).toEqual([entree.empreinte, "autre", entree.empreinte]);
     const fichiers = await b.fichiers(entree.empreinte);
     for (const stem of ["green.flac", "blue.flac", "red.flac"]) {
-      expect(new Uint8Array(await fichiers.get(stem)!.arrayBuffer())).toEqual(new Uint8Array(await source.get(stem)!.arrayBuffer()));
+      // `toEqual` compare un Stem élément par élément : plusieurs secondes en CI.
+      expect(Buffer.from(await fichiers.get(stem)!.arrayBuffer()).equals(Buffer.from(await source.get(stem)!.arrayBuffer())), stem).toBe(true);
     }
   });
 
