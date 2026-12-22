@@ -129,6 +129,7 @@ async function lancer(): Promise<void> {
       signal: (etat, dt) => signal.frame(renderer, etat, dt),
       geste: (geste) => ui?.geste(geste),
       titre: reglages.titre,
+      surReglages: reglages.reglages,
       afficher: (vue) => ui?.afficher(vue),
       debug: reglages.debug,
       reglages: reglagesJoueur,
@@ -136,6 +137,12 @@ async function lancer(): Promise<void> {
     },
     import.meta.env.BASE_URL,
   );
+  if (reglages.reglages) {
+    // Recharger la page repart de l'écran titre.
+    const adresse = new URL(location.href);
+    adresse.searchParams.delete("reglages");
+    history.replaceState(history.state, "", adresse);
+  }
   // tsc ne lit pas les .svelte : `afficher` et `geste` sont les exports d'Interface.svelte.
   ui = mount(Interface, { target: element("app"), props: { initiale: vueVide(reglages.titre), actions: partie.actions } }) as unknown as InterfaceMontee;
   if (reglages.test) {
