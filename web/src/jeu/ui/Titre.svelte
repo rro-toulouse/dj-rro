@@ -4,13 +4,14 @@
 -->
 <script lang="ts">
   import { t } from "../../i18n/i18n.svelte";
+  import logo from "./logo-clair.svg";
 
   const { entrer }: { entrer: () => void } = $props();
 </script>
 
 <main class="ecran" data-ecran data-testid="ecran-titre">
   <button type="button" onclick={entrer}>
-    <span class="nom">{t("bibliotheque.titre")}</span>
+    <img src={logo} alt={t("bibliotheque.titre")} />
     <span>{t("bibliotheque.invite")}</span>
   </button>
 </main>
@@ -27,10 +28,9 @@
     border: 0;
     font-size: 4.4vh;
   }
-  .nom {
-    font-size: 50vh;
-    line-height: 0.8;
-    font-weight: 800;
-    color: #fff;
+  /* Le logo est 2,3 fois plus large que haut : en vh pour un écran large, en vw pour un étroit. */
+  img {
+    display: block;
+    width: min(80vw, 130vh);
   }
 </style>

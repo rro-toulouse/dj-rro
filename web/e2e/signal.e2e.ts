@@ -25,6 +25,18 @@ async function importer(page: Page, ...mixes: string[]): Promise<void> {
   }
 }
 
+test("l'écran titre montre le logo, entier dans la fenêtre, en grand comme en étroit", async ({ page }) => {
+  await page.goto("/?test&titre&contenu=/content-vide/");
+  const logo = page.getByTestId("ecran-titre").getByRole("img", { name: "dj-rro" });
+  await expect(logo).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  for (const taille of [{ width: 1280, height: 720 }, { width: 2560, height: 720 }, { width: 600, height: 900 }]) {
+    await page.setViewportSize(taille);
+    await expect(logo).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("ecran-titre").getByText("Appuie sur une touche ou clique")).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("l'écran titre s'ouvre d'une touche ; l'Extrait du Mix choisi joue et anime l'onde de chaque Stem", async ({ page }) => {
   await page.goto("/?test&titre&contenu=/content-vide/");
   await expect(page.getByTestId("ecran-titre")).toBeVisible({ timeout: 30_000 });
