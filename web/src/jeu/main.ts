@@ -122,7 +122,10 @@ async function lancer(): Promise<void> {
   const partie = new Jeu(
     {
       scene: nouvelleScene,
-      rendre: () => composer.render(),
+      rendre: () => {
+        signal.interrompre();
+        composer.render();
+      },
       signal: (etat, dt) => signal.frame(renderer, etat, dt),
       geste: (geste) => ui?.geste(geste),
       titre: reglages.titre,

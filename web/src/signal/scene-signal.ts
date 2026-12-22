@@ -147,6 +147,11 @@ export class SceneSignal {
     this.dessiner(renderer, performance.now());
   }
 
+  /** Les menus laissent l'écran à la Partie. */
+  interrompre(): void {
+    this.cadence.interrompre();
+  }
+
   /** Dessine, si la cadence le permet ; sinon, l'image d'avant reste. */
   private dessiner(renderer: WebGLRenderer, t: number): void {
     const gl = renderer.getContext() as WebGL2RenderingContext;

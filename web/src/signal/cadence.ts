@@ -27,6 +27,12 @@ export class Cadence {
     return t >= this.reprise;
   }
 
+  /** Le Signal n'est plus demandé (une Partie) : le dessin en cours n'est plus chronométré, sa durée
+   * compterait toute l'interruption. */
+  interrompre(): void {
+    this.depart = null;
+  }
+
   /** Un dessin part à `t` ; `true` s'il est à chronométrer. */
   dessinee(t: number): boolean {
     if (this.depart !== null) {
