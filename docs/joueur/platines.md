@@ -1,10 +1,10 @@
 # Playing with a turntable
 
-The game is played with the keyboard, the Xbox 360 turntable and the Wii turntable. A single device drives the Performance: the one chosen in **Settings › Turntables**. In "Automatic" mode, a connected turntable wins over the keyboard. Escape always pauses the Performance, whatever the device.
+The game is played with the keyboard, the Xbox 360 turntable and the Wii turntable. A single device drives the Performance: the one chosen in **Settings › Controls**. In "Automatic" mode, a connected turntable wins over the keyboard. Escape always pauses the Performance, whatever the device.
 
 ## In the menus
 
-Every menu can be used from the turntable. The keyboard does the same with the keys set in **Settings › Keyboard** (defaults below).
+Every menu can be used from the turntable. The keyboard does the same with the keys set in **Settings › Controls**, under "Keyboard keys" (defaults below).
 
 | Turntable | Keyboard | Menus |
 |---|---|---|
@@ -32,7 +32,7 @@ The game reads the turntable through the browser's Gamepad API (Chrome, Edge or 
 
 The browser sees the turntable as an ordinary Xbox 360 controller: it cannot tell them apart. So you have to tell it which controller is the turntable.
 
-1. Open **Settings › Turntables**.
+1. Open **Settings › Controls**.
 2. Under "Xbox 360 turntable", the controllers seen are listed: "Controller 1", "Controller 2", and so on. Tick **is a turntable** next to yours. If you only have one controller connected, it is number 1.
 3. The "Device" choice then switches to "Xbox 360 turntable (controller N)" in Automatic mode. You can also choose it explicitly.
 
@@ -89,7 +89,7 @@ Dolphin's "Refresh", "Sync" and "Reset" buttons are not used here: the pairing h
 ### Choosing the Wiimote in the game (once only)
 
 1. Check that Dolphin is closed, and press a button on the Wiimote to wake it up.
-2. In the game, open **Settings › Turntables**. Under "Wii turntable", click **"Choose the Wii turntable…"**.
+2. In the game, open **Settings › Controls**. Under "Wii turntable", click **"Choose the Wii turntable…"**.
 3. The browser opens a small window with the devices found. Choose **"Nintendo RVL-CNT-01"** (or a similar name), then **Connect**.
 4. The setting shows "Wii turntable connected.", and "Active: Wii turntable".
 
@@ -115,10 +115,10 @@ The calibration is kept with the other settings, and is included in the save exp
 
 ### Calibrating
 
-1. Connect the turntable as described above, and check that it drives the game: **Settings › Turntables** shows "Active: Xbox 360 turntable (controller N)" or "Active: Wii turntable".
-2. Under "Calibration", click **"Calibrate: …"**. The button calibrates the active device: to calibrate the other turntable, choose it first in "Device".
+1. Connect the turntable as described above, and check that it drives the game: **Settings › Controls** shows "Active: Xbox 360 turntable (controller N)" or "Active: Wii turntable".
+2. Below it, click **"Calibrate: …"**. The button calibrates the active device: to calibrate the other turntable, choose it first in "Device".
 3. The screen gives one step at a time. For each one: read the instruction, click **Start**, make the gesture, then click **Confirm**. During the gesture, a line shows what the game reads: if it does not move, the turntable is not responding.
-4. At the end, the screen shows the saved calibration. Click **Done**. The "Calibration" section of the Settings shows it too.
+4. At the end, the screen shows the saved calibration. Click **Done**. **Settings › Controls** shows it too, while that turntable is the active device.
 
 **Cancel** (or Escape) leaves the screen without changing anything: the previous calibration stays.
 

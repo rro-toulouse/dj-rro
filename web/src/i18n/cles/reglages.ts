@@ -17,6 +17,7 @@ declare module "../types" {
       "clavier.parDefaut": never;
       "clavier.pause": never;
       "clavier.titre": never;
+      "commandes.titre": never;
       "latence.calibrer": never;
       "latence.titre": never;
       "platines.absent": "appareil";
@@ -24,17 +25,13 @@ declare module "../types" {
       "platines.appareil": never;
       "platines.aucuneManette": never;
       "platines.automatique": never;
-      "platines.calibration": never;
       "platines.calibrationWii": "calibration";
       "platines.calibrationXbox": "calibration";
-      "platines.choisirPourCalibrer": never;
       "platines.choisirWii": never;
       "platines.debranchee": "appareil";
       "platines.estPlatine": "manette";
-      "platines.guide": never;
       "platines.manette": "id" | "n";
       "platines.pasCalibree": never;
-      "platines.titre": never;
       "platines.wii": never;
       "platines.xbox": never;
       "retour": never;
@@ -59,7 +56,6 @@ declare module "../types" {
       "stockage.effacable": never;
       "stockage.inconnu": never;
       "stockage.indisponible": never;
-      "stockage.titre": never;
       "stockage.utilise": "utilise";
       "stockage.utiliseSur": "quota" | "utilise";
       "titre": never;

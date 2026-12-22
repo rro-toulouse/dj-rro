@@ -74,11 +74,7 @@ describe("EcranReglages : Platines (PRD M15, ticket 0)", () => {
       actif: "Platine Wii",
       manettes: [],
       wii: null,
-      calibrer: null,
-      calibrations: {
-        xbox: "Platine Xbox 360 : réglages par défaut (pas encore calibrée)",
-        wii: "Platine Wii : réglages par défaut (pas encore calibrée)",
-      },
+      calibration: null,
     });
   });
 
@@ -113,7 +109,7 @@ describe("EcranReglages : Platines (PRD M15, ticket 0)", () => {
     expect(ecrit(e.vue().platines?.actif)).toBe("Platine Wii");
   });
 
-  it("n'a pas de section Platines sans registre", async () => {
+  it("ne montre pas de platines sans registre", async () => {
     const { ecran: e } = await ecran();
     expect(e.vue().platines).toBeNull();
   });
@@ -308,12 +304,15 @@ describe("EcranReglages : calibration des platines (PRD M15, ticket 4)", () => {
     return { reglages, calibration, appareils, ecran: new EcranReglages(reglages, null, PERSISTANT, null, appareils) };
   }
 
-  it("propose de calibrer l'Input Device actif s'il a la capacité calibration", async () => {
+  it("montre la calibration de l'Input Device actif, et seulement la sienne, s'il se calibre", async () => {
     const { ecran: e, appareils } = await avecXbox();
-    expect(ecrit(e.vue().platines?.calibrer)).toBe("Platine Xbox 360 (manette n°1)");
+    expect(ecrite(e.vue().platines?.calibration)).toEqual({
+      appareil: "Platine Xbox 360 (manette n°1)",
+      etat: "Platine Xbox 360 : réglages par défaut (pas encore calibrée)",
+    });
     expect(e.vue().calibration).toBeNull();
     appareils.choisir("clavier");
-    expect(e.vue().platines?.calibrer).toBeNull();
+    expect(e.vue().platines?.calibration).toBeNull();
     e.calibrer();
     expect(e.vue().calibration).toBeNull();
   });
@@ -326,7 +325,7 @@ describe("EcranReglages : calibration des platines (PRD M15, ticket 4)", () => {
     await e.validerEtape();
     expect(e.vue().calibration?.etat).toBe("fini");
     expect(reglages.calibrationXbox).toEqual(XBOX);
-    expect(ecrit(e.vue().platines?.calibrations.xbox)).toBe(
+    expect(ecrit(e.vue().platines?.calibration?.etat)).toBe(
       "Platine Xbox 360 : 1 unité = 0,0400 tour/s · Crossfader de −30000 à 31000 · zone morte ±2",
     );
     e.fermerCalibration();

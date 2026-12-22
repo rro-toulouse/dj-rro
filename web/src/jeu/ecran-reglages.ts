@@ -1,5 +1,5 @@
 // L'écran des réglages (PRD M16, ticket 4) : offsets (avec le lien vers la calibration), Input
-// Device actif (section « Platines », PRD M15, ticket 0, et son écran de calibration guidé, ticket 4), mapping du clavier, volume général, espace occupé, état de la persistance, et l'export et l'import de la
+// Device actif (section « Commandes », PRD M15, ticket 0, et son écran de calibration guidé, ticket 4), mapping du clavier, volume général, espace occupé, état de la persistance, et l'export et l'import de la
 // sauvegarde (ticket 6). La vue est calculée ici, en messages des catalogues `reglages` et `platines`
 // (PRD M18) ; l'interface Svelte (ui/Reglages.svelte) l'affiche et renvoie les actions.
 
@@ -74,7 +74,7 @@ export interface ManettesDeclarables {
   declarer(indices: readonly number[]): void;
 }
 
-/** La section « Platines » : le choix de l'Input Device actif. */
+/** Les platines de la section « Commandes » : le choix de l'Input Device actif. */
 export interface VuePlatines {
   /** La valeur de l'option choisie. */
   choix: string;
@@ -86,10 +86,8 @@ export interface VuePlatines {
   /** Où en est la platine Wii (`null` avant tout choix) ; `null` sans WebHID : pas de bouton pour
    * la choisir (PRD M15, ticket 3). */
   wii: { etat: Message | null } | null;
-  /** Le nom de l'Input Device actif s'il se calibre (bouton « Calibrer »), sinon `null`. */
-  calibrer: Message | null;
-  /** La calibration gardée de chaque type de platine, en une ligne. */
-  calibrations: { xbox: Message; wii: Message };
+  /** Le nom de l'Input Device actif et sa calibration gardée, en une ligne ; `null` s'il ne se calibre pas. */
+  calibration: { appareil: Message; etat: Message } | null;
 }
 
 /** La découverte de la platine Wii par WebHID, vue des Réglages (`SourceWii`). */
@@ -307,19 +305,32 @@ export class EcranReglages {
       platine: m.platine,
     }));
     const actif = this.appareils.actif;
-    const { xbox, wii } = this.reglages.calibrations;
     return {
       choix: choix ?? "",
       options,
       actif: actif.nom,
       manettes,
       wii: this.wii ? { etat: this.wii.etat } : null,
-      calibrer: typeCalibrable(actif) === null ? null : actif.nom,
-      calibrations: {
-        xbox: message("reglages.platines.calibrationXbox", { calibration: xbox ? decrireCalibrationXbox(xbox) : PAS_CALIBREE }),
-        wii: message("reglages.platines.calibrationWii", { calibration: wii ? decrireCalibrationWii(wii) : PAS_CALIBREE }),
-      },
+      calibration: this.calibrationGardee(actif),
     };
+  }
+
+  private calibrationGardee(appareil: InputDevice): VuePlatines["calibration"] {
+    const { xbox, wii } = this.reglages.calibrations;
+    switch (typeCalibrable(appareil)) {
+      case "xbox":
+        return {
+          appareil: appareil.nom,
+          etat: message("reglages.platines.calibrationXbox", { calibration: xbox ? decrireCalibrationXbox(xbox) : PAS_CALIBREE }),
+        };
+      case "wii":
+        return {
+          appareil: appareil.nom,
+          etat: message("reglages.platines.calibrationWii", { calibration: wii ? decrireCalibrationWii(wii) : PAS_CALIBREE }),
+        };
+      case null:
+        return null;
+    }
   }
 
   private garderMapping(): void {

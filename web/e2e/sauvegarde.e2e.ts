@@ -74,6 +74,7 @@ async function remplir(page: Page): Promise<void> {
 
 async function ouvrirReglages(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Sauvegarde", exact: true }).click();
   await expect(page.getByTestId("sauvegarde")).toBeVisible();
 }
 
@@ -100,7 +101,9 @@ test("CA-3 : un export suivi d'un import dans un profil vierge redonne le même 
   await autre.getByTestId("import-sauvegarde").setInputFiles(zip);
   await expect(autre.getByTestId("sauvegarde-message")).toHaveText("Sauvegarde importée.", { timeout: 30_000 });
   // Les réglages importés s'appliquent tout de suite.
+  await autre.getByRole("button", { name: "Son", exact: true }).click();
   await expect(autre.getByTestId("volume-valeur")).toHaveText("40 %");
+  await autre.getByRole("button", { name: "Sauvegarde", exact: true }).click();
 
   expect(await etat(autre)).toEqual(avant);
 
@@ -125,6 +128,7 @@ test("« Remplacer tout » demande une confirmation ; une sauvegarde plus récen
   await expect(page.getByTestId("sauvegarde-message")).toContainText("Confirmer");
   await page.getByRole("button", { name: "Confirmer le remplacement" }).click();
   await expect(page.getByTestId("sauvegarde-message")).toHaveText("Sauvegarde importée.");
+  await page.getByRole("button", { name: "Son", exact: true }).click();
   await expect(page.getByTestId("volume-valeur")).toHaveText("100 %");
   const { base } = (await etat(page)) as { base: { scores: unknown[]; bibliotheque: unknown[] } };
   expect(base.scores).toEqual([]);

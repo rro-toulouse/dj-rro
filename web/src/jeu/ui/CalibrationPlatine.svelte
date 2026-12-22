@@ -1,6 +1,6 @@
 <!--
   L'écran guidé de la calibration des platines (PRD M15, ticket 4), ouvert par « Calibrer » dans la
-  section « Platines » des Réglages. Fine couche : la vue vient d'EcranCalibration.
+  section « Commandes » des Réglages. Fine couche : la vue vient d'EcranCalibration.
 -->
 <script lang="ts">
   import { t } from "../../i18n/i18n.svelte";

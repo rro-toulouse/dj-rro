@@ -91,8 +91,9 @@ test("à la platine : le plateau défile, le bouton vert valide", async ({ page 
   await page.goto("/?test&contenu=/content-vide/");
   await importer(page, "judge/taps", "judge/tenue");
   await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Commandes", exact: true }).click();
   await page.getByTestId("manette-0").check();
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Retour" }).click();
   await expect(geant(page)).toHaveText("Judge Tenue");
   // Passé le délai où ce que la platine tient déjà ne compte pas.
   await page.waitForTimeout(300);
