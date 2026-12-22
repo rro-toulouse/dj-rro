@@ -1,0 +1,41 @@
+# Performance: the waves of the Signal become the Wires
+
+The menus are "the Signal" (ADR 0021): three waves on black, one per Lane. A Performance still showed the M8 scene: a purple grid, a booth, a 3D turntable and a plain HUD. The two looked like two games. Five directions were prototyped as standalone pages (branch `proto/partie`, never merged): A the Strings, B the Braid, C the Groove, D the Signal, E the Black Water. **A was chosen**: when a Performance starts, the waves stretch towards the horizon and become the three Wires the player plays.
+
+**Look**:
+- **Wires**: one luminous line per Lane, Red included. A hit makes its Wire vibrate and sends a flash up it. The Green and Blue Wires still step outwards for the expected Crossfader. The Wire of the Stem the Crossfader cuts is dimmed.
+- **Hit Line**: a white line and the three rings of the logo on each Wire. The Crossfader marker stays.
+- **Signal**: its waves stay on the horizon during the Performance.
+- **Beats**: faint lines across the Highway come towards the player.
+- **Start**: the waves align during the 2 s of the Pre-roll, without delaying the Mix, and early enough to read the first Note. There is no alignment on a restart.
+- **HUD**: in scope, in the type of the menus. The Euphoria gauge shows the Judge's three segments, and the Rewind charges are visible.
+
+**Euphoria**: a light filter in the `Euphoria` colour of the Theme.
+- It opens as a ring from the Hit Line in under a second, and closes back to it.
+- It tints blacks and greys and leaves saturated colours alone, so that the Lanes and the Crossfader chevrons stay readable.
+- Three strands coil around each Wire, and a glow breathes on the horizon.
+- The colour becomes violet in the Neon Theme and soft violet in Sober. High contrast keeps yellow. The rails and gates of the Euphoria Phrases use the same colour.
+
+**Who draws what**: the Wires, the Hit Line, its rings and the effects are drawn by code. Notes, Zones, icons and Euphoria gates stay `.glb` assets (ADR 0011), painted from the Theme.
+
+**The booth and the 3D turntable are removed**, and nothing replaces them.
+
+**Skins are given up**: of the five Skin Parts, the set and the turntables are gone and the Highway is drawn by code. No Skin was ever selectable in the game. The Theme alone changes the look.
+
+**What moves the Wires and the Signal**: the envelope of each Stem, computed by the page when the Mix loads, then read at the position of its Deck (at the Song Position for Red). A Scratch therefore moves its Wire, and a frozen instant always gives the same image. The audio effects do not show.
+
+**Slow machines**: when frames take too long, the game drops, in this order, the afterglow, the bloom resolution, then the waves on the horizon. It never touches the Notes, the Wires or the Hit Line. There is no setting for it. The target stays that of `docs/web/images-de-reference.md`.
+
+**`prefers-reduced-motion`**: no shockwave, glitch, chromatic aberration, camera roll or animated alignment. Vibration and particles are reduced, and the Euphoria filter fades in. The hit flashes stay: they inform the player.
+
+**Rejected alternatives**:
+- **B the Braid**: ribbons of filaments that untangle in front of the player. Distant Notes read later.
+- **C the Groove**: the bands curl into a record. The Notes of the inner Lane are too small.
+- **D the Signal**: a horizontal scroll. It changes the reading direction of the game.
+- **E the Black Water**: beams falling into water. It loses the depth of the Highway.
+- **Everything in `.glb`**: a line that vibrates and aligns itself does not suit a mesh.
+- **Everything in code**: it would throw away the Note, Zone and icon assets, which already cover the spikes, the effects Zones and the freestyle.
+- **Levels published by the engine**: exact, but they change the snapshot and add work on the audio thread for a decoration.
+- **A line shooting to the horizon on each beat during Euphoria**: tried in the prototype and refused by the author.
+
+Source: grill on the look of a Performance and choice of the prototype (2026-12-22).

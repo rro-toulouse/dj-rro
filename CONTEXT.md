@@ -1,6 +1,6 @@
 # dj-rro — Mix engine
 
-Domain language of the mix engine: what the engine reads (a Mix), what it plays (Stems through Decks) and what it publishes (Engine Events). Judging inputs belongs to the Judge, outside the engine. It also covers the game around the engine: the player's Library, Performances, Playlists and Skins.
+Domain language of the mix engine: what the engine reads (a Mix), what it plays (Stems through Decks) and what it publishes (Engine Events). Judging inputs belongs to the Judge, outside the engine. It also covers the game around the engine: the player's Library, Performances, Playlists and Themes.
 
 The code is still written in French. Where an identifier in the code differs from the English term, it is given after the term, as in **Fingerprint** — `Empreinte`.
 
@@ -178,21 +178,25 @@ _Avoid_: Session, Playlist session
 
 ### Appearance
 
-**Skin**:
-Set of 3D assets that replaces the look of the game, Skin Part by Skin Part.
-_Avoid_: Theme, pack, mod
-
-**Skin Part** — `Emplacement`:
-Visual element a Skin can replace: set, turntables, highway, Notes, Zones. A Skin Part missing from the Skin keeps the default asset.
-_Avoid_: Slot (reserved for the material slots of an asset)
-
 **Theme** — `Theme`:
-Colour palette applied to the assets, independent of the Skin.
+Colour palette of the whole game; the only thing the player can change about its look.
 _Avoid_: Skin, style
 
 **Signal** — `Signal`:
-The three waves behind the menus, one per Lane, moved by the Stems of the Preview. It takes its colours from the Theme and is not part of a Skin.
+The three waves of the game, one per Lane, moved by the Stems: those of the Preview behind the menus, those of the Mix on the horizon of the Highway. It takes its colours from the Theme.
 _Avoid_: Visualizer, spectrum
+
+**Highway** — `Highway`:
+What the player reads during a Performance: the three Wires, with the Notes and Zones that come from the horizon to the Hit Line.
+_Avoid_: Track, board, runway
+
+**Wire** — `Fil`:
+Line of one Lane on the Highway, carrying its Notes. The Green and Blue Wires step outwards when the Chart expects the Crossfader on their side; the Red Wire stays straight.
+_Avoid_: String (a data type), Stem wire, band
+
+**Hit Line** — `ligne de frappe`:
+Place on the Highway where a Note is at the Song Position: the moment to play it.
+_Avoid_: Judgment line, strike line
 
 ## Relationships
 
@@ -208,8 +212,9 @@ _Avoid_: Visualizer, spectrum
 - A **Performance** plays a **Mix** at one **Difficulty**; its score is attached to the **Fingerprint** of the **Mix**, and its **Recording** lets it be replayed.
 - A **Playlist** chains **Performances**, one per **Mix**, with no audio transition between them; a **Playlist Run** groups them with their total score.
 - A **Shipped Mix** has the same **Fingerprint** in the manifest, in the Docker image and in the browser: that of its published Opus Stems.
-- The **Signal** draws one wave per **Lane**, from the **Stem** of the same colour in the **Preview** of the selected **Mix**.
-- A **Skin** replaces **Skin Parts**; the **Theme** colours the assets, whether they come from the Skin or from the game.
+- The **Signal** draws one wave per **Lane**, from the **Stem** of the same colour: in the **Preview** of the selected **Mix**, or in the **Mix** being played.
+- When a **Performance** starts, the waves of the **Signal** become the **Wires** of the **Highway**, one per **Lane**.
+- The **Theme** colours the **Signal**, the **Highway** and their assets.
 
 ## Example dialogue
 
@@ -224,7 +229,6 @@ _Avoid_: Visualizer, spectrum
 - "green deck", "Deck A", "Green stem", "green lane" were synonyms: split into **Lane**, **Stem**, **Deck**.
 - "note" covered gestures, intervals and cues: split into **Note**, **Zone**, **Marker**.
 - "track", "song" and "Mix" were mixed up: the **Song** is the source audio, the **Mix** is what is played. **Song Position** is a position in the Mix, not in the Song.
-- "slot" already names the material slots of an asset: what a Skin replaces is a **Skin Part**.
-- "theme" and "skin" were synonyms: the **Theme** is the palette, the **Skin** is the 3D assets.
+- "skin" meant a set of replaceable 3D assets, given up in ADR 0022: only the **Theme** changes the look.
 - "event" meant both the elements of the Chart and what the engine publishes: **Chart Event** versus **Engine Event**.
 - "performance" in the sense of speed or cost is written "speed" or "cost": a **Performance** is always a played Mix.

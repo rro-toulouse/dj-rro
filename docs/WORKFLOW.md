@@ -109,7 +109,7 @@ What stays subjective (feel of the scratch, a curve that "sounds right") is a `m
 | Pocock skills | Clarifying (grill), splitting (spec, tickets), coding (TDD, implement), reviewing (code-review) | — |
 | Cargo / `rro-cli` | 90 % of engine development, without opening the browser | — |
 | Vite, Vitest, Playwright | Developing and testing the web game, rendering the golden files in the AudioWorklet of headless Chrome | Judging a sound or a rendering: `manuel` |
-| Blender MCP | Generating and cleaning up assets (turntable, DJ booth, highway elements), materials, scripted glTF exports to `web/public/art/` | Creative decisions: yours to approve |
+| Blender MCP | Generating and cleaning up assets (Notes, Zones and icons of the Highway), materials, scripted glTF exports to `web/public/art/` | Creative decisions: yours to approve |
 
 ### 4.1 Rust → web bridge
 `npm run build:wasm` (in `web/`) compiles `rro-web` and `rro-page` for `wasm32-unknown-unknown` and copies `rro_web.wasm` and `rro_page.wasm` into `web/public/`. `npm test` and `npm run e2e` do it themselves. Both facades expose a C API without `wasm-bindgen`; the engine and the page exchange data through the `SharedArrayBuffer` queues of `docs/web/files-moteur.md`.

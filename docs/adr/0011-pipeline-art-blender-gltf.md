@@ -28,3 +28,5 @@ Source: PRD M8 grill (2026-11-30).
 - The 180° rotation is kept: with it, Three.js sees the player's right as +X, up as +Y and the horizon as −Z, its convention. A point of the Unity scene (X, Y, Z) reads there as (X, Y, −Z). The test of the needle of `SM_IconDial` (`web/tests/art-assets.test.ts`) checks it.
 - The export no longer carries UVs: no asset has a texture, and the bevel made the UVs vary by one ULP from one export to the next. Without them, `tools/build-art.ps1` regenerates `web/public/art/` identically.
 - The neon materials (`web/src/art/neon.ts`) and the bloom (`web/src/art/bloom.ts`) carry `NeonMaterial`, `NeonSlots` and `NeonPostProcess`.
+
+**Amendment of 2026-12-22 (ADR 0022)**: the pipeline stays for Notes, Zones, icons and Euphoria gates. The Wires and the Hit Line are drawn by code, the booth and the turntable leave the game, and Skins are given up.
