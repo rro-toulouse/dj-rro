@@ -12,10 +12,10 @@ import type { VuePlaylists } from "./ecran-playlists";
 import type { VueEnchainement } from "./enchainement";
 import type { Avis } from "./avis";
 
-/** `menu` : l'écran de Bibliothèque, le choix du Mix ; `reglages` : l'écran des réglages ; `playlists` : l'écran des
+/** `titre` : l'écran titre ; `menu` : l'écran de Bibliothèque, le choix du Mix ; `reglages` : l'écran des réglages ; `playlists` : l'écran des
  * Playlists ; `chargement` : le Mix se charge ; `partie` : le HUD (et la pause) ; `fin` : l'écran de fin, ou l'écran
  * intermédiaire d'une Playlist. */
-export type Ecran = "menu" | "reglages" | "playlists" | "chargement" | "partie" | "fin";
+export type Ecran = "titre" | "menu" | "reglages" | "playlists" | "chargement" | "partie" | "fin";
 
 /** L'overlay de debug : temps de frame et Engine Events jetés, en texte. */
 export interface VueDebug {
@@ -52,6 +52,8 @@ export interface VueJeu {
 }
 
 export interface ActionsJeu {
+  /** Quitte l'écran titre, dans le geste du joueur : les Extraits peuvent jouer. */
+  entrer(): void;
   /** Le dossier d'un Mix à importer, par showDirectoryPicker() ; sans lui, par `<input webkitdirectory>`. */
   choisirDossier(): Promise<boolean>;
   dossierChoisi(liste: FileList): void;

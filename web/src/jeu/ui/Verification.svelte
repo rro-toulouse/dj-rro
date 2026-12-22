@@ -3,6 +3,7 @@
   Fine couche : la vue vient de VerificationImport.
 -->
 <script lang="ts">
+  import { focaliser } from "./gestes";
   import { t } from "../../i18n/i18n.svelte";
   import type { VueVerification } from "../../import/verification";
   import type { ActionsJeu } from "../vue";
@@ -15,8 +16,8 @@
   const { vue, actions }: Props = $props();
 </script>
 
-<div class="verification" role="dialog" aria-labelledby="titre-verification" data-testid="verification">
-  <p id="titre-verification">{t(vue.remplacement ? "bibliotheque.verification.titreRegeneration" : "bibliotheque.verification.titre")}</p>
+<div class="panneau" role="dialog" aria-labelledby="titre-verification" data-testid="verification">
+  <h2 class="question" id="titre-verification">{t(vue.remplacement ? "bibliotheque.verification.titreRegeneration" : "bibliotheque.verification.titre")}</h2>
   <label>
     {t("bibliotheque.verification.nom")}
     <input type="text" data-testid="verification-titre" value={vue.titre} oninput={(e) => actions.saisirTitre(e.currentTarget.value)} />
@@ -41,62 +42,21 @@
     <button type="button" disabled={vue.occupe} onclick={() => actions.changerBpm(vue.bpm * 2)}>×2</button>
   </div>
   {#if vue.tempoIntrouvable}
-    <p class="avertissement" data-testid="tempo-introuvable">{t("bibliotheque.verification.tempoIntrouvable")}</p>
+    <p class="alerte" data-testid="tempo-introuvable">{t("bibliotheque.verification.tempoIntrouvable")}</p>
   {:else if vue.tempoInstable}
-    <p class="avertissement" data-testid="tempo-instable">{t("bibliotheque.verification.tempoInstable")}</p>
+    <p class="alerte" data-testid="tempo-instable">{t("bibliotheque.verification.tempoInstable")}</p>
   {/if}
   <div class="rangee">
     <button type="button" disabled={vue.occupe} onclick={actions.ecouter}>{t("bibliotheque.verification.ecouter")}</button>
     <button type="button" disabled={!vue.ecoute} onclick={actions.arreterEcoute}>{t("bibliotheque.verification.arreter")}</button>
   </div>
   {#if vue.remplacement}
-    <p class="avertissement" data-testid="avertissement-remplacement">{t("bibliotheque.verification.avertissementRemplacement")}</p>
+    <p class="alerte" data-testid="avertissement-remplacement">{t("bibliotheque.verification.avertissementRemplacement")}</p>
   {/if}
-  <button type="button" disabled={vue.occupe} onclick={actions.ajouterImport}>
-    {t(vue.remplacement ? "bibliotheque.verification.remplacer" : "bibliotheque.verification.ajouter")}
-  </button>
-  <button type="button" onclick={actions.annulerImport}>{t("bibliotheque.stems.annuler")}</button>
+  <div class="mots">
+    <button type="button" use:focaliser data-depart disabled={vue.occupe} onclick={actions.ajouterImport}>
+      {t(vue.remplacement ? "bibliotheque.verification.remplacer" : "bibliotheque.verification.ajouter")}
+    </button>
+    <button type="button" data-retour onclick={actions.annulerImport}>{t("bibliotheque.stems.annuler")}</button>
+  </div>
 </div>
-
-<style>
-  .verification {
-    position: fixed;
-    inset: 8% auto auto 50%;
-    transform: translateX(-50%);
-    width: 480px;
-    max-width: calc(100vw - 32px);
-    max-height: 85vh;
-    overflow-y: auto;
-    box-sizing: border-box;
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    background: #10101a;
-    border: 1px solid #3cf;
-  }
-  p {
-    margin: 0;
-  }
-  .avertissement {
-    color: #fc6;
-  }
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-  .rangee {
-    display: flex;
-    gap: 0.5rem;
-  }
-  .rangee button {
-    flex: 1;
-  }
-  input,
-  button {
-    font: inherit;
-    padding: 0.5rem;
-    box-sizing: border-box;
-  }
-</style>

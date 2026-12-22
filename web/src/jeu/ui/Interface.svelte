@@ -6,6 +6,8 @@
 <script lang="ts">
   import { texteAvis } from "../avis";
   import type { ActionsJeu, VueJeu } from "../vue";
+  import type { Geste } from "../navigation";
+  import "./signal.css";
   import Debug from "./Debug.svelte";
   import Fin from "./Fin.svelte";
   import Hud from "./Hud.svelte";
@@ -13,6 +15,8 @@
   import Pause from "./Pause.svelte";
   import Playlists from "./Playlists.svelte";
   import Reglages from "./Reglages.svelte";
+  import Titre from "./Titre.svelte";
+  import { appliquerGeste } from "./gestes";
   import Verification from "./Verification.svelte";
 
   interface Props {
@@ -29,66 +33,71 @@
   export function afficher(nouvelle: VueJeu): void {
     vue = nouvelle;
   }
+
+  let racine: HTMLElement;
+
+  /** Un geste de la platine ou du clavier, pour l'écran affiché. */
+  export function geste(g: Geste): void {
+    appliquerGeste(racine, g);
+  }
 </script>
 
-{#if vue.ecran === "reglages" && vue.reglages}
-  <Reglages vue={vue.reglages} {actions} />
-{:else if vue.ecran === "playlists" || (vue.ecran === "chargement" && vue.enchainement)}
-  <Playlists vue={vue.playlists} {actions} chargement={vue.ecran === "chargement" || vue.lancementPlaylist} />
-{:else if vue.ecran === "menu" || vue.ecran === "chargement"}
-  <Bibliotheque vue={vue.bibliotheque} morceau={vue.morceau} {actions} chargement={vue.ecran === "chargement"} />
-  {#if vue.verification}
-    <Verification vue={vue.verification} {actions} />
-  {/if}
-{:else}
-  <Hud vue={vue.hud} />
-  {#if vue.ecran === "partie" && vue.pause}
+<div class="signal" bind:this={racine}>
+  {#if vue.ecran === "titre"}
+    <Titre entrer={actions.entrer} />
+  {:else if vue.ecran === "reglages" && vue.reglages}
+    <Reglages vue={vue.reglages} {actions} />
+  {:else if vue.ecran === "playlists" || (vue.ecran === "chargement" && vue.enchainement)}
+    <Playlists vue={vue.playlists} {actions} chargement={vue.ecran === "chargement" || vue.lancementPlaylist} />
+  {:else if vue.ecran === "menu" || vue.ecran === "chargement"}
+    <Bibliotheque vue={vue.bibliotheque} morceau={vue.morceau} {actions} chargement={vue.ecran === "chargement"} />
+    {#if vue.verification}
+      <Verification vue={vue.verification} {actions} />
+    {/if}
+  {:else if vue.ecran === "fin"}
+    <Fin vue={vue.bilan} playlist={vue.enchainement} menu={actions.quitter} suivant={actions.suivant} />
+  {:else if vue.pause}
     <Pause {actions} />
   {/if}
-  {#if vue.ecran === "fin"}
-    <Fin vue={vue.bilan} playlist={vue.enchainement} menu={actions.quitter} suivant={actions.suivant} />
-  {/if}
+</div>
+{#if vue.ecran === "partie"}
+  <Hud vue={vue.hud} />
 {/if}
 {#if vue.debug}
   <Debug vue={vue.debug} />
 {/if}
-{#if vue.avis.length > 0}
-  <p class="avis" role="status" data-testid="avis">{vue.avis.map(texteAvis).join("\n")}</p>
-{/if}
-{#if vue.erreur}
-  <p class="erreur" role="alert">{vue.erreur}</p>
-{/if}
+<div class="signal messages">
+  {#if vue.avis.length > 0}
+    <p class="avis" role="status" data-testid="avis">{vue.avis.map(texteAvis).join("\n")}</p>
+  {/if}
+  {#if vue.erreur}
+    <p class="erreur" role="alert">{vue.erreur}</p>
+  {/if}
+</div>
 
 <style>
-  .avis {
+  .messages {
     position: fixed;
-    z-index: 1;
-    width: fit-content;
-    max-width: calc(100vw - 2rem);
-    padding: 0.25rem 0.75rem;
-    box-sizing: border-box;
-    border-radius: 4px;
-    background: rgb(5 5 9 / 85%);
+    z-index: 2;
+    left: var(--bord);
+    right: var(--bord);
+    bottom: 0.6vh;
+    font-size: clamp(15px, 2.2vh, 28px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4em;
     pointer-events: none;
-    inset: auto 1rem 3rem;
-    margin: 0 auto;
-    color: #3cf;
     white-space: pre-wrap;
-    text-align: center;
   }
-  .erreur {
-    position: fixed;
-    z-index: 1;
-    width: fit-content;
-    max-width: calc(100vw - 2rem);
-    padding: 0.25rem 0.75rem;
-    box-sizing: border-box;
-    border-radius: 4px;
-    background: rgb(5 5 9 / 85%);
-    inset: auto 1rem 1rem;
-    margin: 0 auto;
-    color: #ff6b6b;
-    white-space: pre-wrap;
-    text-align: center;
+  .messages p {
+    padding: 0.15em 0.8em;
+    background: rgb(5 5 9 / 92%);
+    border-left: 4px solid #fff;
+  }
+  .messages .erreur {
+    border-color: var(--danger);
+    color: var(--danger);
+    pointer-events: auto;
   }
 </style>

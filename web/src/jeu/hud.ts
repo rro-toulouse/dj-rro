@@ -70,6 +70,9 @@ export class Hud {
   }
 }
 
+/** Points de la courbe du score, au plus. */
+export const POINTS_COURBE = 512;
+
 export interface VueBilan {
   score: number;
   meilleurStreak: number;
@@ -83,6 +86,10 @@ export class Bilan {
   private readonly nombres = new Map<number, number>(KINDS.map((k) => [k, 0]));
   private score = 0;
   private meilleur = 0;
+  /** Le score au fil de la Partie, à pas réguliers : la courbe de l'écran de fin. */
+  readonly courbe: number[] = [];
+  private pas = 1;
+  private ticks = 0;
 
   maj(resultats: readonly Resultat[], etat: EtatJuge | null): void {
     for (const r of resultats) {
@@ -91,6 +98,17 @@ export class Bilan {
     if (etat) {
       this.score = etat.score;
       this.meilleur = etat.meilleurStreak;
+      if (this.ticks++ % this.pas === 0) {
+        this.courbe.push(etat.score);
+      }
+      // Pleine, la courbe garde un point sur deux et ralentit : sa taille reste bornée.
+      if (this.courbe.length >= POINTS_COURBE) {
+        for (let i = 0; i < POINTS_COURBE / 2; i++) {
+          this.courbe[i] = this.courbe[2 * i];
+        }
+        this.courbe.length = POINTS_COURBE / 2;
+        this.pas *= 2;
+      }
     }
   }
 

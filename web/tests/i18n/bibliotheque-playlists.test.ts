@@ -37,7 +37,7 @@ const texte = (html: string) =>
     .trim();
 
 /** La Bibliothèque : un Mix importé avec un score, un Mix livré à télécharger, la suppression demandée. */
-function bibliotheque(): string {
+function bibliotheque(choisi: string): string {
   const e = new EcranBibliotheque({ fuseau: "UTC" });
   e.charger([importe("i", "Importé"), importe("sans", "")], [{ partie: "p", empreinteChart: "i-expert", score: 12345, finieLe: LE_8 }], [
     {
@@ -51,10 +51,14 @@ function bibliotheque(): string {
       taille: 1_363_149,
     },
   ]);
+  e.choisir(choisi);
   e.demanderSuppression("i");
   const { body } = render(Bibliotheque, { props: { vue: e.vue(), actions, chargement: false } });
   return texte(body) + " " + [...body.matchAll(/(?:title|aria-label)="([^"]*)"/g)].map((m) => m[1]).join(" ");
 }
+
+/** La Bibliothèque vide : ses imports sont sur l'écran, et non dans « Actions ». */
+const vide = () => texte(render(Bibliotheque, { props: { vue: new EcranBibliotheque().vue(), actions, chargement: false } }).body);
 
 /** Les Playlists : une Playlist choisie avec un Mix et un Mix absent, la suppression demandée. */
 function playlists(): string {
@@ -79,16 +83,16 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
 
   it("la Bibliothèque s'affiche en anglais", async () => {
     await en("en");
-    const page = bibliotheque();
+    const page = bibliotheque("i") + bibliotheque("l") + bibliotheque("sans") + vide();
     for (const attendu of [
       "Import a folder",
       "Import a zip",
       "Untitled",
       "imported on 12/8/26, 2:05 PM",
       "Bundled Mix · 1.3 MB to download",
-      "Expert: 12,345",
-      "Easy: –",
-      "Delete",
+      "Expert 12,345",
+      "Easy –",
+      "Actions",
       "Difficulty",
       "Play",
       "Playlists",
@@ -146,8 +150,8 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
 
   it("le français reste celui d'avant, avec les nombres et les dates en français", async () => {
     await en("fr");
-    const b = bibliotheque();
-    for (const attendu of ["Importer un dossier", "importé le 08/12/2026 14:05", "Mix livré · 1,3 Mo à télécharger", "Expert : 12 345", "Easy : –", "Sans titre", "Calibrer la latence"]) {
+    const b = bibliotheque("i") + bibliotheque("l") + bibliotheque("sans") + vide();
+    for (const attendu of ["Importer un dossier", "importé le 08/12/2026 14:05", "Mix livré · 1,3 Mo à télécharger", "Expert 12 345", "Easy –", "Sans titre", "Calibrer la latence"]) {
       expect(b).toContain(attendu);
     }
     const p = playlists();

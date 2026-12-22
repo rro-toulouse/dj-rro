@@ -26,6 +26,7 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   const erreurs: string[] = [];
   page.on("pageerror", (e) => erreurs.push(e.message));
   await page.goto("/");
+  await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByTestId("reglages")).toBeVisible();
   await expect(page.getByTestId("espace")).toContainText("utilisés");
@@ -46,6 +47,7 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   await expect(page.getByRole("button", { name: "Jouer" })).toBeVisible();
 
   await page.reload();
+  await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByTestId("volume-valeur")).toHaveText("40 %");
   await expect(page.getByTestId("volume")).toHaveValue("40");
@@ -55,6 +57,7 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   await page.getByRole("button", { name: "Par défaut" }).click();
   await expect(page.getByTestId("touche-green")).toHaveText(/^(A|KeyA)$/);
   await page.reload();
+  await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByTestId("touche-green")).toHaveText(/^(A|KeyA)$/);
   expect(erreurs).toEqual([]);
@@ -64,6 +67,7 @@ test("la section Platines choisit l'Input Device actif, et le choix survit à un
   page,
 }) => {
   await page.goto("/");
+  await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
   const choix = page.getByTestId("input-device");
   await expect(choix).toHaveValue("");
@@ -72,6 +76,7 @@ test("la section Platines choisit l'Input Device actif, et le choix survit à un
   await choix.selectOption("clavier");
   await expect(choix).toHaveValue("clavier");
   await page.reload();
+  await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByTestId("input-device")).toHaveValue("clavier");
 });

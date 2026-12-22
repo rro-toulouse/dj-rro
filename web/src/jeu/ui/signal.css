@@ -1,0 +1,228 @@
+/* Le style Signal des menus (ADR 0021) : une police condensée, le mot choisi en géant et en blanc, le
+   reste en retrait, sans cadre ni carte. Les couleurs viennent des ondes, derrière : ici, du blanc et
+   des gris, et une couleur de Lane pour chaque bouton de la platine. Commun au jeu et à
+   calibration.html ; la mise en page propre à un écran reste dans son composant. */
+
+@import "@fontsource/big-shoulders-display/latin-500";
+@import "@fontsource/big-shoulders-display/latin-800";
+@import "@fontsource/big-shoulders-display/latin-ext-500";
+@import "@fontsource/big-shoulders-display/latin-ext-800";
+
+:root {
+  --fond: #050509;
+  --texte: #e9e6f2;
+  --retrait: #8f88a8;
+  --filet: #3a3550;
+  --alerte: #ffcc66;
+  --danger: #ff7b7b;
+  /* Les couleurs de Lane du Thème, posées par la page (main.ts) ; celles de Néon par défaut. */
+  --green: #7cec94;
+  --red: #f37c7c;
+  --blue: #89b3f9;
+  /* En 32:9, le contenu reste au centre de l'écran. */
+  --bord: max(4vw, 50vw - 105vh);
+}
+
+.signal {
+  font: 500 clamp(17px, 2.8vh, 36px) / 1.3 "Big Shoulders Display", "Arial Narrow", sans-serif;
+  color: var(--texte);
+}
+
+.signal :is(h1, h2, h3, h4, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+.signal :is(ul, ol) {
+  list-style: none;
+}
+.signal :is(h1, h2) {
+  font-weight: 800;
+  color: #fff;
+}
+.signal :is(button, a) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.1em 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.signal :is(button, a):hover:not(:disabled) {
+  color: #fff;
+}
+.signal :is(button, a, select, input):focus {
+  outline: 0;
+  border-color: #fff;
+  color: #fff;
+}
+.signal button:disabled {
+  color: var(--retrait);
+  opacity: 0.6;
+  cursor: default;
+}
+.signal :is(input:not([type="checkbox"], [type="range"]), select) {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0.15em 0;
+  border: 0;
+  border-bottom: 3px solid var(--filet);
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+}
+.signal option {
+  background: #14121d;
+}
+.signal input[type="checkbox"] {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  accent-color: #fff;
+}
+.signal input[type="checkbox"]:focus {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.signal input[type="range"] {
+  appearance: none;
+  height: 0.7em;
+  background: linear-gradient(#fff, #fff) no-repeat 0 / var(--part, 0%) 100%, var(--filet);
+}
+.signal input[type="range"]:focus {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.signal input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.5em;
+  height: 1.5em;
+  background: #fff;
+}
+.signal progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.5em;
+  border: 0;
+  background: var(--filet);
+}
+.signal progress::-webkit-progress-bar {
+  background: var(--filet);
+}
+.signal progress::-webkit-progress-value {
+  background: #fff;
+}
+.signal progress::-moz-progress-bar {
+  background: #fff;
+}
+
+/* Un écran entier, posé sur les ondes. */
+.signal .ecran {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Les commandes du bas : une pastille de la couleur du bouton de la platine. */
+.signal .commandes {
+  position: absolute;
+  left: var(--bord);
+  right: var(--bord);
+  bottom: var(--pied, 5vh);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.8em;
+  font-size: 1.25em;
+  text-shadow: 0 0 8px var(--fond), 0 0 8px var(--fond);
+}
+.signal [data-bouton]::before {
+  content: "";
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: var(--couleur);
+}
+.signal [data-bouton="vert"] {
+  --couleur: var(--green);
+}
+.signal [data-bouton="rouge"] {
+  --couleur: var(--red);
+}
+.signal [data-bouton="bleu"] {
+  --couleur: var(--blue);
+}
+
+/* Des mots empilés : la pause, les actions, les réponses d'une question. */
+.signal .mots {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.signal .mots :is(button, a) {
+  padding: 0;
+  border: 0;
+  font-size: var(--mot, 8.4vh);
+  line-height: 1.05;
+  font-weight: 800;
+  color: var(--retrait);
+}
+.signal .mots :is(button, a):is(:hover, :focus):not(:disabled) {
+  color: #fff;
+}
+
+/* Une question ou un formulaire, par-dessus l'écran. */
+.signal .panneau {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.2vh;
+  padding: 7vh var(--bord) 12vh;
+  overflow-y: auto;
+  background: rgb(5 5 9 / 90%);
+}
+.signal .panneau > * {
+  max-width: 100%;
+  width: 96vh;
+}
+.signal .panneau .question {
+  width: auto;
+  max-width: 130vh;
+  font-size: 5.4vh;
+  line-height: 1.1;
+  color: #fff;
+}
+.signal .panneau label {
+  display: grid;
+  grid-template-columns: 12em 1fr;
+  align-items: baseline;
+  gap: 1em;
+}
+.signal .rangee {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.8em;
+}
+.signal .alerte {
+  color: var(--alerte);
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

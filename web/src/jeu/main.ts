@@ -16,6 +16,8 @@ import { ASSETS_HIGHWAY } from "../scene/plan-highway";
 import { poserCamera } from "../scene/repere";
 import { SceneJeu } from "../scene/scene-jeu";
 import demo from "../scene/timelines/demo.json";
+import { SceneSignal } from "../signal/scene-signal";
+import type { Geste } from "./navigation";
 import { Bilan, Hud } from "./hud";
 import { Jeu } from "./jeu";
 import { EcranBibliotheque } from "./ecran-bibliotheque";
@@ -38,6 +40,12 @@ declare global {
     /** Harnais des tests Playwright, en mode test. */
     rroJeu?: Jeu;
   }
+}
+
+/** Les exports d'Interface.svelte. */
+interface InterfaceMontee {
+  afficher(vue: VueJeu): void;
+  geste(geste: Geste): void;
 }
 
 async function lancer(): Promise<void> {
@@ -103,11 +111,21 @@ async function lancer(): Promise<void> {
   const reglagesJoueur = await ouvrirReglages();
   await suivreLangueDuJoueur(reglagesJoueur);
 
-  let ui: { afficher(vue: VueJeu): void } | null = null;
+  // Les couleurs de Lane du Thème, pour les menus.
+  for (const lane of ["green", "red", "blue"] as const) {
+    const { r, g, b } = theme.lane(lane);
+    document.documentElement.style.setProperty(`--${lane}`, `#${new Color(r, g, b).getHexString()}`);
+  }
+  const signal = new SceneSignal(theme);
+
+  let ui: InterfaceMontee | null = null;
   const partie = new Jeu(
     {
       scene: nouvelleScene,
       rendre: () => composer.render(),
+      signal: (etat, dt) => signal.frame(renderer, etat, dt),
+      geste: (geste) => ui?.geste(geste),
+      titre: reglages.titre,
       afficher: (vue) => ui?.afficher(vue),
       debug: reglages.debug,
       reglages: reglagesJoueur,
@@ -115,10 +133,8 @@ async function lancer(): Promise<void> {
     },
     import.meta.env.BASE_URL,
   );
-  // tsc ne lit pas les .svelte : `afficher` est l'export d'Interface.svelte.
-  ui = mount(Interface, { target: element("app"), props: { initiale: vueVide(), actions: partie.actions } }) as unknown as {
-    afficher(vue: VueJeu): void;
-  };
+  // tsc ne lit pas les .svelte : `afficher` et `geste` sont les exports d'Interface.svelte.
+  ui = mount(Interface, { target: element("app"), props: { initiale: vueVide(reglages.titre), actions: partie.actions } }) as unknown as InterfaceMontee;
   if (reglages.test) {
     window.rroJeu = partie;
   }
@@ -156,10 +172,10 @@ function demonstration(
   requestAnimationFrame(frame);
 }
 
-/** La vue avant la première frame : la Bibliothèque, vide. */
-function vueVide(): VueJeu {
+/** La vue avant la première frame : l'écran titre, ou la Bibliothèque, vide. */
+function vueVide(titre: boolean): VueJeu {
   return {
-    ecran: "menu",
+    ecran: titre ? "titre" : "menu",
     bibliotheque: new EcranBibliotheque().vue(),
     verification: null,
     morceau: null,

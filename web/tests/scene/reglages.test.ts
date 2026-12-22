@@ -14,6 +14,7 @@ describe("reglagesDeLaPage", () => {
       theme: "neon",
       debug: false,
       test: false,
+      titre: true,
       contenu: null,
     });
   });
@@ -26,8 +27,14 @@ describe("reglagesDeLaPage", () => {
       theme: "sober",
       debug: true,
       test: true,
+      titre: false,
       contenu: null,
     });
+  });
+
+  it("le mode test passe l'écran titre, sauf s'il le demande", () => {
+    expect(reglagesDeLaPage("?test").titre).toBe(false);
+    expect(reglagesDeLaPage("?test&titre").titre).toBe(true);
   });
 
   it("une Timeline de test lance la démonstration sur elle", () => {
