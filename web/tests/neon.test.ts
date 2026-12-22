@@ -67,7 +67,7 @@ describe("slot d'un nom de matériau", () => {
     ["M_Edge.001", "edge"],
     ["M_Fill (Instance)", "fill"],
     ["M_Lane", null],
-    ["M_Booth_Neon.012", null],
+    ["M_IconDial.012", null],
     ["", null],
   ])("%s → %s", (nom, slot) => {
     expect(slotDuMateriau(nom)).toBe(slot);
@@ -132,11 +132,11 @@ describe("slots néon d'un asset", () => {
   });
 
   it("un asset sans slot est peint d'un bloc", async () => {
-    const piste = await charger("SM_Lane");
-    const slots = SlotsNeon.equiper(piste);
+    const marqueur = await charger("SM_Crossfader");
+    const slots = SlotsNeon.equiper(marqueur);
     slots.peindre(peinture(NEON.blue), { color: NEON.blue, emission: NEON.laneGlow, alpha: 1 });
     expect(slots.aDesSlots).toBe(false);
-    const materiaux = materiauxDe(piste);
+    const materiaux = materiauxDe(marqueur);
     expect(materiaux.length).toBeGreaterThan(0);
     for (const m of materiaux) {
       expect(m).toBe(slots.repere);

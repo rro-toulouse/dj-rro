@@ -4,7 +4,7 @@ Usage, depuis la racine du dépôt (tools/build-art.ps1 le lance pour chaque ass
     blender --background --factory-startup --python tools/blender/build_asset.py -- <asset>
 
 <asset> est un module de tools/blender/assets/ (par exemple sm_hit_line). Il définit :
-    CATEGORY : sous-dossier (Highway, Turntable, Booth...) ;
+    CATEGORY : sous-dossier (Highway...) ;
     NAME     : nom de l'asset, préfixé SM_ ;
     build()  : crée les objets dans la scène vide, en mètres, Z vers le haut, X vers la droite du
                joueur et +Y loin de lui (vers le bout du highway).
@@ -98,7 +98,7 @@ def main():
         export_apply=True,
         export_materials="EXPORT",
         # Sans UV : aucun asset n'a de texture, et le biseau fait varier les UV d'un ULP d'un
-        # export à l'autre (SM_Lane, SM_Turntable...), même sur un seul fil. Sans elles, le .glb
+        # export à l'autre (SM_ZonePlate...), même sur un seul fil. Sans elles, le .glb
         # sort identique à chaque fois.
         export_texcoords=False,
         export_cameras=False,

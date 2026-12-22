@@ -33,7 +33,7 @@ export const SURFACE = 0.15;
 
 /**
  * Surface mate : une surface brillante refléterait l'environnement sur les grandes faces sombres
- * (sol, corps de la platine), qui viraient au gris dans Unity.
+ * (corps des Notes, plaques), qui viraient au gris dans Unity.
  */
 export const RUGOSITE = 0.9;
 
@@ -75,7 +75,7 @@ const NOIR = new Color(0, 0, 0);
 
 /**
  * Matériaux d'un objet, par slot : M_Body, M_Edge et M_Fill d'un asset néon, et un matériau repère,
- * peint d'un bloc, pour les matériaux sans slot (SM_Lane, SM_HitLine...). Chaque objet a les siens :
+ * peint d'un bloc, pour les matériaux sans slot (icônes, rayures...). Chaque objet a les siens :
  * chacun garde sa couleur.
  */
 export class SlotsNeon {

@@ -1,16 +1,13 @@
-// Vues de la scène (PRD M14, ticket 3) : le plan du highway, l'état de la platine et l'accent du
-// décor appliqués aux objets de Three.js. Vérifié sur le graphe de scène, sans rendu WebGL.
+// Vues de la scène (PRD M14, ticket 3) : les assets et les traits du plan du highway appliqués aux
+// objets de Three.js. Vérifié sur le graphe de scène, sans rendu WebGL.
 
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3, type Object3D } from "three";
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
-import { lireAsset } from "../../src/art/assets";
 import { Theme, ThemeColor } from "../../src/highway/theme";
-import type { TurntableVisualState } from "../../src/highway/turntable-visual";
 import { PlanHighway, type Placement } from "../../src/scene/plan-highway";
 import { posePoint } from "../../src/scene/pose";
-import { CompteurNotes, VueDecor, VueHighway, VuePlatine } from "../../src/scene/vues";
+import type { Trait } from "../../src/scene/traits";
+import { CompteurNotes, VueHighway, VueTraits } from "../../src/scene/vues";
 import { note, T } from "../highway/aide";
 
 const neon = Theme.NEON;
@@ -75,21 +72,20 @@ describe("VueHighway", () => {
   it("peint d'un bloc un objet sans slots", () => {
     const vue = new VueHighway(asset, neon);
     const blanc = new ThemeColor(1, 1, 1);
-    vue.appliquer([placement("SM_HitLine", 0, 0, { slots: false, legacy: blanc, legacyGlow: 2 })]);
+    vue.appliquer([placement("SM_IconPad", 0, 0, { slots: false, legacy: blanc, legacyGlow: 2 })]);
 
-    const m = arete(vue.visibles("SM_HitLine")[0]);
+    const m = arete(vue.visibles("SM_IconPad")[0]);
     expect(m.emissive.g).toBe(1);
     expect(m.emissiveIntensity).toBe(2);
   });
 
-  it("applique le plan d'une Timeline : une Note, les fils, la ligne de frappe", () => {
+  it("applique le plan d'une Timeline : une Note et le marqueur du Crossfader", () => {
     const vue = new VueHighway(asset, neon);
     const plan = new PlanHighway([note("tap", 11 * T, 11 * T)], [], neon).composer(10 * T, 0, 0, null, 0);
     vue.appliquer(plan.placements);
 
     expect(vue.visibles("SM_NoteTap").length).toBe(1);
-    expect(vue.visibles("SM_WireSegment").length).toBe(2);
-    expect(vue.visibles("SM_HitLine").length).toBe(1);
+    expect(vue.visibles("SM_Crossfader").length).toBe(1);
   });
 });
 
@@ -106,129 +102,51 @@ describe("CompteurNotes", () => {
   });
 });
 
-const PIECES = [
-  "Body",
-  "CrossfaderSlot",
-  "Jog",
-  "JogMarker",
-  "Crossfader",
-  "Dial",
-  "DialMarker",
-  "Button_Green",
-  "Button_Red",
-  "Button_Blue",
-  "Button_Euphoria",
-];
+describe("VueTraits", () => {
+  const trait = (o: Partial<Trait> = {}): Trait => ({
+    role: "fil",
+    lane: "green",
+    a: { x: -1, z: 0 },
+    b: { x: -1, z: 10 },
+    y: 0,
+    largeur: 0.1,
+    couleur: new ThemeColor(0.5, 0.25, 0),
+    eclat: 2,
+    raccord: false,
+    ...o,
+  });
+  const sommets = (vue: VueTraits) => {
+    const g = vue.maillage.geometry;
+    const p = g.getAttribute("position");
+    return Array.from({ length: g.drawRange.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]);
+  };
 
-function platine(): Group {
-  const g = new Group();
-  for (const nom of PIECES) {
-    g.add(maillage(nom, `M_Turntable_${nom}`));
-  }
-  return g;
-}
+  it("dessine une bande plate par trait, Z retourné pour Three.js, un peu élargie au loin", () => {
+    const vue = new VueTraits();
+    vue.appliquer([trait()]);
 
-const ETAT: TurntableVisualState = {
-  jogDegrees: 0,
-  green: false,
-  red: false,
-  blue: false,
-  euphoria: false,
-  crossfaderPosition: 0,
-  dialDegrees: 0,
-};
-
-const materiau = (objet: Object3D) => (objet as Mesh).material as MeshStandardMaterial;
-
-describe("VuePlatine", () => {
-  it("pose la platine devant la ligne de frappe, inclinée vers le joueur", () => {
-    const vue = new VuePlatine(platine(), neon);
-    expect(vue.racine.position.toArray()).toEqual([0, -0.25, 0.3]);
-    // Le haut de la platine penche vers le joueur (+Z dans Three.js).
-    const haut = new Vector3(0, 1, 0).applyQuaternion(vue.racine.quaternion);
-    expect(haut.z).toBeGreaterThan(0.5);
+    const xs = sommets(vue).map(([x]) => x);
+    const zs = sommets(vue).map(([, , z]) => z);
+    expect(xs.length).toBe(6);
+    expect([Math.min(...zs), Math.max(...zs)]).toEqual([-10, expect.closeTo(0)]);
+    expect(Math.min(...xs)).toBeCloseTo(-1.06);
+    expect(Math.max(...xs)).toBeCloseTo(-0.94);
   });
 
-  it("tourne le jog et le dial, glisse le Crossfader et allume les boutons appuyés", () => {
-    const modele = platine();
-    const vue = new VuePlatine(modele, neon);
-    const jog = modele.getObjectByName("Jog")!;
-    const crossfader = () => modele.getObjectByName("Crossfader")!.getWorldPosition(new Vector3()).x;
-    vue.appliquer(ETAT);
-    vue.racine.updateWorldMatrix(true, true);
-    const repos = jog.getWorldQuaternion(new Quaternion());
-    const centre = crossfader();
+  it("peint chaque sommet de la couleur multipliée par l'éclat", () => {
+    const vue = new VueTraits();
+    vue.appliquer([trait()]);
 
-    vue.appliquer({ ...ETAT, jogDegrees: 90, crossfaderPosition: 1, dialDegrees: -135, green: true });
-    vue.racine.updateWorldMatrix(true, true);
-    // Sens horaire vu de dessus : l'avant du jog (vers le fond) passe à droite du joueur.
-    const tour = jog.getWorldQuaternion(new Quaternion()).multiply(repos.invert());
-    const haut = new Vector3(0, 1, 0).applyQuaternion(vue.racine.quaternion);
-    const avant = new Vector3(0, 0, -1).applyQuaternion(vue.racine.quaternion);
-    const droite = new Vector3().crossVectors(avant, haut);
-    expect(avant.applyQuaternion(tour).dot(droite)).toBeCloseTo(1, 6);
-    expect(crossfader() - centre).toBeCloseTo(0.2, 6);
-    expect(materiau(modele.getObjectByName("Button_Green")!).emissiveIntensity).toBe(2.2);
-    expect(materiau(modele.getObjectByName("Button_Red")!).emissiveIntensity).toBe(0.15);
-
-    vue.appliquer(ETAT);
-    vue.racine.updateWorldMatrix(true, true);
-    expect(materiau(modele.getObjectByName("Button_Green")!).emissiveIntensity).toBe(0.15);
-    expect(crossfader()).toBeCloseTo(centre, 6);
-  });
-});
-
-async function glb(chemin: string): Promise<Object3D> {
-  const octets = readFileSync(fileURLToPath(new URL(`../../public/art/${chemin}.glb`, import.meta.url)));
-  return lireAsset(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength));
-}
-
-function monde(modele: Object3D, nom: string): Vector3 {
-  modele.updateWorldMatrix(true, true);
-  return modele.getObjectByName(nom)!.getWorldPosition(new Vector3());
-}
-
-// SM_Turntable et SM_Booth sont écrits dans le repère natif de Blender, et non en points de Unity
-// comme les assets du highway : les vues les remettent face au joueur.
-describe("orientation de la platine et du décor exportés", () => {
-  it("la platine a son jog à gauche, ses boutons Green à Blue de gauche à droite, l'Euphoria au fond", async () => {
-    const modele = await glb("Turntable/SM_Turntable");
-    const vue = new VuePlatine(modele, neon);
-    vue.appliquer(ETAT);
-
-    expect(monde(modele, "Jog").x).toBeLessThan(0);
-    expect(monde(modele, "Button_Green").x).toBeLessThan(monde(modele, "Button_Blue").x);
-    expect(monde(modele, "Button_Euphoria").z).toBeLessThan(monde(modele, "Crossfader").z);
-
-    // Le Crossfader glisse vers la droite du joueur pour aller vers Blue.
-    const centre = monde(modele, "Crossfader").x;
-    vue.appliquer({ ...ETAT, crossfaderPosition: 1 });
-    expect(monde(modele, "Crossfader").x).toBeCloseTo(centre + 0.2, 6);
+    const c = vue.maillage.geometry.getAttribute("color");
+    expect([c.getX(5), c.getY(5), c.getZ(5)]).toEqual([1, 0.5, 0]);
   });
 
-  it("le décor a son arche au-delà du bout du highway, et l'enceinte L à gauche", async () => {
-    const modele = await glb("Booth/SM_Booth");
-    new VueDecor(modele, neon);
+  it("prolonge un trait à raccord d'une demi-largeur, et ne dessine que les traits de la frame", () => {
+    const vue = new VueTraits();
+    vue.appliquer([trait({ raccord: true }), trait()]);
+    expect(Math.min(...sommets(vue).map(([, , z]) => z))).toBeCloseTo(-10.05);
 
-    expect(monde(modele, "Dark_TrussBeam").z).toBeCloseTo(-24, 3);
-    expect(monde(modele, "Dark_Speaker_L").x).toBeLessThan(0);
-  });
-});
-
-describe("VueDecor", () => {
-  it("allume les pièces Neon_ à l'accent du thème, plus fort pour les spots, et assombrit les autres", () => {
-    const modele = new Group();
-    modele.add(maillage("Dark_Floor", "M_Booth_Dark"), maillage("Neon_Column_L0", "M_Booth_Neon"), maillage("Neon_Spot_0", "M_Booth_Neon.1"));
-    const vue = new VueDecor(modele, neon);
-
-    const colonne = materiau(modele.getObjectByName("Neon_Column_L0")!);
-    expect(colonne.emissive.b).toBeCloseTo(neon.accent.b, 6);
-    expect(colonne.emissiveIntensity).toBe(1.4);
-    expect(materiau(modele.getObjectByName("Neon_Spot_0")!).emissiveIntensity).toBe(3);
-    expect(materiau(modele.getObjectByName("Dark_Floor")!).emissiveIntensity).toBe(0.02);
-
-    vue.accent(neon.euphoriaColor);
-    expect(colonne.emissive.g).toBeCloseTo(neon.euphoriaColor.g, 6);
-    expect(colonne.emissiveIntensity).toBe(1.4);
+    vue.appliquer([]);
+    expect(sommets(vue)).toEqual([]);
   });
 });

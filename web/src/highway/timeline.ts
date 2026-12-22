@@ -36,10 +36,19 @@ export interface Zone {
   lane: Lane;
 }
 
+/** Un Marker de tempo : à partir de `startFrames`, un temps tous les `beatFrames` (fractionnaire),
+ * jusqu'au suivant. */
+export interface Tempo {
+  startFrames: number;
+  beatFrames: number;
+}
+
 /** Notes et Zones, dans l'ordre du Chart : l'index d'une Note est celui que donne le Judge. */
 export interface Timeline {
   notes: Note[];
   zones: Zone[];
+  /** Les Markers de tempo, triés ; la grille des lignes de temps. */
+  tempos: Tempo[];
 }
 
 /** Une Note tenue finit après son début. */
@@ -62,7 +71,7 @@ const CIBLES: readonly CrossfaderZone[] = ["green", "centre", "blue"];
 /**
  * Lit une Timeline de test en JSON :
  * `{ "notes": [{ "kind", "start", "end"?, "lane"?, "direction"?, "target"? }], "zones": [{ "kind",
- * "start", "end", "lane" }] }`, positions en frames à 48 kHz. Une Note sans `end` est ponctuelle.
+ * "start", "end", "lane" }], "tempos"?: [{ "start", "beat" }] }`, positions en frames à 48 kHz. Une Note sans `end` est ponctuelle.
  * Un tap ou un scratch a une `lane`, un scratch une `direction`, un crossfade, un spike ou un repère
  * freestyle une `target`. Lève une erreur qui nomme le premier champ fautif.
  */
@@ -71,6 +80,7 @@ export function lireTimeline(json: unknown): Timeline {
   return {
     notes: tableau(racine.notes, "notes").map((n, i) => lireNote(n, `notes[${i}]`)),
     zones: tableau(racine.zones, "zones").map((z, i) => lireZone(z, `zones[${i}]`)),
+    tempos: racine.tempos === undefined ? [] : tableau(racine.tempos, "tempos").map((t, i) => lireTempo(t, `tempos[${i}]`)),
   };
 }
 
@@ -100,6 +110,14 @@ function lireZone(json: unknown, ou: string): Zone {
     endFrames: fin(z.end, startFrames, `${ou}.end`),
     lane: parmi(z.lane, LANES, `${ou}.lane`),
   };
+}
+
+function lireTempo(json: unknown, ou: string): Tempo {
+  const t = objet(json, ou);
+  if (typeof t.beat !== "number" || !(t.beat > 0)) {
+    throw new Error(`Timeline: ${ou}.beat must be a positive number of frames`);
+  }
+  return { startFrames: position(t.start, `${ou}.start`), beatFrames: t.beat };
 }
 
 function objet(json: unknown, ou: string): Record<string, unknown> {

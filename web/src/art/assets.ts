@@ -1,6 +1,5 @@
 // Assets du jeu (ADR 0011, PRD M14 ticket 2) : des .glb exportés de Blender par tools/build-art.ps1
-// dans public/art/<Catégorie>/<Nom>.glb, servis tels quels et chargés par leur chemin, pour qu'une
-// Skin puisse les remplacer Emplacement par Emplacement.
+// dans public/art/<Catégorie>/<Nom>.glb, servis tels quels et chargés par leur chemin.
 //
 // Orientation : dans Three.js, la droite du joueur est +X, le haut +Y et l'horizon −Z (la caméra
 // regarde vers −Z). Un point de la scène Unity (X, Y, Z) se lit donc (X, Y, −Z).
@@ -9,7 +8,7 @@ import type { Group } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 /** Sous-dossier d'un asset, comme CATEGORY dans tools/blender/assets/. */
-export type Categorie = "Highway" | "Turntable" | "Booth";
+export type Categorie = "Highway";
 
 /** Chemin servi d'un asset, sous la base de la page (`/` en dev). */
 export function cheminAsset(categorie: Categorie, nom: string, base: string = import.meta.env.BASE_URL): string {

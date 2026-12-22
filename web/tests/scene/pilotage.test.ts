@@ -14,6 +14,7 @@ const timeline: Timeline = {
     crossfade(13 * T, "blue"),
   ],
   zones: [zone("effect", 14 * T, 15 * T, "all")],
+  tempos: [],
 };
 
 describe("PartieSimulee", () => {
@@ -50,24 +51,15 @@ describe("PartieSimulee", () => {
     expect(partie.etat(1.25).beats).toBe(2);
   });
 
-  it("anime la platine : boutons des Notes à jouer, scratch, Crossfader attendu et dial d'effets", () => {
+  it("fait suivre au Crossfader le Crossfader attendu", () => {
     const partie = new PartieSimulee(timeline);
-    expect(partie.etat(2).platine.buttons).toBe(1);
-    expect(partie.etat(2.5).platine.buttons).toBe(0);
-    const scratch = partie.etat(3.5).platine;
-    expect(scratch.buttons).toBe(2);
-    expect(scratch.platterSpeed).toBe(-1);
-    expect(partie.etat(2.5).platine.platterSpeed).toBe(0);
     expect(partie.etat(4).crossfaderPosition).toBe(0);
     expect(partie.etat(5.5).crossfaderPosition).toBe(1);
-    expect(partie.etat(5.5).platine.effectsParam).toBe(0.5);
-    // Dans une Zone d'effets, le dial va et vient en 1 s : aux trois huitièmes, aux trois quarts.
-    expect(partie.etat(6.375).platine.effectsParam).toBeCloseTo(0.75, 6);
   });
 });
 
 describe("etatDuSnapshot", () => {
-  it("lit la Song Position, l'offset vidéo en µs et la platine dans le snapshot du moteur", () => {
+  it("lit la Song Position, l'offset vidéo en µs et le Crossfader dans le snapshot du moteur", () => {
     const snap = {
       songPosition: 12 * T,
       videoOffset: 480,
@@ -82,7 +74,6 @@ describe("etatDuSnapshot", () => {
     expect(etat.songPosition).toBe(12 * T);
     expect(etat.videoOffsetUs).toBe(10_000);
     expect(etat.crossfaderPosition).toBe(-0.5);
-    expect(etat.platine).toEqual({ platterSpeed: 0.3, buttons: 5, crossfaderPosition: -0.5, effectsParam: 0.7 });
     expect(etat.rewinding).toBe(true);
     expect(etat.results).toEqual([]);
     expect(etat.recommence).toBe(false);

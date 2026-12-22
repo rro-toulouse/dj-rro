@@ -21,7 +21,7 @@ const FACTEURS_UNREAL = [1.0, 0.8, 0.6, 0.4, 0.2];
  * Force de UnrealBloomPass qui donne au bloom le gain `intensite`, celui de l'intensité du bloom de
  * Unity. Le shader de composition de UnrealBloomPass ajoute 3 × force × Σ lerpBloomFactor(f) fois
  * les niveaux de flou ; avec le rayon de 0,7, ses poids font 3 : passer l'intensité telle quelle en
- * force donnait un bloom 9 fois trop fort, un halo blanc sur la ligne de frappe et la platine.
+ * force donnait un bloom 9 fois trop fort, un halo blanc sur la ligne de frappe.
  */
 export function forceUnreal(intensite: number, rayon: number): number {
   const poids = FACTEURS_UNREAL.reduce((somme, f) => somme + f + (1.2 - 2 * f) * rayon, 0);

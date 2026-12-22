@@ -34,9 +34,6 @@ export type TailShape = "none" | "straight" | "zigzag";
 export const ZIGZAG_PERIOD = 0.5;
 export const ZIGZAG_AMPLITUDE = 0.2;
 
-/** Assets du fil des Stems (N5, N14) : le ruban unité étiré par le code et le nœud de ses angles. */
-export const WIRE_ASSETS = { segment: "SM_WireSegment", joint: "SM_WireJoint" } as const;
-
 export function shape(item: HighwayItem): GlyphShape {
   switch (item.kind) {
     case "scratch":

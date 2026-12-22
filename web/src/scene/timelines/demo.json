@@ -1,4 +1,5 @@
 {
+  "tempos": [{ "start": 0, "beat": 24000 }],
   "notes": [
     { "kind": "tap", "start": 96000, "lane": "green" },
     { "kind": "tap", "start": 120000, "lane": "red" },

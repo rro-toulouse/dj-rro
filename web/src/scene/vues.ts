@@ -1,14 +1,14 @@
-// Vues de la scène de jeu (PRD M14, ticket 3), portées de HighwayView, TurntableView et DecorView
-// (Unity, PRD M8 et M9) : elles appliquent aux objets de Three.js ce que la logique a calculé (plan
-// du highway, état de la platine, accent du décor), sans rien calculer elles-mêmes.
+// Vues de la scène de jeu (PRD M14, ticket 3 ; ADR 0022) : elles appliquent aux objets de Three.js
+// ce que la logique a calculé (les assets et les traits du plan du highway), sans rien calculer
+// elles-mêmes.
 
-import { Group, Mesh, type MeshStandardMaterial, type Object3D } from "three";
-import { creerNeon, peindreNeon, SlotsNeon, type Couleur, type Peinture } from "../art/neon";
+import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, type Object3D } from "three";
+import { SlotsNeon, type Peinture } from "../art/neon";
 import * as NoteSlots from "../highway/note-slots";
 import type { Theme } from "../highway/theme";
-import type { TurntableVisualState } from "../highway/turntable-visual";
 import type { Placement } from "./plan-highway";
-import { appliquerPose, euler, type Pose } from "./repere";
+import { appliquerPose } from "./repere";
+import type { Trait } from "./traits";
 
 /** Une copie neuve de l'asset `nom` (SM_NoteTap...), ses maillages gardant leurs matériaux repères. */
 export type FournirAsset = (nom: string) => Object3D;
@@ -91,123 +91,61 @@ export class CompteurNotes {
   }
 }
 
-/**
- * SM_Turntable et SM_Booth sont écrits dans le repère natif de Blender (X à droite, +Y vers le
- * fond), et non en points de Unity (rro_bpy) comme les assets du highway : le demi-tour de
- * build_asset.py les laisse tournés de 180° autour de la verticale dans Three.js. Ils sont posés
- * dans un groupe qui les remet face au joueur.
- */
-function remettreFace(modele: Object3D): Group {
-  const groupe = new Group();
-  groupe.name = `${modele.name || "modèle"} (face au joueur)`;
-  groupe.quaternion.copy(euler(0, 180, 0));
-  groupe.add(modele);
-  return groupe;
-}
+/** Sommets d'un trait : deux triangles. */
+const SOMMETS = 6;
+/** Élargissement d'un trait par unité de profondeur : un Fil ne disparaît pas au loin. */
+const ELARGI = 0.002;
 
-const POSE_PLATINE: Pose = { position: { x: 0, y: -0.25, z: -0.3 }, rotation: euler(-35, 0, 0), scale: { x: 1, y: 1, z: 1 } };
-/** Course du Crossfader dans sa fente, de part et d'autre du centre, en mètres. */
-const COURSE_CROSSFADER = 0.2;
-/** Émission des boutons éteints et allumés. */
-const ETEINT = 0.15;
-const ALLUME = 2.2;
-const CORPS: Couleur = { r: 0.12, g: 0.12, b: 0.16 };
-const NOIR: Couleur = { r: 0, g: 0, b: 0 };
-const BLANC: Couleur = { r: 1, g: 1, b: 1 };
+/** Les traits du highway (Fils, ligne de frappe, anneaux, lignes de temps), en un seul maillage de
+ * bandes plates, leur couleur multipliée par leur éclat : au-delà du seuil du bloom, elles
+ * brillent. */
+export class VueTraits {
+  readonly maillage: Mesh<BufferGeometry, MeshBasicMaterial>;
+  private capacite = 0;
 
-/** La platine 3D (SM_Turntable), sous la ligne de frappe, animée par l'état tiré du snapshot. */
-export class VuePlatine {
-  readonly racine = new Group();
-  private readonly jog: Object3D;
-  private readonly dial: Object3D;
-  private readonly crossfader: Object3D;
-  private readonly jogBase;
-  private readonly dialBase;
-  private readonly crossfaderX: number;
-  private readonly boutons: { materiau: MeshStandardMaterial; couleur: Couleur; cle: "green" | "red" | "blue" | "euphoria" }[];
-
-  constructor(modele: Object3D, theme: Theme) {
-    this.racine.name = "Platine";
-    this.racine.add(remettreFace(modele));
-    appliquerPose(POSE_PLATINE, this.racine);
-    const piece = (nom: string) => {
-      const o = modele.getObjectByName(nom);
-      if (!o) throw new Error(`part ${nom} not found in SM_Turntable`);
-      return o;
-    };
-    const peindre = (nom: string, couleur: Couleur, eclat: number) => {
-      const materiau = creerNeon(couleur, eclat);
-      const o = piece(nom);
-      if (o instanceof Mesh) o.material = materiau;
-      return materiau;
-    };
-    peindre("Body", CORPS, 0.05);
-    peindre("CrossfaderSlot", NOIR, 0);
-    peindre("Jog", BLANC, 0.12);
-    peindre("JogMarker", BLANC, ALLUME);
-    peindre("Crossfader", BLANC, 1.4);
-    peindre("Dial", BLANC, 0.12);
-    peindre("DialMarker", BLANC, ALLUME);
-    this.boutons = (
-      [
-        ["Button_Green", theme.green, "green"],
-        ["Button_Red", theme.red, "red"],
-        ["Button_Blue", theme.blue, "blue"],
-        ["Button_Euphoria", theme.euphoriaColor, "euphoria"],
-      ] as const
-    ).map(([nom, couleur, cle]) => ({ materiau: peindre(nom, couleur, ETEINT), couleur, cle }));
-    this.jog = piece("Jog");
-    this.dial = piece("Dial");
-    this.crossfader = piece("Crossfader");
-    this.jogBase = this.jog.quaternion.clone();
-    this.dialBase = this.dial.quaternion.clone();
-    this.crossfaderX = this.crossfader.position.x;
+  constructor() {
+    this.maillage = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }));
+    this.maillage.name = "Traits";
+    // Les sommets changent à chaque frame : sa sphère englobante serait fausse.
+    this.maillage.frustumCulled = false;
   }
 
-  appliquer(etat: TurntableVisualState): void {
-    // Autour de l'axe vertical de la pièce, + = horaire vu de dessus : −Y dans Three.js.
-    this.jog.quaternion.copy(this.jogBase).multiply(euler(0, -etat.jogDegrees, 0));
-    this.dial.quaternion.copy(this.dialBase).multiply(euler(0, -etat.dialDegrees, 0));
-    // Retourné par remettreFace : la droite du joueur est le −X du modèle.
-    this.crossfader.position.x = this.crossfaderX - etat.crossfaderPosition * COURSE_CROSSFADER;
-    for (const b of this.boutons) {
-      peindreNeon(b.materiau, b.couleur, etat[b.cle] ? ALLUME : ETEINT);
+  appliquer(traits: readonly Trait[]): void {
+    const geometrie = this.maillage.geometry;
+    if (traits.length > this.capacite) {
+      this.capacite = Math.max(1024, 2 * traits.length);
+      geometrie.dispose();
+      geometrie.setAttribute("position", new BufferAttribute(new Float32Array(this.capacite * SOMMETS * 3), 3));
+      geometrie.setAttribute("color", new BufferAttribute(new Float32Array(this.capacite * SOMMETS * 3), 3));
     }
-  }
-}
-
-const SOMBRE: Couleur = { r: 0.08, g: 0.08, b: 0.11 };
-/** Émission des surfaces sombres et des pièces lumineuses, les spots plus fort. */
-const ECLAT_SOMBRE = 0.02;
-const ECLAT_NEON = 1.4;
-const ECLAT_SPOT = 3;
-
-/** Le décor (SM_Booth) : les pièces Neon_ brillent à l'accent du thème, les autres sont sombres. */
-export class VueDecor {
-  readonly racine = new Group();
-  private readonly neons: { materiau: MeshStandardMaterial; eclat: number }[] = [];
-
-  constructor(modele: Object3D, theme: Theme) {
-    this.racine.name = "Décor";
-    this.racine.add(remettreFace(modele));
-    const sombre = creerNeon(SOMBRE, ECLAT_SOMBRE);
-    modele.traverse((o) => {
-      if (!(o instanceof Mesh)) return;
-      if (o.name.startsWith("Neon_")) {
-        const eclat = o.name.startsWith("Neon_Spot") ? ECLAT_SPOT : ECLAT_NEON;
-        const materiau = creerNeon(theme.accent, eclat);
-        o.material = materiau;
-        this.neons.push({ materiau, eclat });
-      } else {
-        o.material = sombre;
+    geometrie.setDrawRange(0, traits.length * SOMMETS);
+    if (this.capacite === 0) {
+      return;
+    }
+    const positions = geometrie.getAttribute("position") as BufferAttribute;
+    const couleurs = geometrie.getAttribute("color") as BufferAttribute;
+    let sommet = 0;
+    for (const { a, b, y, largeur, couleur, eclat, raccord } of traits) {
+      const longueur = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const [ux, uz] = [(b.x - a.x) / longueur, (b.z - a.z) / longueur];
+      const bout = raccord ? largeur / 2 : 0;
+      const [ax, az, bx, bz] = [a.x - ux * bout, a.z - uz * bout, b.x + ux * bout, b.z + uz * bout];
+      const da = (largeur + ELARGI * Math.max(0, a.z)) / 2;
+      const db = (largeur + ELARGI * Math.max(0, b.z)) / 2;
+      // Repère de Unity vers celui de Three.js : Z retourné (repere.ts).
+      const coins = [
+        [ax - uz * da, az + ux * da],
+        [ax + uz * da, az - ux * da],
+        [bx + uz * db, bz - ux * db],
+        [bx - uz * db, bz + ux * db],
+      ];
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        positions.setXYZ(sommet, coins[i][0], y, -coins[i][1]);
+        couleurs.setXYZ(sommet, couleur.r * eclat, couleur.g * eclat, couleur.b * eclat);
+        sommet++;
       }
-    });
-  }
-
-  /** Couleur d'accent des pièces lumineuses. */
-  accent(couleur: Couleur): void {
-    for (const { materiau, eclat } of this.neons) {
-      peindreNeon(materiau, couleur, eclat);
     }
+    positions.needsUpdate = true;
+    couleurs.needsUpdate = true;
   }
 }

@@ -6,7 +6,6 @@
 import { CrossfadeTrack } from "../highway/crossfade-track";
 import type { JudgeResult } from "../highway/highway-feedback";
 import type { Timeline } from "../highway/timeline";
-import { BOUTONS, type SnapshotPlatine } from "../highway/turntable-visual";
 import type { Snapshot } from "../moteur/etat";
 import * as P from "../partie/format";
 import type { EtatJuge, TickPartie } from "../partie/partie";
@@ -19,7 +18,6 @@ export interface EtatScene {
   videoOffsetUs: number;
   /** Position effective du Crossfader, [−1 ; +1]. */
   crossfaderPosition: number;
-  platine: SnapshotPlatine;
   /** Jugements et temps (Beat) depuis la frame précédente. */
   results: JudgeResult[];
   beats: number;
@@ -37,12 +35,6 @@ export function etatDuSnapshot(snap: Snapshot): EtatScene {
     songPosition: snap.songPosition,
     videoOffsetUs: Math.round((snap.videoOffset * 1_000_000) / FRAMES_PAR_SECONDE),
     crossfaderPosition: snap.crossfaderPosition,
-    platine: {
-      platterSpeed: snap.platterSpeed,
-      buttons: snap.buttons,
-      crossfaderPosition: snap.crossfaderPosition,
-      effectsParam: snap.effectsParam,
-    },
     results: [],
     beats: 0,
     euphoria: false,
@@ -91,20 +83,11 @@ export class PiloteDePartie {
 /** Avance avant la première Note, et marge après la fin de la Timeline, en secondes. */
 const AVANCE = 2;
 const MARGE = 1;
-/** Temps pendant lequel un bouton reste appuyé autour d'une Note ponctuelle, en frames. */
-const AVANT_APPUI = 2_400;
-const APPUI_MIN = 4_800;
-/** Demi-période du va-et-vient d'un scratch toutes directions, en frames. */
-const VA_ET_VIENT = 6_000;
-
-const VITESSE_SCRATCH = { up: 1, down: -1 } as const;
 const CROSSFADER = { green: -1, centre: 0, blue: 1 } as const;
 
 /**
  * Une Partie jouée parfaitement sur une Timeline de test, en boucle : chaque Note est jugée Perfect
- * quand elle passe la ligne de frappe, les boutons de la platine s'allument sur les Notes à jouer,
- * le jog tourne pendant les scratchs, le Crossfader suit le Crossfader attendu et le dial d'effets
- * va et vient dans les Zones d'effets.
+ * quand elle passe la ligne de frappe, et le Crossfader suit le Crossfader attendu.
  */
 export class PartieSimulee {
   /** Bornes de la boucle, en frames de Song Position. */
@@ -139,7 +122,6 @@ export class PartieSimulee {
       songPosition: position,
       videoOffsetUs: 0,
       crossfaderPosition: crossfader,
-      platine: this.platine(position, crossfader),
       results: this.jugements(depuis, position),
       beats: Math.floor(position / this.framesParTemps) - Math.floor(depuis / this.framesParTemps),
       euphoria: false,
@@ -165,33 +147,4 @@ export class PartieSimulee {
     return results;
   }
 
-  private platine(position: number, crossfader: number): SnapshotPlatine {
-    let buttons = 0;
-    let platterSpeed = 0;
-    for (const n of this.timeline.notes) {
-      if (n.kind !== "tap" && n.kind !== "scratch") {
-        continue;
-      }
-      if (position < n.startFrames - AVANT_APPUI || position > Math.max(n.endFrames, n.startFrames + APPUI_MIN)) {
-        continue;
-      }
-      buttons |= n.lane === "green" ? BOUTONS.green : n.lane === "red" ? BOUTONS.red : BOUTONS.blue;
-      if (n.kind === "scratch" && position >= n.startFrames) {
-        platterSpeed =
-          n.direction === "any"
-            ? Math.floor((position - n.startFrames) / VA_ET_VIENT) % 2 === 0
-              ? 1
-              : -1
-            : VITESSE_SCRATCH[n.direction];
-      }
-    }
-    let effectsParam = 0.5;
-    for (const z of this.timeline.zones) {
-      if (z.kind === "effect" && position >= z.startFrames && position < z.endFrames) {
-        const phase = ((position - z.startFrames) % FRAMES_PAR_SECONDE) / FRAMES_PAR_SECONDE;
-        effectsParam = 1 - Math.abs(2 * phase - 1);
-      }
-    }
-    return { platterSpeed, buttons, crossfaderPosition: crossfader, effectsParam };
-  }
 }

@@ -62,12 +62,10 @@ const SLOTS_HIGHWAY: Record<string, string[]> = {
   SM_EuphoriaGate: CORPS_ARETE,
   SM_EuphoriaGateLow: CORPS_ARETE,
   SM_EuphoriaRail: ARETE,
-  SM_HitLine: ["M_HitLine"],
   SM_IconCentre: CORPS_ARETE,
   SM_IconDial: CORPS_ARETE,
   SM_IconFader: CORPS_ARETE,
   SM_IconPad: CORPS_ARETE_FOND,
-  SM_Lane: ["M_Lane"],
   SM_NoteScratch: CORPS_ARETE,
   SM_NoteTap: CORPS_ARETE,
   SM_NoteTapDiamond: CORPS_ARETE,
@@ -76,27 +74,10 @@ const SLOTS_HIGHWAY: Record<string, string[]> = {
   SM_TailStop: ARETE,
   SM_TailStraight: CORPS_ARETE_FOND,
   SM_TailZigzag: CORPS_ARETE_FOND,
-  SM_WireJoint: ARETE,
-  SM_WireSegment: CORPS_ARETE,
   SM_ZoneGate: ARETE,
   SM_ZonePlate: CORPS_ARETE_FOND,
   SM_ZoneStripe: ARETE,
 };
-
-// Pièces que TurntableView retrouve par leur nom.
-const PIECES_PLATINE = [
-  "Body",
-  "Jog",
-  "JogMarker",
-  "CrossfaderSlot",
-  "Crossfader",
-  "Dial",
-  "DialMarker",
-  "Button_Green",
-  "Button_Red",
-  "Button_Blue",
-  "Button_Euphoria",
-];
 
 describe("assets exportés vers public/art", () => {
   it("chaque script d'asset a son .glb, et public/art n'a que ceux-là", () => {
@@ -110,7 +91,7 @@ describe("assets exportés vers public/art", () => {
 
   it("le chemin d'un asset est art/<Catégorie>/<Nom>.glb sous la base de la page", () => {
     expect(cheminAsset("Highway", "SM_NoteTap")).toBe("/art/Highway/SM_NoteTap.glb");
-    expect(cheminAsset("Turntable", "SM_Turntable", "/jeu/")).toBe("/jeu/art/Turntable/SM_Turntable.glb");
+    expect(cheminAsset("Highway", "SM_NoteTap", "/jeu/")).toBe("/jeu/art/Highway/SM_NoteTap.glb");
   });
 
   it.each(MODULES.filter((m) => m.categorie === "Highway"))(
@@ -124,21 +105,6 @@ describe("assets exportés vers public/art", () => {
       expect(slots).toEqual(SLOTS_HIGHWAY[nom]);
     },
   );
-
-  it("la platine a les pièces que la vue anime", async () => {
-    const scene = await charger("Turntable", "SM_Turntable");
-    for (const piece of PIECES_PLATINE) {
-      const objet = scene.getObjectByName(piece);
-      expect(objet, piece).toBeDefined();
-      expect(maillages(objet!).length, piece).toBeGreaterThan(0);
-    }
-  });
-
-  it("le décor a ses surfaces sombres et ses néons", async () => {
-    const noms = maillages(await charger("Booth", "SM_Booth")).map((m) => m.name);
-    expect(noms.filter((n) => n.startsWith("Dark_")).length).toBeGreaterThanOrEqual(7);
-    expect(noms.filter((n) => n.startsWith("Neon_")).length).toBeGreaterThanOrEqual(40);
-  });
 
   it("aucun asset n'exporte d'UV : rien ne les lit, et le biseau les rend non reproductibles", async () => {
     for (const { categorie, nom } of MODULES) {

@@ -22,6 +22,7 @@ describe("timelineDePage", () => {
         note({ kind: P.NOTE_SCRATCH, lane: P.LANE_RED, direction: P.DIRECTION_DOWN, start: 40, end: 50 }),
       ],
       [],
+      [],
     );
     expect(t.notes).toEqual([
       { kind: "tap", startFrames: 10, endFrames: 10, lane: "green", direction: "up", target: "centre" },
@@ -32,7 +33,7 @@ describe("timelineDePage", () => {
 
   it("traduit les directions des scratchs", () => {
     const directions = [P.DIRECTION_UP, P.DIRECTION_DOWN, P.DIRECTION_ANY].map(
-      (direction) => timelineDePage([note({ kind: P.NOTE_SCRATCH, direction })], []).notes[0].direction,
+      (direction) => timelineDePage([note({ kind: P.NOTE_SCRATCH, direction })], [], []).notes[0].direction,
     );
     expect(directions).toEqual(["up", "down", "any"]);
   });
@@ -44,6 +45,7 @@ describe("timelineDePage", () => {
         note({ kind: P.NOTE_SPIKE, target: P.TARGET_BLUE }),
         note({ kind: P.NOTE_FREESTYLE, target: P.TARGET_CENTRE }),
       ],
+      [],
       [],
     );
     expect(t.notes.map((n) => [n.kind, n.target, n.lane, n.direction])).toEqual([
@@ -65,6 +67,7 @@ describe("timelineDePage", () => {
         zone(4, P.LANE_GREEN, 7, 500, 600),
         zone(5, 0, 0, 600, 700),
       ],
+      [],
     );
     expect(t.zones).toEqual([
       { kind: "scratch", startFrames: 0, endFrames: 100, lane: "red" },
@@ -77,8 +80,20 @@ describe("timelineDePage", () => {
     ]);
   });
 
+  it("garde les Markers de tempo, pas les Sections", () => {
+    const t = timelineDePage(
+      [],
+      [],
+      [
+        { kind: P.MARKER_TEMPO, index: 0, start: 0, beatFrames: 22_500 },
+        { kind: P.MARKER_SECTION, index: 0, start: 100, beatFrames: 0 },
+      ],
+    );
+    expect(t.tempos).toEqual([{ startFrames: 0, beatFrames: 22_500 }]);
+  });
+
   it("refuse un code inconnu en le nommant", () => {
-    expect(() => timelineDePage([note({ kind: 9 })], [])).toThrow(/notes\[0\]\.kind.*9/);
-    expect(() => timelineDePage([], [zone(6, 0, 0, 0, 1)])).toThrow(/zones\[0\]\.type.*6/);
+    expect(() => timelineDePage([note({ kind: 9 })], [], [])).toThrow(/notes\[0\]\.kind.*9/);
+    expect(() => timelineDePage([], [zone(6, 0, 0, 0, 1)], [])).toThrow(/zones\[0\]\.type.*6/);
   });
 });
