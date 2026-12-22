@@ -17,7 +17,7 @@ The menus were plain HTML forms over the game scene. Five neon directions were p
 - It has its own `AudioContext`, suspended outside the menus: the engine and its audio thread do not know about it.
 - A Shipped Mix that is not in the cache is downloaded after 400 ms on it, then plays. The Mix selected when the game opens is not downloaded until the player acts.
 
-**Title screen**: browsers only allow sound after a gesture. "Press a key or click" gives that gesture before the Library. A gamepad button does not count as one for the browser, so the first press has to be on the keyboard or the mouse.
+**Title screen**: browsers only allow sound after a gesture. "Press a key or click" gives that gesture before the Library. A gamepad button does not count as one for the browser, so the first press has to be on the keyboard or the mouse. Back from the latency calibration page (`/?reglages`) skips it and reopens the Settings: they need no sound, and the first key or click there gives the gesture.
 
 **Navigation**: the same gestures from the turntable and the keyboard, in every screen. The platter scrolls, the Crossfader changes the Difficulty (or the focused field), Green confirms, Red goes back, Blue opens the actions. They move the focus of the DOM, so the mouse, Tab and screen readers keep working.
 

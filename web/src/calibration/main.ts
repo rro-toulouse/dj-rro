@@ -1,6 +1,6 @@
 // Page de calibration de la latence (PRD M14, ticket 5), `calibration.html`. Les offsets mesurés
 // sont gardés dans les réglages du joueur (PRD M16, ticket 4) : le jeu les envoie au moteur à chaque
-// Mix chargé (commande SetOffsets). Échap revient à l'accueil du jeu.
+// Mix chargé (commande SetOffsets). Échap revient aux Réglages du jeu.
 
 import { mount } from "svelte";
 import Calibration from "./Calibration.svelte";
@@ -23,7 +23,7 @@ void ouvrirReglages().then(async (reglages) => {
       appliquer: (offsets: OffsetsUs) => {
         reglages.changerOffsets(offsets).catch((e: unknown) => console.warn("offsets non gardés", e));
       },
-      retour: () => location.assign(import.meta.env.BASE_URL),
+      retour: () => location.assign(`${import.meta.env.BASE_URL}?reglages`),
     },
   });
 });

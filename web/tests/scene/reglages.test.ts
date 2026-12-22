@@ -16,6 +16,7 @@ describe("reglagesDeLaPage", () => {
       test: false,
       titre: true,
       contenu: null,
+      reglages: false,
     });
   });
 
@@ -29,12 +30,17 @@ describe("reglagesDeLaPage", () => {
       test: true,
       titre: false,
       contenu: null,
+      reglages: false,
     });
   });
 
   it("le mode test passe l'écran titre, sauf s'il le demande", () => {
     expect(reglagesDeLaPage("?test").titre).toBe(false);
     expect(reglagesDeLaPage("?test&titre").titre).toBe(true);
+  });
+
+  it("`reglages` ouvre l'écran des Réglages, sans écran titre", () => {
+    expect(reglagesDeLaPage("?reglages")).toMatchObject({ reglages: true, titre: false, demo: false });
   });
 
   it("une Timeline de test lance la démonstration sur elle", () => {

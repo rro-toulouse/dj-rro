@@ -95,6 +95,8 @@ export interface PageJeu {
   geste(geste: Geste): void;
   /** S'ouvre sur l'écran titre. */
   titre: boolean;
+  /** S'ouvre sur l'écran des Réglages ; le premier geste du joueur y permet le son, comme à l'écran titre. */
+  surReglages: boolean;
   /** Affiche la vue de l'interface. */
   afficher(vue: VueJeu): void;
   /** Overlay de debug. */
@@ -464,6 +466,9 @@ export class Jeu {
     this.bibliotheque.catch((e: unknown) => {
       this.erreur = new ErreurJoueur("erreurs.bibliotheque.indisponible", { cause: e });
     });
+    if (page.surReglages) {
+      this.ouvrirReglages();
+    }
   }
 
   private moduleRro: Promise<WebAssembly.Module> | null = null;

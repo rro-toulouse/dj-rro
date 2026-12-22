@@ -5,7 +5,7 @@
 
 import { expect, test } from "@playwright/test";
 
-test("la page de calibration se pilote au clavier et revient à l'accueil", async ({ page }) => {
+test("la page de calibration se pilote au clavier et revient aux Réglages", async ({ page }) => {
   const erreurs: string[] = [];
   page.on("pageerror", (e) => erreurs.push(e.message));
   await page.goto("/calibration.html");
@@ -25,7 +25,34 @@ test("la page de calibration se pilote au clavier et revient à l'accueil", asyn
   await expect(compteur).toHaveText("Taps : 0 / 16");
 
   await page.keyboard.press("Escape");
+  await expect(page.getByTestId("reglages")).toBeVisible();
+  expect(erreurs).toEqual([]);
+});
+
+test("Retour de la calibration rouvre les Réglages sur Son, sans écran titre ; de là, Retour mène à la Bibliothèque", async ({
+  page,
+}) => {
+  const erreurs: string[] = [];
+  page.on("pageerror", (e) => erreurs.push(e.message));
+  await page.goto("/");
+  await page.getByTestId("ecran-titre").click();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("link", { name: "Calibrer la latence" }).click();
+  await expect(page.getByTestId("consigne")).toBeVisible();
+
+  await page.getByRole("button", { name: "Retour (Échap)" }).click();
+  await expect(page.getByRole("button", { name: "Son", exact: true })).toBeFocused();
+  await expect(page.getByTestId("reglages-offsets")).toBeVisible();
+  await expect(page.getByTestId("ecran-titre")).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("reglages")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Jouer" })).toBeVisible();
+
+  // L'adresse est celle du jeu : recharger la page repasse par l'écran titre.
   await expect(page).toHaveURL(/\/$/);
+  await page.reload();
+  await expect(page.getByTestId("ecran-titre")).toBeVisible();
   expect(erreurs).toEqual([]);
 });
 
