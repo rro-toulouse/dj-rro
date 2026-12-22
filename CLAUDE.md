@@ -26,7 +26,7 @@ Read `docs/engine.md` and `CONTEXT.md` before any non-trivial task. Use the term
 
 ## Commands
 - Tests: `cargo nextest run --workspace`
-- Lint: `cargo fmt --all && cargo clippy --workspace -- -D warnings`
+- Lint: `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings`
 - Web front end (in `web/`):
   - `npm run dev`: the game (`/`, settings in the URL: `web/src/jeu/reglages.ts`) and the engine test bench (`/banc.html`) on the Vite server (COOP/COEP, route `/golden/` to `engine/tests/golden/`);
   - `npm run build:wasm`: builds `rro_web.wasm` and copies it into `web/public/`;
