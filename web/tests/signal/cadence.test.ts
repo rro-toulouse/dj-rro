@@ -33,4 +33,13 @@ describe("Cadence", () => {
   it("un rendu qui ne finit pas n'en lance pas d'autres", () => {
     expect(dessins(Infinity)).toBeLessThan(5);
   });
+
+  it("une interruption des menus ne compte pas comme un dessin lent", () => {
+    const cadence = new Cadence();
+    expect(cadence.prete(0, true)).toBe(true);
+    cadence.dessinee(0);
+    // Une Partie de deux minutes : le dessin parti avant elle n'est plus chronométré.
+    cadence.interrompre();
+    expect(cadence.prete(120_000, true)).toBe(true);
+  });
 });
