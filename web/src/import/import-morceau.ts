@@ -4,6 +4,7 @@
 // Bibliothèque avant l'ajout.
 
 import { ErreurJoueur } from "../i18n/erreurs";
+import type { Precision } from "../separation/modele";
 import type { Tags } from "./id3";
 import { DUREE_MAX, DUREE_MIN, type Canaux, type ImportPrepare } from "./importer-stems";
 
@@ -26,8 +27,9 @@ export interface OutilsMorceau {
   /** Le titre du Mix de la Bibliothèque tiré du morceau de ce SHA-256, ou `null`. */
   dejaImporte(morceau: string): Promise<string | null>;
   decoder(fichier: File, frequence: number): Promise<Canaux>;
-  webgpu(): Promise<boolean>;
-  modele(progres: (recus: number, total: number) => void, signal: AbortSignal): Promise<Map<string, ArrayBuffer>>;
+  /** La précision du modèle sur WebGPU, ou `null` sans WebGPU. */
+  webgpu(): Promise<Precision | null>;
+  modele(precision: Precision, progres: (recus: number, total: number) => void, signal: AbortSignal): Promise<Map<string, ArrayBuffer>>;
   /** Les Lanes green, blue et red, à la fréquence de `morceau`. */
   separer(
     morceau: Canaux,
@@ -132,6 +134,7 @@ export class ImportMorceau {
 
     this.montrer({ etape: "modele", pourcent: 0 });
     const modele = await outils.modele(
+      webgpu ?? "fp16", // sur le processeur, le plus petit
       (recus, total) => this.montrer({ etape: "modele", pourcent: Math.floor((100 * recus) / total) }),
       signal,
     );

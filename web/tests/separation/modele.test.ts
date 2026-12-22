@@ -1,7 +1,7 @@
 // Le modèle de Séparation (#14) : téléchargé au premier Import, vérifié par SHA-256, gardé en cache.
 
 import { describe, expect, it, vi } from "vitest";
-import { chargerModele, type ManifesteModele } from "../../src/separation/modele";
+import { chargerModele, enPrecision, MODELE, type ManifesteModele } from "../../src/separation/modele";
 import { Disque } from "../bibliotheque/opfs-memoire";
 
 async function sha(texte: string): Promise<string> {
@@ -21,6 +21,14 @@ const serveur = (contenus: Record<string, string>) => vi.fn(async (url: string) 
   return new Response(c ?? "", { status: c === undefined ? 404 : 200 });
 });
 const texte = (b: ArrayBuffer) => new TextDecoder().decode(b);
+
+describe("enPrecision", () => {
+  it.each(["fp16", "fp32"] as const)("en %s, garde quatre modèles de cette précision et le WASM", (precision) => {
+    const { fichiers } = enPrecision(MODELE, precision);
+    expect(fichiers.filter((f) => f.precision === precision).map((f) => f.nom.split(".")[0])).toEqual(["vocals", "drums", "bass", "other"]);
+    expect(fichiers.filter((f) => f.precision !== precision).map((f) => f.nom)).toEqual(["ort-wasm-simd-threaded.asyncify.wasm"]);
+  });
+});
 
 describe("chargerModele", () => {
   it("télécharge sous <sha256>/<nom>, puis relit le cache", async () => {

@@ -19,11 +19,11 @@ export type ReponseSeparation = { avancement: [number, number] } | { lanes: Cana
 const SORTIES = ["vocals", "drums", "bass", "other"];
 
 async function traiter({ morceau, modele, executeur }: DemandeSeparation): Promise<Canaux[]> {
-  const fichier = (suffixe: string) => [...modele].find(([nom]) => nom.endsWith(suffixe))![1];
-  ort.env.wasm.wasmBinary = fichier(".wasm");
+  const fichier = (debut: string) => [...modele].find(([nom]) => nom.startsWith(debut))![1];
+  ort.env.wasm.wasmBinary = fichier("ort-wasm");
   const sessions: ort.InferenceSession[] = [];
   for (const sortie of SORTIES) {
-    const octets = new Uint8Array(fichier(`${sortie}.fp16.onnx`));
+    const octets = new Uint8Array(fichier(`${sortie}.`));
     sessions.push(await ort.InferenceSession.create(octets, { executionProviders: [executeur] }));
   }
   return separer(
