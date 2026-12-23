@@ -3,7 +3,9 @@
   charges de Rewind, jauge d'Euphoria et dernier jugement. Tout tient sur les côtés du Highway, dans
   la bande centrale des menus (`--bord`), et se mesure en hauteur d'écran, de 16:9 à 32:9. En
   Euphoria, la jauge et le multiplicateur prennent sa couleur ; la jauge se vide au fil des temps, et un
-  trait blanc sous un segment dit qu'il est gagné pour la suivante. En pause, la jauge, le Rewind et le
+  trait blanc sous un segment dit qu'il est gagné pour la suivante. Une Rewind Charge est un disque :
+  éteint sans elle ; gagnée, il blanchit, fait deux tours à l'envers, puis recule d'un cran à chaque
+  temps. Quand une série casse, un rappel le remontre sous le jugement. En pause, la jauge, le Rewind et le
   jugement laissent leur place aux mots du menu ; le reste passe sous son voile. Les textes viennent du catalogue
   `partie`, les nombres sont écrits dans la langue du joueur (PRD M18).
 -->
@@ -17,8 +19,19 @@
   /** `total` : le total de la Playlist, score de la Partie en cours compris ; `null` hors d'une Playlist. */
   const { vue, pause = false, total = null }: { vue: VueHud; pause?: boolean; total?: number | null } = $props();
   const n = (x: number) => nombre(langue(), x);
+  /** Degrés par temps : le disque du HUD recule par crans, celui du rappel tourne sans s'arrêter. */
+  const CRAN = -45;
+  const CRAN_RAPPEL = -90;
   const RATES: Cle[] = ["partie.jugement.miss", "partie.jugement.stray", "partie.jugement.holdBroken"];
 </script>
+
+{#snippet disque(degres: number)}
+  <svg viewBox="-50 -50 100 100" aria-hidden="true">
+    <circle r="45" />
+    <g class="gain"><path class="sillon" style:--angle={`${degres}deg`} d="M0-29A29 29 0 0 1 25.1-14.5M0 29A29 29 0 0 1-25.1 14.5" /></g>
+    <circle class="centre" r="9" />
+  </svg>
+{/snippet}
 
 <div class="signal hud" class:en-euphoria={vue.euphoriaActive} class:en-pause={pause} data-testid="hud">
   <div class="score"><span>{t("partie.score")}</span><strong data-testid="score">{n(vue.score)}</strong></div>
@@ -31,10 +44,10 @@
     <strong data-testid="multiplicateur">{t("partie.multiplicateur.valeur", { multiplicateur: vue.multiplicateur })}</strong>
   </div>
   <div class="rewind">
-    <span>{t("partie.rewind")}</span>
     {#each { length: vue.rewindMax }, i}
-      <i class="charge" class:pleine={i < vue.rewind} aria-hidden="true"></i>
+      <i class="charge" class:pleine={i < vue.rewind} aria-hidden="true">{@render disque(CRAN * vue.crans)}</i>
     {/each}
+    <span>{t("partie.rewind")}</span>
     <strong class="visuellement-cache" data-testid="rewind">{n(vue.rewind)}</strong>
   </div>
   <div class="jauge">
@@ -54,6 +67,11 @@
         </i>
       {/each}
     </div>
+  </div>
+  <!-- Toujours monté, pour s'effacer en fondu ; la charge est déjà dite plus haut aux lecteurs d'écran. -->
+  <div class="rappel" class:visible={vue.rappel} class:prete={vue.rewind > 0} aria-hidden="true" data-testid="rappel-rewind">
+    {@render disque(CRAN_RAPPEL * vue.crans)}
+    {t("partie.rewind")}
   </div>
 </div>
 <p class="signal jugement" class:en-pause={pause} class:rate={vue.jugement !== null && RATES.includes(vue.jugement)} data-testid="jugement">
@@ -157,21 +175,86 @@
   }
   .rewind {
     left: var(--bord);
-    top: 36vh;
+    top: 34.6vh;
     display: flex;
     align-items: center;
     gap: 1vh;
   }
   .charge {
-    box-sizing: border-box;
-    width: 1.8vh;
-    height: 1.8vh;
-    border: 2px solid var(--retrait);
-    border-radius: 50%;
+    width: 4.4vh;
+    height: 4.4vh;
+    color: var(--filet);
+    transition: color 0.3s;
   }
-  .charge.pleine {
-    border-color: #fff;
-    background: #fff;
+  .charge.pleine,
+  .charge.pleine + span {
+    color: #fff;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+  .centre {
+    fill: currentColor;
+    stroke: none;
+  }
+  /* Un cran : vif, puis amorti. */
+  .sillon {
+    transform: rotate(var(--angle));
+    transition: transform 0.4s cubic-bezier(0.1, 0.8, 0.2, 1);
+  }
+  .charge.pleine .gain {
+    animation: gain 1.4s cubic-bezier(0.1, 0.7, 0.2, 1);
+  }
+  @keyframes gain {
+    from {
+      transform: rotate(720deg);
+    }
+  }
+  .rappel {
+    left: var(--bord);
+    top: 59vh;
+    display: flex;
+    align-items: center;
+    gap: 1vh;
+    font-size: 3.4vh;
+    color: #fff;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .rappel svg {
+    width: 3.6vh;
+    height: 3.6vh;
+  }
+  .rappel .sillon {
+    transition: transform 0.5s linear;
+  }
+  /* Sans charge, le Rewind est parti : le rappel disparaît sans fondu. */
+  .rappel.prete {
+    transition: opacity 0.25s, visibility 0.25s;
+  }
+  .rappel.visible {
+    opacity: 1;
+    visibility: visible;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .charge,
+    .rappel.prete {
+      transition: none;
+    }
+    .sillon,
+    .rappel .sillon {
+      transform: none;
+      transition: none;
+    }
+    .charge.pleine .gain {
+      animation: none;
+    }
   }
   .multiplicateur {
     right: calc(var(--bord) + 3vh);
@@ -195,9 +278,10 @@
     color: var(--retrait);
   }
 
-  .en-pause :is(.jauge, .rewind),
+  .en-pause :is(.jauge, .rewind, .rappel),
   .jugement.en-pause {
     visibility: hidden;
+    transition: none;
   }
 
   .en-euphoria .multiplicateur strong,

@@ -85,6 +85,7 @@ import { JugePage } from "../partie/juge-page";
 import { Partie } from "../partie/partie";
 import { timelineDePage } from "../partie/timeline-page";
 import type { SceneJeu } from "../scene/scene-jeu";
+import { PREROLL } from "../scene/alignement";
 import { PiloteDePartie } from "../scene/pilotage";
 import type { Nettete } from "../art/nettete";
 import type { ReglagesJoueur } from "../reglages/reglages";
@@ -822,7 +823,7 @@ export class Jeu {
         this.jouer(s);
       }
       const tick = s.partie.tick();
-      s.hud.maj(tick.resultats, s.partie.etat);
+      s.hud.maj(tick.resultats, s.partie.etat, { dt, temps: tick.temps, pause: s.partie.enPause });
       s.bilan.maj(tick.resultats, s.partie.etat);
       s.lumiere.maj(this.appareils.actif, s.partie.etat);
       const etat = s.pilote.etat(tick, s.partie.etat);
@@ -894,8 +895,8 @@ export class Jeu {
       await new Promise(requestAnimationFrame);
       snap = moteur.snapshot();
     }
-    // Le script joue depuis l'Output Clock 0 : sa Song Position y vaut l'Output Clock.
-    const decalage = snap.outputClock - snap.songPosition;
+    // Le script joue depuis l'Output Clock 0, où commence le Pre-roll : sa Song Position y vaut −PREROLL.
+    const decalage = snap.outputClock - snap.songPosition - PREROLL;
     const messages = Int32Array.from(mots);
     const vue = new DataView(messages.buffer);
     for (let debut = 0; debut < messages.length; debut += F.MOTS_COMMANDE) {

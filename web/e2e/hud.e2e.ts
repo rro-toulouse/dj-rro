@@ -1,11 +1,13 @@
 // Le HUD d'une Partie (ADR 0022), sur la démonstration figée : ses valeurs, sa couleur en Euphoria,
 // et de 16:9 à 32:9, dans les deux langues, aucun texte qui en recouvre un autre ni le Highway.
 
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { HighwayFraming } from "../src/highway/highway-framing";
 import { DEFAULT_HIGHWAY_CONFIG as config } from "../src/highway/highway-layout";
 import { importerDossier } from "./dossier";
+import { entreesDuScript } from "./script";
 
 const ECRANS = [
   { nom: "16:9", width: 1280, height: 720 },
@@ -37,7 +39,7 @@ function demiLargeur(width: number, height: number, y: number): number {
   return y < b.y ? 0 : a.demi + ((y - a.y) / (b.y - a.y)) * (b.demi - a.demi);
 }
 
-/** Les rectangles de chaque texte, de la jauge et des charges. */
+/** Les rectangles de chaque texte, de la jauge, des charges et du rappel, même éteint. */
 function rectangles(page: Page) {
   return page.evaluate(() => {
     const rects: { nom: string; left: number; right: number; top: number; bottom: number }[] = [];
@@ -56,7 +58,7 @@ function rectangles(page: Page) {
         }
       }
     }
-    document.querySelectorAll(".segment, .charge").forEach((e) => ajouter(e.className, e.getBoundingClientRect()));
+    document.querySelectorAll(".segment, .charge, .rappel svg").forEach((e) => ajouter(e.getAttribute("class") ?? e.tagName, e.getBoundingClientRect()));
     return rects;
   });
 }
@@ -101,6 +103,49 @@ test("pendant l'Euphoria, la jauge montre les temps restants, et à part le segm
   await expect.poll(async () => (await pleins()).map((p) => Math.round(p * 100))).toEqual([100, 50, 0]);
 });
 
+test("une Rewind Charge gagnée allume le disque, une série cassée la rappelle 3 s, le Rewind éteint tout", async ({ page }) => {
+  const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
+  const module = new WebAssembly.Module(readFileSync(new URL("../public/rro_web.wasm", import.meta.url)));
+  // 40 Notes réussies, des Strays, neuf Notes réussies, puis le geste de Rewind.
+  const script = entreesDuScript(module, readFileSync(golden("judge/rewind/script.json"), "utf8"));
+  await page.goto("/?test");
+  await importerDossier(page, golden("mixes/judge/rewind"));
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  // Relevés dans la page : sur un runner lent, un état d'une seconde passe entre deux lectures.
+  const etats = await page.evaluateHandle(() => {
+    const hud = document.querySelector('[data-testid="hud"]')!;
+    const vus: string[] = [];
+    const relever = (): void => {
+      const charge = hud.querySelector(".charge.pleine") ? "prête" : "éteint";
+      const etat = hud.querySelector(".rappel.visible") ? `${charge}, rappel` : charge;
+      if (vus.at(-1) !== etat) vus.push(etat);
+    };
+    relever();
+    new MutationObserver(relever).observe(hud, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    return vus;
+  });
+  expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), script)).toBe(0);
+  await expect
+    .poll(() => etats.jsonValue(), { timeout: 40_000 })
+    .toEqual(["éteint", "prête", "prête, rappel", "prête", "éteint"]);
+});
+
+test("le disque recule avec les temps, et reste immobile en mouvement réduit", async ({ page }) => {
+  await ouvrir(page);
+  const sillon = page.locator(".charge .sillon");
+  const tourne = () => sillon.evaluate((e) => {
+    e.style.setProperty("--angle", "-90deg");
+    e.getAnimations().forEach((a) => a.finish());
+    return getComputedStyle(e).transform;
+  });
+  expect(await tourne()).toMatch(/^matrix\(0, -1, 1, 0,/);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await tourne()).toBe("none");
+  await expect(page.locator(".charge .gain")).toHaveCSS("animation-name", "none");
+});
+
 for (const { locale, jouer, score, serie, jugement } of LANGUES) {
   test.describe(locale, () => {
     test.use({ locale });
@@ -140,7 +185,7 @@ for (const { locale, jouer, score, serie, jugement } of LANGUES) {
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("pause")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      for (const id of ["euphoria", "jugement"]) {
+      for (const id of ["euphoria", "jugement", "rappel-rewind"]) {
         await expect(page.getByTestId(id)).toBeHidden();
       }
       await expect(page.locator(".charge")).toBeHidden();

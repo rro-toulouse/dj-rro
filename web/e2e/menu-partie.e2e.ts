@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import type { TickJson } from "./partie";
 import { entreesDuScript } from "./script";
 import { importerDossier } from "./dossier";
 import { attendreReglage } from "./reglage-garde";
@@ -58,9 +59,13 @@ test("CA-2 : une Partie scriptée lancée depuis le menu rend des Notes, fait mo
   await expect.poll(() => nombre(page, "notes-rendues"), { timeout: 30_000 }).toBeGreaterThan(0);
   await expect.poll(() => nombre(page, "score"), { timeout: 30_000 }).toBeGreaterThan(0);
   await expect(page.getByTestId("fin")).toBeVisible({ timeout: 60_000 });
-  expect(await nombre(page, "fin-score")).toBeGreaterThan(0);
-  expect(await nombre(page, "fin-Perfect")).toBeGreaterThan(0);
-  expect(await nombre(page, "fin-streak")).toBeGreaterThan(0);
+  // Les jugements de la Partie golden : les entrées tombent sur les Notes, Pre-roll compris.
+  const { ticks } = JSON.parse(readFileSync(golden("judge/taps/expected_expert.json"), "utf8")) as { ticks: TickJson[] };
+  const attendus = ticks.flatMap((t) => t.results.map((r) => r.kind));
+  for (const [id, kind] of [["Perfect", "perfect"], ["Good", "good"], ["Miss", "miss"], ["Stray", "stray"]]) {
+    expect(await nombre(page, `fin-${id}`), id).toBe(attendus.filter((k) => k === kind).length);
+  }
+  expect(await nombre(page, "fin-score")).toBe(ticks.at(-1)!.score);
   await expect(page.getByTestId("debug")).toContainText("Engine Events jetés : 0");
 
   await page.getByRole("button", { name: "Menu" }).click();
