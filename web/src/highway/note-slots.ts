@@ -1,4 +1,4 @@
-// Peinture des slots M_Body, M_Edge et M_Fill selon le thème, le jeton de la fiche et l'état de la
+// Peinture des slots M_Body, M_Edge, M_Core et M_Fill selon le thème, le jeton de la fiche et l'état de la
 // Note (docs/art/notes.md §1.2, §1.5, #227). La
 // scène l'applique aux matériaux.
 
@@ -10,9 +10,10 @@ import { ThemeColor, type Theme } from "./theme";
  * - `none` : un asset sans slots (icônes, rayures...), peint d'un bloc au matériau néon ;
  * - `body` : volume du solide, presque noir, sans émission ;
  * - `edge` : arêtes lumineuses, jeton du thème × noteGlow ; c'est lui qui porte le bloom ;
+ * - `core` : cœur clair d'une Note (barre d'un palet, tête d'un scratch), le jeton tiré vers le blanc ;
  * - `fill` : remplissage des Zones et des traînées, jeton, émission faible, translucide.
  */
-export type MaterialSlot = "none" | "body" | "edge" | "fill";
+export type MaterialSlot = "none" | "body" | "edge" | "core" | "fill";
 
 /** Ambiance du highway qui teinte les arêtes (§1.5). */
 export type NoteMood = "normal" | "rewind";
@@ -34,6 +35,11 @@ export const FILL_ALPHA = 0.35;
 export const MISSED_EDGE = 0.2;
 export const MISSED_COLOR = new ThemeColor(0.5, 0.5, 0.5);
 
+/** Cœur d'une Note : part de blanc mêlée à son jeton, et son éclat relatif à celui de l'arête. */
+export const CORE_WHITE = 0.75;
+export const CORE_GLOW = 1.5;
+const BLANC = new ThemeColor(1, 1, 1);
+
 /** Part de la couleur du Rewind mêlée aux arêtes. */
 export const MOOD_BLEND = 0.5;
 
@@ -48,6 +54,8 @@ export function fromName(name: string | null | undefined): MaterialSlot {
       return "body";
     case "M_Edge":
       return "edge";
+    case "M_Core":
+      return "core";
     case "M_Fill":
       return "fill";
     default:
@@ -71,7 +79,10 @@ export function paint(slot: MaterialSlot, token: ThemeColor, theme: Theme, look:
         return { color: MISSED_COLOR, emission: theme.noteGlow * MISSED_EDGE, alpha: 1 };
       }
       const couleur = ambiance === "rewind" ? melanger(token, theme.rewindColor, MOOD_BLEND) : token;
-      return { color: couleur, emission: theme.noteGlow * look.glow, alpha: 1 };
+      const eclat = theme.noteGlow * look.glow;
+      return slot === "core"
+        ? { color: melanger(couleur, BLANC, CORE_WHITE), emission: eclat * CORE_GLOW, alpha: 1 }
+        : { color: couleur, emission: eclat, alpha: 1 };
     }
   }
 }

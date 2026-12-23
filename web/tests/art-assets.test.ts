@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Mesh, Vector3, type Material, type Object3D } from "three";
+import { Box3, Mesh, Vector3, type Material, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { cheminAsset, lireAsset } from "../src/art/assets";
 
@@ -49,15 +49,18 @@ function materiaux(objet: Object3D): Material[] {
 const CORPS_ARETE = ["M_Body", "M_Edge"];
 const CORPS_ARETE_FOND = ["M_Body", "M_Edge", "M_Fill"];
 const ARETE = ["M_Edge"];
+const COEUR = ["M_Core"];
+const CORPS_COEUR_ARETE = ["M_Body", "M_Core", "M_Edge"];
+const COEUR_ARETE = ["M_Core", "M_Edge"];
 
 // Slots de matériau de chaque asset du highway (docs/art/notes.md §1.2) ; les assets d'avant les
 // slots ont un matériau repère à leur nom, peint d'un bloc.
 const SLOTS_HIGHWAY: Record<string, string[]> = {
-  SM_Chevron: CORPS_ARETE,
-  SM_ChevronDouble: CORPS_ARETE,
+  SM_Chevron: ARETE,
+  SM_ChevronDouble: COEUR,
   SM_ChevronOutline: ARETE,
-  SM_ChevronSpike: CORPS_ARETE,
-  SM_ChordLink: CORPS_ARETE,
+  SM_ChevronSpike: ARETE,
+  SM_ChordLink: ARETE,
   SM_Crossfader: ["M_Crossfader"],
   SM_EuphoriaGate: CORPS_ARETE,
   SM_EuphoriaGateLow: CORPS_ARETE,
@@ -66,14 +69,14 @@ const SLOTS_HIGHWAY: Record<string, string[]> = {
   SM_IconDial: CORPS_ARETE,
   SM_IconFader: CORPS_ARETE,
   SM_IconPad: CORPS_ARETE_FOND,
-  SM_NoteScratch: CORPS_ARETE,
-  SM_NoteTap: CORPS_ARETE,
-  SM_NoteTapDiamond: CORPS_ARETE,
-  SM_NoteTapTall: CORPS_ARETE,
+  SM_NoteScratch: COEUR_ARETE,
+  SM_NoteTap: CORPS_COEUR_ARETE,
+  SM_NoteTapDiamond: CORPS_COEUR_ARETE,
+  SM_NoteTapTall: CORPS_COEUR_ARETE,
   SM_TailJoint: ARETE,
   SM_TailStop: ARETE,
   SM_TailStraight: CORPS_ARETE_FOND,
-  SM_TailZigzag: CORPS_ARETE_FOND,
+  SM_TailZigzag: ARETE,
   SM_ZoneGate: ARETE,
   SM_ZonePlate: CORPS_ARETE_FOND,
   SM_ZoneStripe: ARETE,
@@ -113,6 +116,50 @@ describe("assets exportés vers public/art", () => {
       }
     }
   });
+});
+
+// Les cotes de la maquette « Cordes » (docs/art/notes.md, N1 à N5) : elles se lisent à plat, dans le
+// repère de Three.js (l'horizon vers −Z).
+describe("silhouettes des Notes", () => {
+  async function boite(nom: string, slot?: string): Promise<Box3> {
+    const scene = await charger("Highway", nom);
+    scene.updateMatrixWorld(true);
+    const boite = new Box3();
+    for (const m of maillages(scene)) {
+      if (!slot || (m.material as Material).name === slot) {
+        boite.expandByObject(m, true);
+      }
+    }
+    return boite;
+  }
+
+  it("le palet est large et profond, avec sa barre claire en travers, au milieu", async () => {
+    const palet = (await boite("SM_NoteTap")).getSize(new Vector3());
+    expect(palet.x).toBeCloseTo(0.72, 3);
+    expect(palet.z).toBeCloseTo(0.56, 3);
+    const barre = await boite("SM_NoteTap", "M_Core");
+    expect(barre.getSize(new Vector3()).x).toBeGreaterThan(0.45);
+    expect(barre.getCenter(new Vector3()).z).toBeCloseTo(0, 3);
+  });
+
+  it("le scratch : la tête claire devant, vers l'horizon, et deux chevrons derrière elle", async () => {
+    const tete = await boite("SM_NoteScratch", "M_Core");
+    const suite = await boite("SM_NoteScratch", "M_Edge");
+    expect(tete.min.z).toBeLessThan(suite.min.z);
+    expect(suite.max.z).toBeGreaterThan(tete.max.z + 0.7);
+    // Son origine est sur la tête : c'est elle qui passe la ligne de frappe à l'heure.
+    expect(tete.min.z).toBeLessThan(0);
+    expect(tete.max.z).toBeGreaterThan(0);
+  });
+
+  it.each(["SM_NoteScratch", "SM_ChevronDouble", "SM_Chevron", "SM_ChevronSpike", "SM_ChevronOutline"])(
+    "%s est couché : bien plus long que haut",
+    async (nom) => {
+      const { x, y, z } = (await boite(nom)).getSize(new Vector3());
+      expect(y).toBeLessThan(0.1);
+      expect(Math.min(x, z)).toBeGreaterThan(0.4);
+    },
+  );
 });
 
 describe("orientation dans Three.js", () => {

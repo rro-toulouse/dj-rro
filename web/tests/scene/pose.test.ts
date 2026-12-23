@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_HIGHWAY_CONFIG, highwayItem } from "../../src/highway/highway-layout";
 import { shape } from "../../src/highway/note-glyph";
 import { Theme } from "../../src/highway/theme";
-import { jetonElement, poseElement, poseSegment } from "../../src/scene/pose";
+import { CHEVRON_Y, jetonElement, poseElement, poseSegment } from "../../src/scene/pose";
 import { euler } from "../../src/scene/repere";
 
 const config = DEFAULT_HIGHWAY_CONFIG;
@@ -21,7 +21,7 @@ describe("poseElement", () => {
   it("pose un palet sur le highway, son pied à Y = 0, à la hauteur de sa forme", () => {
     const tap = highwayItem("tap", 0, -1, 4, 4, { lane: "green" });
     const pose = poseElement(tap, shape(tap), neon, config);
-    expect(pose.position).toEqual({ x: -1, y: 0.1, z: 4 });
+    expect(pose.position).toEqual({ x: -1, y: 0.055, z: 4 });
     expect(pose.scale).toEqual({ x: 1, y: 1, z: 1 });
     memeRotation(pose.rotation, new Quaternion());
 
@@ -42,28 +42,49 @@ describe("poseElement", () => {
   it("tend la barre d'un accord d'une Note à l'autre", () => {
     const accord = highwayItem("chord", 0, 1, 3, 3, { lane: "all", fromX: -1 });
     const pose = poseElement(accord, shape(accord), neon, config);
-    expect(pose.position).toEqual({ x: 0, y: 0.05, z: 3 });
+    expect(pose.position).toEqual({ x: 0, y: 0.03, z: 3 });
     expect(pose.scale).toEqual({ x: 2, y: 1, z: 1 });
   });
 
-  it("couche un chevron de scratch vers le joueur, retourné pour un scratch vers le bas", () => {
+  it("couche les chevrons d'un scratch sur le Fil, d'un demi-tour pour un scratch vers le bas", () => {
     const haut = highwayItem("scratch", 0, 0, 5, 5, { lane: "red", direction: "up" });
     const bas = highwayItem("scratch", 0, 0, 5, 5, { lane: "red", direction: "down" });
-    memeRotation(poseElement(haut, shape(haut), neon, config).rotation, euler(-35, 0, 0));
-    const pose = poseElement(bas, shape(bas), neon, config);
-    memeRotation(pose.rotation, euler(-35, 0, 0).multiply(euler(0, 180, 0)));
-    expect(pose.position.y).toBe(0.15);
+    const pose = poseElement(haut, shape(haut), neon, config);
+    expect(pose.position).toEqual({ x: 0, y: CHEVRON_Y, z: 5 });
+    memeRotation(pose.rotation, new Quaternion());
+    memeRotation(poseElement(bas, shape(bas), neon, config).rotation, euler(0, 180, 0));
   });
 
-  it("dresse le chevron d'un crossfade et le pointe vers sa cible", () => {
-    const versBlue = highwayItem("crossfade", 0, 1.6, 5, 5, { fromX: 0 });
-    const versGreen = highwayItem("crossfade", 0, -1.6, 5, 5, { fromX: 0 });
-    const pose = poseElement(versBlue, shape(versBlue), neon, config);
-    expect(pose.position).toEqual({ x: 1.6, y: 0.35, z: 5 });
-    expect(pose.scale).toEqual({ x: 0.7, y: 0.7, z: 0.7 });
+  it("couche les chevrons d'un crossfade sur la marche du Fil qui bouge, pointés dans le sens du geste", () => {
+    const poser = (x: number, fromX: number) => {
+      const item = highwayItem("crossfade", 0, x, 5, 5, { fromX });
+      return poseElement(item, shape(item), neon, config);
+    };
+    // La marche va de la Lane (1) au Fil écarté (1,6).
+    const versBlue = poser(1.6, 0);
+    expect(versBlue.position.x).toBeCloseTo(1.3, 6);
+    expect(versBlue.position.y).toBe(CHEVRON_Y);
+    expect(versBlue.scale).toEqual({ x: 1, y: 1, z: 1 });
     // Les chevrons pointent vers leur −X local : un demi-tour pour aller à droite.
-    memeRotation(pose.rotation, euler(0, 180, 0).multiply(euler(70, 0, 0)));
-    memeRotation(poseElement(versGreen, shape(versGreen), neon, config).rotation, euler(70, 0, 0));
+    memeRotation(versBlue.rotation, euler(0, 180, 0));
+    const versGreen = poser(-1.6, 0);
+    expect(versGreen.position.x).toBeCloseTo(-1.3, 6);
+    memeRotation(versGreen.rotation, new Quaternion());
+    // Retour au centre : sur le Fil qui rentre, pointé vers l'intérieur.
+    const retour = poser(0, -1.6);
+    expect(retour.position.x).toBeCloseTo(-1.3, 6);
+    memeRotation(retour.rotation, euler(0, 180, 0));
+    // D'un bord à l'autre : sur le Fil visé.
+    expect(poser(1.6, -1.6).position.x).toBeCloseTo(1.3, 6);
+    // Déjà au centre : rien ne bouge.
+    expect(poser(0, 0).position.x).toBe(0);
+  });
+
+  it("couche un repère freestyle sur le Fil visé, là où il est", () => {
+    const repere = highwayItem("freestyle", 0, 1, 5, 5, { lane: "blue" });
+    const pose = poseElement(repere, shape(repere), neon, config);
+    expect(pose.position.x).toBe(1);
+    memeRotation(pose.rotation, euler(0, 180, 0));
   });
 });
 

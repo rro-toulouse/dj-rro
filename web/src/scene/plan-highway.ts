@@ -26,7 +26,7 @@ import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
-import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, vibration, vibrationDesCoups, type LectureStems, type Trait } from "./traits";
+import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, pincer, vibration, vibrationDesCoups, type LectureStems, type Trait } from "./traits";
 
 /**
  * Rôle d'un objet du highway :
@@ -48,7 +48,7 @@ export type Role =
   | "eclat"
   | "crossfader";
 
-/** Un asset posé et peint. Avec `slots`, ses slots M_Body, M_Edge et M_Fill sont peints par
+/** Un asset posé et peint. Avec `slots`, ses slots M_Body, M_Edge, M_Core et M_Fill sont peints par
  * NoteSlots.paint (jeton, aspect, ambiance), et ses autres parties de `legacy` × `legacyGlow` ;
  * sans, tout l'objet est peint de `legacy` × `legacyGlow`. */
 export interface Placement {
@@ -390,7 +390,9 @@ export class PlanHighway {
       const arriere = -(this.config.behindSeconds / this.config.lookaheadSeconds) * this.config.length;
       const duStem = stems && vibration(lane, stems, this.config.length);
       const desCoups = vibrationDesCoups(lane, ages, feedback?.tenue(lane) ?? false, t, stems?.calme ?? false, this.config.length);
-      const vibre = duStem && desCoups ? (z: number) => duStem(z) + desCoups(z) : (duStem ?? desCoups);
+      const libre = duStem && desCoups ? (z: number) => duStem(z) + desCoups(z) : (duStem ?? desCoups);
+      const posees = this.items.filter((i) => i.lane === lane && (i.kind === "tap" || i.kind === "scratch") && (feedback?.look(i.index).visible ?? true));
+      const vibre = libre && pincer(libre, posees.map((i) => i.zStart));
       const teinte = terne > 0 ? melanger(couleur, GRIS, terne) : couleur;
       const debut = sortie.length;
       traitsDuFil(lane, this.segmentsFil, arriere, teinte, eclat * part * (1 - PART_TERNIE * terne), this.theme, sortie, vibre, eclair(ages));
@@ -419,8 +421,8 @@ export class PlanHighway {
           0,
           euler(0, 0, 0),
           0.8 * this.config.laneSpacing * (1 + 0.4 * (1 - flash)),
-          0.06,
-          0.35,
+          0.12,
+          0.16,
         );
         sortie.push(this.marqueur("eclat", "SM_NoteTap", p, this.theme.lane(lane), FLASH_GLOW * flash));
       }

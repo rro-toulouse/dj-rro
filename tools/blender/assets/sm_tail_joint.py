@@ -1,6 +1,6 @@
 """Nœud du zigzag (docs/art/notes.md, fiche N4, #227) : il masque chaque pointe de la traînée.
 
-Un prisme octogonal de 0,10 m de diamètre (aux sommets, alignés sur X et Z) et 0,04 m de haut,
+Un prisme octogonal de 0,065 m de diamètre (aux sommets, alignés sur X et Z) et 0,04 m de haut,
 tout en M_Edge, centré.
 """
 
@@ -12,7 +12,7 @@ from rro_bpy import EDGE
 CATEGORY = "Highway"
 NAME = "SM_TailJoint"
 
-DIAMETRE, HAUTEUR = 0.10, 0.04
+DIAMETRE, HAUTEUR = 0.065, 0.04
 
 
 def build():

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { HighwayFeedback, type NoteLook } from "../../src/highway/highway-feedback";
 import * as NoteGlyph from "../../src/highway/note-glyph";
 import * as NoteSlots from "../../src/highway/note-slots";
-import { Theme } from "../../src/highway/theme";
+import { Theme, ThemeColor } from "../../src/highway/theme";
 import * as ZonePlate from "../../src/highway/zone-plate";
 import { note } from "./aide";
 
@@ -18,6 +18,7 @@ describe("NoteSlots", () => {
     expect(NoteSlots.fromName("M_Body")).toBe("body");
     expect(NoteSlots.fromName("M_Edge")).toBe("edge");
     expect(NoteSlots.fromName("M_Fill")).toBe("fill");
+    expect(NoteSlots.fromName("M_Core")).toBe("core");
     // Blender suffixe les doublons ; Unity ajoute « (Instance) » aux copies.
     expect(NoteSlots.fromName("M_Edge.001")).toBe("edge");
     expect(NoteSlots.fromName("M_Fill (Instance)")).toBe("fill");
@@ -50,6 +51,21 @@ describe("NoteSlots", () => {
       "normal",
     );
     expect(tenue.emission).toBeCloseTo(NEON.noteGlow * HighwayFeedback.HELD_GLOW, 6);
+  });
+
+  it("le cœur tire vers le blanc et brille plus que l'arête, sauf si la Note est ratée", () => {
+    const blanc = new ThemeColor(1, 1, 1);
+    const coeur = NoteSlots.paint("core", NEON.green, NEON, A_VENIR, "normal");
+    const arete = NoteSlots.paint("edge", NEON.green, NEON, A_VENIR, "normal");
+    expect(coeur.color.distanceTo(blanc)).toBeLessThan(NEON.green.distanceTo(blanc) / 2);
+    expect(coeur.emission).toBeGreaterThan(arete.emission);
+    expect(coeur.alpha).toBe(1);
+
+    const ratee: NoteLook = { visible: true, glow: HighwayFeedback.DIM_GLOW, missed: true };
+    expect(NoteSlots.paint("core", NEON.green, NEON, ratee, "normal")).toEqual(NoteSlots.paint("edge", NEON.green, NEON, ratee, "normal"));
+    // Le Rewind le teinte comme l'arête.
+    const rewind = NoteSlots.paint("core", NEON.green, NEON, A_VENIR, "rewind");
+    expect(rewind.color.distanceTo(coeur.color)).toBeGreaterThan(0.05);
   });
 
   it("le remplissage est translucide à zoneGlow", () => {
