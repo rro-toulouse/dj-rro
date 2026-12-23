@@ -21,6 +21,14 @@ describe("SnapshotSab", () => {
     expect(Array.from(dest)).toEqual([4, 5, 6]);
   });
 
+  it("est vierge tant que rien n'est publié", () => {
+    const sab = SnapshotSab.creer(1);
+    const page = new SnapshotSab(sab, 1);
+    expect(page.vierge()).toBe(true);
+    new SnapshotSab(sab, 1).publier(Int32Array.of(3), 0);
+    expect(page.vierge()).toBe(false);
+  });
+
   it("refuse une lecture pendant une publication, puis la rend cohérente", () => {
     const sab = SnapshotSab.creer(2);
     const worklet = new SnapshotSab(sab, 2);

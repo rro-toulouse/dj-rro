@@ -33,6 +33,11 @@ export class SnapshotSab {
     Atomics.add(this.entete, SEQUENCE, 1);
   }
 
+  /** Lecteur : rien n'a encore été publié, le SAB est à zéro. */
+  vierge(): boolean {
+    return Atomics.load(this.entete, SEQUENCE) === 0;
+  }
+
   /** Lecteur : copie le snapshot dans `dest`. `false` si une publication était en cours : `dest`
    * est alors incohérent, et la lecture est à refaire. */
   lire(dest: Int32Array): boolean {

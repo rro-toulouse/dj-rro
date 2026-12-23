@@ -7,6 +7,7 @@
 // le retour visuel des jugements (HighwayFeedback) s'y ajoutent.
 
 import { CrossfadeTrack, type WirePoint } from "../highway/crossfade-track";
+import { HighwayFraming } from "../highway/highway-framing";
 import * as EuphoriaGlyph from "../highway/euphoria-glyph";
 import { HighwayFeedback, type NoteLook } from "../highway/highway-feedback";
 import {
@@ -21,6 +22,7 @@ import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Note, Tempo, Zone } from "../highway/timeline";
 import * as ZoneGlyph from "../highway/zone-glyph";
 import * as ZonePlate from "../highway/zone-plate";
+import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
 import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesTemps, traitsDuFil, traitsDuSignal, vibration, type LectureStems, type Trait } from "./traits";
@@ -144,9 +146,37 @@ export class PlanHighway {
     return this.layout.config;
   }
 
+  /** Le highway au départ d'une Partie : les ondes des menus en chemin vers les Fils. La ligne de
+   * frappe, ses anneaux et le Signal à l'horizon arrivent sur la fin ; les Notes et les Zones
+   * attendent que les Fils soient en place. */
+  private aligner(affichee: number, alignement: Alignement, stems: LectureStems | null): Plan {
+    const plan: Plan = { placements: [], traits: [], notes: [] };
+    const { length, lookaheadSeconds, behindSeconds } = this.config;
+    const cadrage = new HighwayFraming(this.config).for(alignement.aspect);
+    const arriere = -(behindSeconds / lookaheadSeconds) * length;
+    // Les ondes au repos continuent d'onduler avec la Song Position.
+    const ondes = { ...alignement.ondes, temps: alignement.ondes.temps + (affichee + PREROLL) / 48_000 };
+    const fin = Math.max(0, (alignement.k - 0.7) / 0.3);
+    for (const lane of FILS) {
+      const x = this.layout.laneX(lane, this.track, affichee);
+      const couleur = this.theme.lane(lane);
+      traitsDeLAlignement(lane, { ...alignement, ondes }, cadrage, () => x, arriere, length, couleur, this.theme.noteGlow * PART_FIL, plan.traits);
+      if (fin > 0) {
+        traitsDesAnneaux(lane, x, couleur, this.theme.noteGlow * fin, BLANC, plan.traits);
+        if (stems?.signal) {
+          traitsDuSignal(lane, stems, length, couleur, plan.traits, fin);
+        }
+      }
+    }
+    if (fin > 0) {
+      plan.traits.push(traitDeFrappe((this.layout.outerX + 0.4 * this.config.laneSpacing) * fin, BLANC, this.theme.markerGlow * 0.6 * fin));
+    }
+    return plan;
+  }
+
   /** Le plan pour une Song Position, un offset vidéo et une position du Crossfader. Avec
    * `feedback`, le retour visuel des jugements à l'instant `timeSeconds` ; avec `stems`, les Fils et le
-   * Signal bougent. */
+   * Signal bougent ; avec `alignement`, le départ d'une Partie. */
   composer(
     songPositionFrames: number,
     videoOffsetUs: number,
@@ -154,9 +184,13 @@ export class PlanHighway {
     feedback: HighwayFeedback | null,
     timeSeconds: number,
     stems: LectureStems | null = null,
+    alignement: Alignement | null = null,
   ): Plan {
-    const plan: Plan = { placements: [], traits: [], notes: [] };
     const affichee = HighwayLayout.displayPosition(songPositionFrames, videoOffsetUs);
+    if (alignement) {
+      return this.aligner(affichee, alignement, stems);
+    }
+    const plan: Plan = { placements: [], traits: [], notes: [] };
     const ambiance = NoteSlots.mood(feedback?.euphoria ?? false, feedback?.rewinding ?? false);
     this.items.length = 0;
     this.layout.visible(this.notes, this.zones, affichee, this.items, this.track);
