@@ -14,6 +14,8 @@ export const EUPHORIA_MAX_SEGMENTS = 3;
 export const EUPHORIA_TEMPS_PAR_SEGMENT = 16;
 /** Charges de Rewind au plus : le Judge n'en garde qu'une (rro-judge, score.rs). */
 export const REWIND_MAX_CHARGES = 1;
+/** Durée du rappel de la Rewind Charge, en ms. */
+export const DUREE_RAPPEL = 3_000;
 
 /** Les jugements par `kind` : leur identifiant, celui de JudgeResultKind (Unity), et leur clé. */
 const JUGEMENTS: Record<number, { id: string; cle: Cle }> = {
@@ -39,6 +41,10 @@ export interface VueHud {
   multiplicateur: number;
   rewind: number;
   rewindMax: number;
+  /** Temps passés avec une Rewind Charge prête : le disque recule d'un cran à chacun. */
+  crans: number;
+  /** Une série vient de casser et une Rewind Charge est prête. */
+  rappel: boolean;
   /** Segments d'Euphoria gagnés et pas encore dépensés, sur `euphoriaMax`. */
   euphoria: number;
   /** Ce que la jauge montre, en segments : ceux gagnés, ou ce qui reste de l'Euphoria en cours. */
@@ -50,17 +56,56 @@ export interface VueHud {
   jugement: Cle | null;
 }
 
+/** Le temps écoulé depuis le tick précédent : `dt` en ms, `temps` en temps du Mix. */
+export interface AvanceHud {
+  dt?: number;
+  temps?: number;
+  pause?: boolean;
+}
+
 export class Hud {
   private etat: EtatJuge | null = null;
   private jugement: Cle | null = null;
+  private crans = 0;
+  /** Ce qui reste du rappel, en ms. */
+  private rappel = 0;
 
   /** Les jugements et l'état du Judge d'un tick. */
-  maj(resultats: readonly Resultat[], etat: EtatJuge | null): void {
+  maj(resultats: readonly Resultat[], etat: EtatJuge | null, { dt = 0, temps = 0, pause = false }: AvanceHud = {}): void {
+    this.rappel = Math.max(0, this.rappel - dt);
+    if (this.serieCassee(resultats, etat)) {
+      this.rappel = DUREE_RAPPEL;
+    }
+    if (etat?.rewindCharges) {
+      this.crans += temps;
+    }
+    if (pause || !etat?.rewindCharges) {
+      this.rappel = 0;
+    }
     this.etat = etat;
     const dernier = resultats.at(-1);
     if (dernier) {
       this.jugement = JUGEMENTS[dernier.kind]?.cle ?? null;
     }
+  }
+
+  /** Un Miss ou un Stray a mis fin à une série, même commencée dans ce tick. Le passage rejoué ne
+   * touche pas à la série (rro-judge, score.rs). */
+  private serieCassee(resultats: readonly Resultat[], etat: EtatJuge | null): boolean {
+    if (etat?.replaying) {
+      return false;
+    }
+    let enSerie = (this.etat?.streak ?? 0) > 0;
+    let cassee = false;
+    for (const { kind } of resultats) {
+      if (kind === P.RESULT_PERFECT || kind === P.RESULT_GOOD) {
+        enSerie = true;
+      } else if (kind === P.RESULT_MISS || kind === P.RESULT_STRAY) {
+        cassee ||= enSerie;
+        enSerie = false;
+      }
+    }
+    return cassee;
   }
 
   vue(): VueHud {
@@ -71,6 +116,8 @@ export class Hud {
       multiplicateur: e?.multiplier ?? 1,
       rewind: e?.rewindCharges ?? 0,
       rewindMax: REWIND_MAX_CHARGES,
+      crans: this.crans,
+      rappel: this.rappel > 0,
       euphoria: e?.euphoriaSegments ?? 0,
       jauge: e?.euphoriaActive ? e.euphoriaTemps / EUPHORIA_TEMPS_PAR_SEGMENT : (e?.euphoriaSegments ?? 0),
       euphoriaMax: EUPHORIA_MAX_SEGMENTS,

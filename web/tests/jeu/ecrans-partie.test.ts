@@ -52,7 +52,7 @@ const RECAPITULATIF: VueRecapitulatif = { page: 0, pages: 3, mixes: [{ titre: "A
 const actions = new Proxy({}, { get: () => () => {} }) as ActionsJeu;
 const rien = () => {};
 
-/** Le texte visible du HTML `html` : sans balises, ni commentaires, ni blancs répétés. Les espaces
+/** Le texte du HTML `html`, rappel du Rewind compris même éteint : sans balises, ni commentaires, ni blancs répétés. Les espaces
  * fines insécables des nombres en français restent. */
 const texte = (html: string) =>
   html
@@ -67,7 +67,7 @@ describe("écrans de la Partie en anglais", () => {
   it("le HUD", async () => {
     await utiliserLangue("en");
     expect(texte(render(Hud, { props: { vue: vueHud() } }).body)).toBe(
-      "Score 123,456 Streak 1,234 Multiplier x4 Rewind 2 Euphoria! Perfect",
+      "Score 123,456 Streak 1,234 Multiplier x4 Rewind 2 Euphoria! Rewind Perfect",
     );
   });
 
@@ -117,7 +117,7 @@ describe("écrans de la Partie en français", () => {
     await utiliserLangue("fr");
     const espace = " ";
     expect(texte(render(Hud, { props: { vue: vueHud() } }).body)).toBe(
-      `Score 123${espace}456 Série 1${espace}234 Multiplicateur x4 Rewind 2 Euphoria ! Perfect`,
+      `Score 123${espace}456 Série 1${espace}234 Multiplicateur x4 Rewind 2 Euphoria ! Rewind Perfect`,
     );
     expect(texte(render(Pause, { props: { actions } }).body)).toBe("Pause Reprendre Recommencer Quitter");
     expect(texte(render(Fin, { props: { vue: vueBilan(), menu: rien } }).body)).toBe(

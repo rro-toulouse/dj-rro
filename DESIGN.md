@@ -200,7 +200,8 @@ There are no boxes. State is shown by **white** and by **an underline**.
 | Text field | Transparent, 3 px underline in the rule colour, white on focus |
 | Slider, progress bar | Flat bar, white on the rule colour |
 | Euphoria gauge | Three flat segments, white. While Euphoria is on, they take its colour and drain from right to left with the beats left; a thin white line under a segment marks one earned for the next Euphoria |
-| Rewind charge | A 1.8vh circle: outlined when empty, filled with white when earned |
+| Rewind Charge | A 4.4vh record before the word: in the rule colour when empty, white with its word when earned |
+| Rewind reminder | A 3.6vh white record and "Rewind", under the judgement, for 3 s after a streak breaks with a Rewind Charge ready |
 | Message | Background colour at 92 %, 4 px white bar on the left; in the danger colour for an error |
 
 **Shapes**: right angles only. Circles are reserved for dots, charges and records. No rounded corners, no drop shadows, no icons in the interface.
@@ -261,13 +262,16 @@ So a **dashed** line always means "free" or "optional", and inside a Zone **whit
 
 ## Motion
 
-Movement comes from the music or from the player. Nothing moves to attract attention.
+Movement comes from the music or from the player. Nothing moves to attract attention, with one exception: the record of a Rewind Charge, which is easy to forget. It turns backwards, like the gesture, and on the beats of the Mix. With `prefers-reduced-motion`, it stays still.
 
 | Movement | Duration |
 |---|---|
 | List scrolling | 0.16 s, ease-out |
 | Mix title appearing, rising by 3vh | 0.2 s, `cubic-bezier(0.2, 0.9, 0.2, 1)` |
 | Beat pulse | 0.15 s |
+| Rewind Charge earned: two turns backwards | 1.4 s, `cubic-bezier(0.1, 0.7, 0.2, 1)` |
+| Rewind Charge ready: an eighth of a turn backwards on each beat | 0.4 s, `cubic-bezier(0.1, 0.8, 0.2, 1)` |
+| Rewind reminder: fade in and out | 0.25 s |
 | Effects of a hit | 0.8 s |
 | Glitch of a missed Note | 0.3 s |
 | Menu waves becoming the Wires | 1.2 s |

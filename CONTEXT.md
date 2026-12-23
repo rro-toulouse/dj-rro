@@ -116,7 +116,15 @@ State in which the engine itself drives the Crossfader towards the Chart's targe
 
 **Euphoria Segment**:
 Unit of the Euphoria gauge, earned by an Euphoria Phrase played without a Miss. Starting Euphoria spends all of them, and each one makes it last longer; a Segment earned meanwhile is for the next Euphoria.
-_Avoid_: Charge (that is the Rewind), bar
+_Avoid_: Charge (that is the **Rewind Charge**), bar
+
+**Rewind**:
+Return to the Checkpoint, asked for by the player with a gesture and granted by the Judge; the passage is then played again.
+_Avoid_: Seek (it is free and is not judged), undo
+
+**Rewind Charge**:
+Right to one Rewind, earned by a streak of hit Notes; the player holds at most one, and the Rewind spends it.
+_Avoid_: Segment (that is the Euphoria), token
 
 **Input Device**:
 Physical or logical controller (Wii turntable, Xbox 360 turntable, keyboard, MIDI) that produces Turntable States; the engine only knows these states. Only one Input Device is active at a time in a Performance, chosen in the Settings (`Reglages`); the keyboard always keeps the pause.
