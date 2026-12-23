@@ -5,6 +5,7 @@
 // l'Euphoria et le Rewind sont relayés. Les temps sont en secondes, d'une horloge quelconque qui ne
 // recule pas. Une Euphoria Phrase que le Judge dit ratée est retenue par son index de Zone (N7, #364).
 
+import { CrossfadeTrack } from "./crossfade-track";
 import * as EuphoriaGlyph from "./euphoria-glyph";
 import { isHeld, type Lane, type Note, type Zone } from "./timeline";
 
@@ -52,6 +53,8 @@ export class HighwayFeedback {
 
   private readonly notes: readonly Note[];
   private readonly etats: Etat[];
+  /** Les crossfades sans geste, que le highway ne dessine pas : réussis, ils n'ont pas d'effet. */
+  private readonly sansGeste: readonly boolean[];
   private readonly eclats = new Map<Lane, number>();
   private frappes: { lane: Lane; note: number; t: number }[] = [];
   private readonly rates = new Map<Lane, number>();
@@ -69,6 +72,8 @@ export class HighwayFeedback {
   ) {
     this.notes = notes;
     this.etats = new Array<Etat>(notes.length).fill("attente");
+    const piste = new CrossfadeTrack(notes, zones);
+    this.sansGeste = notes.map((n) => piste.sansGeste(n));
   }
 
   /** La dernière Euphoria Phrase ratée (index de Zone), −1 sans : elle le reste jusqu'à sa sortie du
@@ -106,6 +111,10 @@ export class HighwayFeedback {
       switch (r.kind) {
         case "perfect":
         case "good":
+          if (this.sansGeste[i]) {
+            this.etats[i] = "reussie";
+            break;
+          }
           this.frapper(i, timeSeconds);
           if (isHeld(this.notes[i])) {
             this.etats[i] = "tenue";

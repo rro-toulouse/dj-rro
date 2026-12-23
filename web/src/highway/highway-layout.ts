@@ -184,7 +184,8 @@ export class HighwayLayout {
 
   /** Ajoute à `items` les Notes, les accords puis les Zones visibles à `displayFrames` : ceux qui
    * recouvrent la fenêtre [affichée − behindSeconds ; affichée + lookaheadSeconds]. Avec une piste
-   * de crossfade, les Notes et Zones Green et Blue suivent leur fil. */
+   * de crossfade, les Notes et Zones Green et Blue suivent leur fil, et un crossfade sans geste
+   * (`CrossfadeTrack.sansGeste`) n'est pas dessiné. */
   visible(
     notes: readonly Note[],
     zones: readonly Zone[],
@@ -212,6 +213,9 @@ export class HighwayLayout {
           break;
         case "crossfade":
         case "spike": {
+          if (track?.sansGeste(n)) {
+            break;
+          }
           const depart = track ? this.targetX(track.expected(n.startFrames - 1)) : 0;
           items.push(highwayItem(n.kind, i, this.targetX(n.target), zStart, zEnd, { fromX: depart }));
           break;

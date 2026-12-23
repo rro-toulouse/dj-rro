@@ -7,7 +7,7 @@ import {
   type JudgeResult,
   type JudgeResultKind,
 } from "../../src/highway/highway-feedback";
-import { note, T, zone } from "./aide";
+import { crossfade, note, T, zone } from "./aide";
 
 const NOTES = [
   note("tap", T, T, { lane: "green" }), // 0 : tap
@@ -65,6 +65,26 @@ describe("HighwayFeedback", () => {
     expect(retour.look(1).visible).toBe(true);
     expect(retour.look(1).glow).toBe(HighwayFeedback.DIM_GLOW);
     expect(retour.flash("blue", 1.5)).toBe(0);
+  });
+
+  it("un crossfade sans chevron, déjà attendu au centre, est réussi sans éclat ni coup", () => {
+    const f = new HighwayFeedback([crossfade(0, "centre"), crossfade(T, "blue"), crossfade(2 * T, "centre")]);
+
+    f.update([{ kind: "perfect", noteIndex: 0 }], 0, false, false, 5);
+    expect(f.flash("green", 5)).toBe(0);
+    expect(f.coups(5)).toEqual([]);
+
+    // Un crossfade qui demande un geste garde ses effets.
+    f.update([{ kind: "perfect", noteIndex: 2 }], 0, false, false, 6);
+    expect(f.flash("green", 6)).toBe(1);
+    expect(f.coups(6)).toHaveLength(1);
+  });
+
+  it("un crossfade sans chevron manqué garde l'effet d'une Note ratée", () => {
+    const f = new HighwayFeedback([crossfade(0, "centre")]);
+    f.update([{ kind: "miss", noteIndex: 0 }], 0, false, false, 5);
+    expect(f.glitch(5)).toBe(1);
+    expect(f.terne("green", 5)).toBe(1);
   });
 
   it("une Note manquée s'éteint en continuant de défiler", () => {
