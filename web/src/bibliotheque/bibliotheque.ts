@@ -14,6 +14,8 @@
 import type { MixLivre } from "../distribution/manifeste";
 import { ErreurAffichable, ErreurJoueur } from "../i18n/erreurs";
 import { Stockage, type EntreeBibliotheque } from "../sauvegarde/stockage";
+import { stemDuFichier } from "../moteur/stems";
+import { dureeDesFrames, dureeDuStem } from "./duree";
 import { calculerEmpreintes, type Empreintes } from "./empreintes";
 import { fichiersDuMix } from "./sources";
 import { validerMix, type MixValide } from "./validation";
@@ -192,6 +194,7 @@ export class Bibliotheque {
       artiste: options.noms?.artiste ?? mix.artiste,
       licence: mix.licence,
       charts: mix.difficultes.map((difficulte) => ({ difficulte, empreinteChart: empreintes.charts[difficulte] })),
+      duree: dureeDesFrames(mix.frames),
       importeLe: this.maintenant(),
       ...(options.morceau && { morceau: options.morceau }),
     }));
@@ -218,6 +221,7 @@ export class Bibliotheque {
         artiste: mix.artiste,
         licence: mix.licence,
         charts: mix.difficultes.map((difficulte) => ({ difficulte, empreinteChart: empreintes.charts[difficulte] })),
+      duree: dureeDesFrames(mix.frames),
         importeLe: ancienne.importeLe,
         ...(ancienne.morceau && { morceau: ancienne.morceau }),
       }),
@@ -268,6 +272,7 @@ export class Bibliotheque {
         artiste: livre.artiste,
         licence: { ...livre.licence },
         charts: livre.charts.map((c) => ({ ...c })),
+        duree: livre.duree,
         importeLe: this.maintenant(),
         origine: "livre",
       }),
@@ -342,7 +347,7 @@ export class Bibliotheque {
       const ancienne = await this.stockage.mix(empreinte);
       if (ancienne) {
         await supprimer(imports, id);
-        const gardee = { ...ancienne, titre: nouvelle.titre, artiste: nouvelle.artiste, licence: nouvelle.licence, ...(nouvelle.morceau && { morceau: nouvelle.morceau }) };
+        const gardee = { ...ancienne, titre: nouvelle.titre, artiste: nouvelle.artiste, licence: nouvelle.licence, duree: nouvelle.duree, ...(nouvelle.morceau && { morceau: nouvelle.morceau }) };
         await publier(gardee);
         return { entree: gardee, doublon: true, persistant };
       }
@@ -395,11 +400,11 @@ export class Bibliotheque {
       ) {
         throw new ErreurJoueur("erreurs.sauvegarde.restauration");
       }
-      await this.valider(copies);
+      const { frames } = await this.valider(copies);
       await supprimer(mixes, entree.empreinte);
       await ecrire(await mixes.getDirectoryHandle(entree.empreinte, { create: true }), copies);
       await supprimer(imports, id);
-      await this.stockage.ajouterMix(entree);
+      await this.stockage.ajouterMix({ ...entree, duree: dureeDesFrames(frames) });
     } catch (e) {
       await supprimer(imports, id).catch(() => {});
       if (!(await this.stockage.mix(entree.empreinte))) {
@@ -437,6 +442,30 @@ export class Bibliotheque {
       }
     }
     return disparus;
+  }
+
+  /**
+   * Donne leur durée aux Mix qui n'en ont pas, importés avant qu'elle soit gardée : elle se lit dans
+   * un de leurs Stems. Un Mix illisible reste sans durée. Renvoie le nombre de Mix complétés.
+   */
+  async completerDurees(): Promise<number> {
+    let completes = 0;
+    for (const { empreinte, duree } of await this.stockage.mixes()) {
+      if (duree !== undefined) continue;
+      try {
+        const stem = [...(await this.fichiers(empreinte))].find(([chemin]) => stemDuFichier(chemin) !== undefined);
+        const lue = stem ? await dureeDuStem(stem[1]) : null;
+        // Relue : le Mix a pu être supprimé ou renommé entre-temps.
+        const entree = await this.stockage.mix(empreinte);
+        if (lue !== null && entree) {
+          await this.stockage.ajouterMix({ ...entree, duree: lue });
+          completes++;
+        }
+      } catch {
+        // Ses fichiers manquent : le nettoyage du démarrage s'en charge.
+      }
+    }
+    return completes;
   }
 
   /**

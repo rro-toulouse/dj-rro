@@ -472,6 +472,7 @@ export class Jeu {
       const disparus = await bibliotheque.nettoyer();
       this.avis = disparus.map((e) => unAvis("bibliotheque.avis.disparu", { titre: e.titre || e.empreinte.slice(0, 8) }));
       await this.rafraichir();
+      void bibliotheque.completerDurees().then(async (completes) => completes > 0 && this.rafraichir());
       return bibliotheque;
     });
     this.bibliotheque.catch((e: unknown) => {

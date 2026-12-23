@@ -38,7 +38,7 @@ const texte = (html: string) =>
 
 /** La Bibliothèque : un Mix importé avec un score, un Mix livré à télécharger, la suppression demandée. */
 function bibliotheque(choisi: string): string {
-  const e = new EcranBibliotheque({ fuseau: "UTC" });
+  const e = new EcranBibliotheque();
   e.charger([importe("i", "Importé"), importe("sans", "")], [{ partie: "p", empreinteChart: "i-expert", score: 12345, finieLe: LE_8 }], [
     {
       slug: "livre",
@@ -49,6 +49,7 @@ function bibliotheque(choisi: string): string {
       charts: [{ difficulte: "expert", empreinteChart: "l-expert" }],
       audio: [],
       taille: 1_363_149,
+      duree: 180,
     },
   ]);
   e.choisir(choisi);
@@ -87,8 +88,7 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
     for (const attendu of [
       "Import mix.json",
       "Untitled",
-      "imported on 12/8/26, 2:05 PM",
-      "Bundled Mix · 1.3 MB to download",
+      "3:00",
       "Expert 12,345",
       "Easy –",
       "Actions",
@@ -103,7 +103,9 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
     ]) {
       expect(page).toContain(attendu);
     }
-    expect(page).not.toMatch(/Importer|importé le|Mix livré|Sans titre|Supprimer|Jouer|Réglages|Annuler/);
+    // Sous l'artiste, la durée seulement : ni date, ni origine, ni licence, ni rang.
+    expect(page).not.toMatch(/imported on|Bundled|CC-BY|\d \/ \d/);
+    expect(page).not.toMatch(/Importer|Sans titre|Supprimer|Jouer|Réglages|Annuler/);
   });
 
   it("la Bibliothèque vide s'affiche en anglais", async () => {
@@ -147,10 +149,10 @@ describe("la Bibliothèque et les Playlists en anglais et en français", () => {
     expect(texte(body)).toContain("No Playlists");
   });
 
-  it("le français reste celui d'avant, avec les nombres et les dates en français", async () => {
+  it("le français reste celui d'avant, avec les nombres en français", async () => {
     await en("fr");
     const b = bibliotheque("i") + bibliotheque("l") + bibliotheque("sans") + vide();
-    for (const attendu of ["Importer mix.json", "importé le 08/12/2026 14:05", "Mix livré · 1,3 Mo à télécharger", "Expert 12 345", "Easy –", "Sans titre", "Calibrer la latence"]) {
+    for (const attendu of ["Importer mix.json", "3:00", "Expert 12 345", "Easy –", "Sans titre", "Calibrer la latence"]) {
       expect(b).toContain(attendu);
     }
     const p = playlists();

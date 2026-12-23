@@ -129,8 +129,8 @@ test("un Mix livré se télécharge et se joue, et des Notes défilent", async (
     .filter({ has: page.getByTestId("titre").getByText("Ascend", { exact: true }) });
 
   await ascend.getByRole("button", { name: /^Ascend/ }).click({ timeout: 60_000 });
-  await expect(page.getByTestId("fiche").getByTestId("livre")).toHaveText("Mix livré", { timeout: 60_000 });
-  await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled({ timeout: 60_000 });
+  await expect(page.getByTestId("fiche").getByTestId("duree")).toHaveText("3:47");
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 60_000 });
   const compteur = page.getByTestId("notes-rendues");

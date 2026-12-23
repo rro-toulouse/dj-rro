@@ -127,7 +127,7 @@ would make a new Mix.
   audio and the repo's Charts, exactly as the game does;
 - it pushes the audio to R2 under `<empreinte>/<chemin>`, with
   `Cache-Control: public, max-age=31536000, immutable`;
-- it regenerates `content/manifeste.json`.
+- it regenerates `content/manifeste.json`, with the size of the audio and the duration of the Mix.
 
 1. Dry run, which writes nothing and lists what would be pushed:
 

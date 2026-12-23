@@ -14,13 +14,10 @@ declare module "../types" {
       "calibrer": never;
       "chargement": never;
       "difficulte": never;
-      "importeLe": "date";
       "importerMixJson": never;
       "importerMorceau": never;
       "invite": never;
       "jouer": never;
-      "livre": never;
-      "livreATelecharger": "taille";
       "mixJson.deja": never;
       "mixJson.titre": never;
       "morceau.dejaImporte": "titre";

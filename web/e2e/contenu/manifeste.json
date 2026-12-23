@@ -12,7 +12,8 @@
         { "difficulte": "expert", "empreinteChart": "dc249cb8b36c5dd13088a08315dfdeab7252a2b5db49b490a62ab06164706f14" }
       ],
       "audio": ["green.flac", "blue.flac", "red.flac"],
-      "taille": 1352126
+      "taille": 1352126,
+      "duree": 16
     },
     {
       "slug": "effets",
@@ -24,7 +25,8 @@
         { "difficulte": "expert", "empreinteChart": "a0b99d72508eb3c70a2b4c0ae358b04044ac78033823017f0fe34c3eb888bb1d" }
       ],
       "audio": ["green.flac", "blue.flac", "red.flac", "samples/01.wav", "samples/02.wav"],
-      "taille": 1736470
+      "taille": 1736470,
+      "duree": 12
     }
   ]
 }

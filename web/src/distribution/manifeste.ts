@@ -4,9 +4,9 @@
 // rangé par Empreinte : `<contenu><empreinte>/<chemin>` pour chaque chemin de `audio`.
 //
 //   { "format": 1, "mixes": [ { "slug", "empreinte", "titre", "artiste", "licence",
-//                               "charts": [{ "difficulte", "empreinteChart" }], "audio": [...], "taille" } ] }
+//                               "charts": [{ "difficulte", "empreinteChart" }], "audio": [...], "taille", "duree" } ] }
 //
-// `taille` est le nombre d'octets de l'audio à télécharger. Le manifeste est régénéré par
+// `taille` est le nombre d'octets de l'audio à télécharger, `duree` la durée du Mix en secondes. Le manifeste est régénéré par
 // `tools/publish-content` (ticket 4).
 
 import type { Licence } from "../bibliotheque/licence";
@@ -35,6 +35,8 @@ export interface MixLivre {
   audio: string[];
   /** Les octets de l'audio à télécharger. */
   taille: number;
+  /** La durée du Mix, en secondes. */
+  duree: number;
 }
 
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -66,6 +68,7 @@ function lireMix(brut: unknown, i: number): MixLivre {
   });
   if (!Array.isArray(m.audio) || !m.audio.every((a) => texte(a) && estAudio(a))) refuser(i, "audio outside the native format");
   if (typeof m.taille !== "number" || !Number.isSafeInteger(m.taille) || m.taille < 0) refuser(i, "invalid size");
+  if (typeof m.duree !== "number" || !Number.isFinite(m.duree) || m.duree <= 0) refuser(i, "invalid duration");
   return {
     slug: m.slug,
     empreinte: m.empreinte,
@@ -75,6 +78,7 @@ function lireMix(brut: unknown, i: number): MixLivre {
     charts,
     audio: [...(m.audio as string[])],
     taille: m.taille,
+    duree: m.duree,
   };
 }
 

@@ -1,6 +1,6 @@
 // L'écran de Bibliothèque (PRD M16, ticket 5), qui remplace le menu de M14 : la liste des Mix
 // importés triée par titre puis par artiste, avec leurs Difficultés, le meilleur score de chacune et
-// la date d'import ; le choix d'un Mix et de sa Difficulté, la retenue par défaut (difficulte.test.ts) ; la
+// la durée ; le choix d'un Mix et de sa Difficulté, la retenue par défaut (difficulte.test.ts) ; la
 // suppression, confirmée. Les Mix livrés (PRD M17, ticket 3) : la fusion du manifeste et des entrées,
 // la taille et les scores d'un Mix livré pas encore téléchargé, sa progression.
 
@@ -32,13 +32,12 @@ const score = (empreinteChart: string, points: number, partie = `${empreinteChar
 });
 
 function ecran(mixes: EntreeBibliotheque[], scores: Score[] = []): EcranBibliotheque {
-  const e = new EcranBibliotheque({ fuseau: "UTC" });
+  const e = new EcranBibliotheque();
   e.charger(mixes, scores);
   return e;
 }
 
 describe("EcranBibliotheque", () => {
-  // Les dates attendues sont écrites en français.
   beforeAll(() => utiliserLangue("fr"));
   afterAll(() => utiliserLangue("en"));
 
@@ -56,20 +55,14 @@ describe("EcranBibliotheque", () => {
     ]);
   });
 
-  it("distingue deux Mix de même titre et même artiste par leur date d'import, la plus ancienne d'abord", () => {
+  it("range deux Mix de même titre et même artiste par leur date d'import, la plus ancienne d'abord", () => {
     const vue = ecran([mix("recent", "Même", "A", LE_8), mix("ancien", "Même", "A", LE_8 - JOUR)]).vue();
-    expect(vue.mixes.map((m) => [m.empreinte, m.importeLe])).toEqual([
-      ["ancien", "07/12/2026 14:05"],
-      ["recent", "08/12/2026 14:05"],
-    ]);
+    expect(vue.mixes.map((m) => m.empreinte)).toEqual(["ancien", "recent"]);
   });
 
-  it("écrit les dates dans la langue de l'interface (PRD M18)", async () => {
-    const e = ecran([mix("a", "A")]);
-    await utiliserLangue("en");
-    expect(e.vue().mixes[0].importeLe).toMatch(/^12\/8\/26, 2:05\sPM$/);
-    await utiliserLangue("fr");
-    expect(e.vue().mixes[0].importeLe).toBe("08/12/2026 14:05");
+  it("écrit la durée de chaque Mix, vide tant qu'elle n'est pas connue", () => {
+    const vue = ecran([{ ...mix("a", "A"), duree: 65 }, mix("b", "B")]).vue();
+    expect(vue.mixes.map((m) => m.duree)).toEqual(["1:05", ""]);
   });
 
   it("montre l'auteur et la licence d'un Mix qui en a une, rien pour les autres", () => {
@@ -152,6 +145,7 @@ function livre(empreinte: string, titre: string, taille = 14_680_064): MixLivre 
     charts: ["easy", "expert"].map((difficulte) => ({ difficulte, empreinteChart: `${empreinte}-${difficulte}` })),
     audio: ["green.opus", "blue.opus", "red.opus"],
     taille,
+    duree: 222.4,
   };
 }
 
@@ -160,13 +154,14 @@ const telecharge = (l: MixLivre): EntreeBibliotheque => ({
   titre: l.titre,
   artiste: l.artiste,
   charts: l.charts,
+  duree: l.duree,
   importeLe: LE_8,
   origine: "livre",
 });
 
 describe("EcranBibliotheque, Mix livrés", () => {
   it("liste les Mix livrés pas encore téléchargés avec leur taille et leurs meilleurs scores, parmi les Mix importés", () => {
-    const e = new EcranBibliotheque({ fuseau: "UTC" });
+    const e = new EcranBibliotheque();
     e.charger([mix("i", "Importé")], [score("l-expert", 777)], [livre("l", "Livré")]);
     const [importe, livr] = e.vue().mixes;
     expect(importe).toMatchObject({ empreinte: "i", livre: false, telecharge: true, taille: "" });
@@ -175,7 +170,7 @@ describe("EcranBibliotheque, Mix livrés", () => {
       titre: "Livré",
       artiste: "Livreur",
       licence: { spdx: "CC-BY-4.0", auteur: "Livreur", source: "https://example.org/" },
-      importeLe: "",
+      duree: "3:42",
       livre: true,
       telecharge: false,
       taille: "14.0 MB",
@@ -198,10 +193,10 @@ describe("EcranBibliotheque, Mix livrés", () => {
 
   it("un Mix livré téléchargé n'apparaît qu'une fois, sans taille", () => {
     const l = livre("l", "Livré");
-    const e = new EcranBibliotheque({ fuseau: "UTC" });
+    const e = new EcranBibliotheque();
     e.charger([telecharge(l)], [], [l]);
     expect(e.vue().mixes).toHaveLength(1);
-    expect(e.vue().mixes[0]).toMatchObject({ livre: true, telecharge: true, taille: "", importeLe: "" });
+    expect(e.vue().mixes[0]).toMatchObject({ livre: true, telecharge: true, taille: "", duree: "3:42" });
   });
 
   it("un Mix livré pas encore téléchargé se choisit, est à télécharger, mais ne se joue pas", () => {

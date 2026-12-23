@@ -60,7 +60,8 @@ test("CA-7 : dans un profil vierge, les Mix livrés sont listés ; l'un se tél�
 
   // Le premier choix le télécharge ; il se joue ensuite.
   await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
-  await expect(page.getByTestId("fiche").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByTestId("fiche").getByTestId("duree")).toHaveText("0:16");
   expect(await cache(page)).toEqual({ dossiers: [TAPS.empreinte], entrees: [{ empreinte: TAPS.empreinte, origine: "livre" }] });
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
   await page.getByRole("button", { name: "Jouer" }).click();
@@ -73,12 +74,13 @@ test("CA-7 : dans un profil vierge, les Mix livrés sont listés ; l'un se tél�
   await agir(page, "Supprimer");
   await expect(page.getByTestId("confirmation")).toContainText("retiré du cache");
   await page.getByRole("button", { name: "Confirmer la suppression" }).click();
-  await expect(page.getByTestId("fiche").getByTestId("livre")).toHaveText("Mix livré · 1,3 Mo à télécharger");
+  await expect(ligne(page, "Judge Taps").getByTestId("a-telecharger")).toHaveText("1,3 Mo");
   expect(await cache(page)).toEqual({ dossiers: [], entrees: [] });
 
   // Choisi de nouveau, il se retélécharge.
   await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
-  await expect(page.getByTestId("fiche").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByTestId("fiche").getByTestId("duree")).toHaveText("0:16");
   expect(await cache(page)).toEqual({ dossiers: [TAPS.empreinte], entrees: [{ empreinte: TAPS.empreinte, origine: "livre" }] });
   await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
   expect(erreurs).toEqual([]);

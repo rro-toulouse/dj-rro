@@ -61,6 +61,7 @@ async function livre(nom: string | Map<string, Blob>, slug = "taps"): Promise<{ 
       charts: Object.entries(charts).map(([difficulte, empreinteChart]) => ({ difficulte, empreinteChart })),
       audio,
       taille: audio.reduce((n, c) => n + fichiers.get(c)!.size, 0),
+      duree: 12.5,
     },
     serveur,
   };
@@ -112,6 +113,7 @@ describe("telechargerLivre", () => {
       artiste: "rro",
       licence: t.livre.licence,
       charts: t.livre.charts,
+      duree: 12.5,
       importeLe: 1_700_000_000_000,
       origine: "livre",
     });

@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { IDBFactory } from "fake-indexeddb";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Bibliotheque, ErreurQuota, type Etape } from "../../src/bibliotheque/bibliotheque";
+import { dureeDuStem } from "../../src/bibliotheque/duree";
 import { calculerEmpreintes } from "../../src/bibliotheque/empreintes";
 import { validerMix } from "../../src/bibliotheque/validation";
 import { Stockage } from "../../src/sauvegarde/stockage";
@@ -93,6 +94,28 @@ describe("examiner, avant l'ajout d'un mix.json", () => {
   });
 });
 
+describe("completerDurees", () => {
+  it("lit la durée des Mix importés avant qu'elle soit gardée, une seule fois", async () => {
+    const { entree } = await bibliotheque().importer(golden("judge/taps"));
+    const { duree, ...ancienne } = entree;
+    await stockage.ajouterMix(ancienne);
+
+    expect(await bibliotheque().completerDurees()).toBe(1);
+
+    expect(duree).toBeGreaterThan(0);
+    expect(await stockage.mix(entree.empreinte)).toEqual(entree);
+    expect(await bibliotheque().completerDurees()).toBe(0);
+  });
+
+  it("laisse sans durée un Mix dont les Stems ne se lisent pas", async () => {
+    const { entree } = await bibliotheque().importer(golden("judge/taps"));
+    const ancienne = { ...entree, duree: undefined };
+    await stockage.ajouterMix({ ...ancienne, empreinte: "f".repeat(64) });
+
+    expect(await bibliotheque().completerDurees()).toBe(0);
+  });
+});
+
 describe("importer", () => {
   it("garde le titre et l'artiste saisis, avec la même Empreinte", async () => {
     const { empreinte } = await calculerEmpreintes(golden("judge/taps"));
@@ -118,6 +141,7 @@ describe("importer", () => {
         { difficulte: "expert", empreinteChart: charts.expert },
       ],
       importeLe: expect.any(Number),
+      duree: await dureeDuStem(source.get("red.flac")!),
     });
     expect(await stockage.mix(empreinte)).toEqual(resultat.entree);
     expect(disque.racine.chemins()).toEqual(

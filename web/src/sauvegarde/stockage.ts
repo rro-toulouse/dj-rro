@@ -55,6 +55,9 @@ export interface EntreeBibliotheque {
   licence?: Licence;
   /** Les Charts du Mix, un par Difficulté, dans l'ordre des Difficultés, avec leur Empreinte de Chart. */
   charts: ChartBibliotheque[];
+  /** La durée du Mix, en secondes ; absente d'un Mix importé avant la v1.2.2, jusqu'à
+   * `Bibliotheque.completerDurees`. */
+  duree?: number;
   /** La date d'import, ou de téléchargement d'un Mix livré, en millisecondes depuis l'époque Unix. */
   importeLe: number;
   /** `"livre"` : un Mix livré (PRD M17, ticket 3), dont l'entrée et les fichiers ne sont qu'un cache ;

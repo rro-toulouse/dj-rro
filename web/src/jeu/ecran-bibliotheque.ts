@@ -14,6 +14,7 @@
 import { collateur, langue } from "../i18n/i18n.svelte";
 import type { Langue } from "../i18n/langues";
 import { DIFFICULTES } from "../moteur/chargement";
+import { ecrireDuree } from "../bibliotheque/duree";
 import type { Licence } from "../bibliotheque/licence";
 import type { MixLivre } from "../distribution/manifeste";
 import { difficulteProposee, type MemoireDifficulte, memoireLocale } from "./difficulte";
@@ -37,8 +38,8 @@ export interface LigneBibliotheque {
   artiste: string;
   /** L'auteur et la licence du Mix, pour l'attribution (PRD M17), `null` s'il n'en a pas. */
   licence: Licence | null;
-  /** La date d'import, écrite dans la langue de l'interface ; vide pour un Mix livré. */
-  importeLe: string;
+  /** La durée du Mix, en minutes et secondes ; vide si elle n'est pas connue. */
+  duree: string;
   /** Un Mix livré avec le jeu. */
   livre: boolean;
   /** Ses fichiers sont dans l'OPFS : faux pour un Mix livré pas encore téléchargé. */
@@ -75,8 +76,6 @@ export interface DemandePartie {
 }
 
 export interface OptionsEcranBibliotheque {
-  /** Le fuseau horaire des dates (IANA) ; celui du navigateur par défaut. */
-  fuseau?: string;
   /** La Difficulté retenue ; sans elle, une mémoire propre à l'écran. */
   memoire?: MemoireDifficulte;
 }
@@ -98,11 +97,9 @@ interface Element {
   taille: number | null;
 }
 export class EcranBibliotheque {
-  private readonly fuseau: string | undefined;
   private readonly memoire: MemoireDifficulte;
-  private dates: { langue: Langue; format: Intl.DateTimeFormat } | null = null;
   private tailles: { langue: Langue; format: Intl.NumberFormat } | null = null;
-  /** La langue des dates et des tailles de `lignes`. */
+  /** La langue des tailles de `lignes`. */
   private langueDesLignes: Langue | null = null;
   private elements: Element[] = [];
   private lignes: LigneBibliotheque[] = [];
@@ -112,7 +109,6 @@ export class EcranBibliotheque {
   importEnCours = false;
 
   constructor(options: OptionsEcranBibliotheque = {}) {
-    this.fuseau = options.fuseau;
     this.memoire = options.memoire ?? memoireLocale();
   }
 
@@ -137,7 +133,7 @@ export class EcranBibliotheque {
       ...livres
         .filter((l) => !presentes.has(l.empreinte))
         .map((l) => ({
-          entree: { empreinte: l.empreinte, titre: l.titre, artiste: l.artiste, licence: l.licence, charts: l.charts, importeLe: 0, origine: "livre" as const },
+          entree: { empreinte: l.empreinte, titre: l.titre, artiste: l.artiste, licence: l.licence, charts: l.charts, duree: l.duree, importeLe: 0, origine: "livre" as const },
           livre: true,
           telecharge: false,
           taille: l.taille,
@@ -150,7 +146,7 @@ export class EcranBibliotheque {
       titre: e.titre,
       artiste: e.artiste,
       licence: e.licence ?? null,
-      importeLe: livre ? "" : this.date(e.importeLe),
+      duree: e.duree === undefined ? "" : ecrireDuree(e.duree),
       livre,
       telecharge,
       taille: taille === null ? "" : this.taille(taille),
@@ -232,15 +228,6 @@ export class EcranBibliotheque {
     return chart ? { empreinte: choisi.empreinte, titre: choisi.titre, difficulte, empreinteChart: chart.empreinteChart } : null;
   }
 
-  /** Une date d'import, dans la langue de l'interface. */
-  private date(instant: number): string {
-    const l = langue();
-    if (this.dates?.langue !== l) {
-      this.dates = { langue: l, format: new Intl.DateTimeFormat(l, { dateStyle: "short", timeStyle: "short", timeZone: this.fuseau }) };
-    }
-    return this.dates.format.format(instant);
-  }
-
   /** Une taille en octets, en mégaoctets dans la langue de l'interface (« 1,3 Mo », « 1.3 MB »). */
   private taille(octets: number): string {
     const l = langue();
@@ -253,12 +240,12 @@ export class EcranBibliotheque {
     return this.tailles.format.format(octets / MO);
   }
 
-  /** Les lignes, leurs dates et leurs tailles réécrites si la langue a changé depuis le chargement. */
+  /** Les lignes, leurs tailles réécrites si la langue a changé depuis le chargement. */
   private lignesDansLaLangue(): LigneBibliotheque[] {
     if (this.langueDesLignes !== langue()) {
       this.lignes = this.lignes.map((l, i) => {
-        const { entree, livre, taille } = this.elements[i];
-        return { ...l, importeLe: livre ? "" : this.date(entree.importeLe), taille: taille === null ? "" : this.taille(taille) };
+        const { taille } = this.elements[i];
+        return { ...l, taille: taille === null ? "" : this.taille(taille) };
       });
       this.langueDesLignes = langue();
     }

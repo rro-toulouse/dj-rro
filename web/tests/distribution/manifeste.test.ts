@@ -21,6 +21,7 @@ const LIVRE: MixLivre = {
   ],
   audio: ["green.opus", "blue.opus", "red.opus", "samples/01.wav"],
   taille: 14_000_000,
+  duree: 222.5,
 };
 
 const manifeste = (...mixes: unknown[]) => ({ format: 1, mixes });
@@ -44,6 +45,8 @@ describe("lireManifeste", () => {
     ["un audio hors du format natif", { audio: ["green.opus", "../../etc/passwd"] }],
     ["une Difficulté inconnue", { charts: [{ difficulte: "legend", empreinteChart: "b".repeat(64) }] }],
     ["une taille négative", { taille: -1 }],
+    ["une durée négative", { duree: -1 }],
+    ["une durée absente", { duree: undefined }],
     ["un titre absent", { titre: undefined }],
   ])("refuse %s", (_, ecart) => {
     expect(() => lireManifeste(manifeste({ ...LIVRE, ...ecart }))).toThrow(/manifeste/);

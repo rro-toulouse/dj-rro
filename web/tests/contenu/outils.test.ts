@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { dureeDuStem } from "../../src/bibliotheque/duree";
 import { calculerEmpreintes as empreintesDuJeu } from "../../src/bibliotheque/empreintes";
 import { lireManifeste as lireManifesteDuJeu } from "../../src/distribution/manifeste";
 import { calculerEmpreintes } from "../../../tools/contenu/empreintes.mjs";
@@ -76,6 +77,7 @@ async function contenuDeTest() {
         charts: Object.entries(charts).map(([difficulte, empreinteChart]) => ({ difficulte, empreinteChart })),
         audio: [...audio.keys()],
         taille: [...audio.values()].reduce((n, o) => n + o.length, 0),
+        duree: (await dureeDuStem(new Blob([new Uint8Array(audio.get("red.flac")!)])))!,
       },
     ],
   };
@@ -225,6 +227,7 @@ describe("publierContenu (publish-content)", { timeout: DELAI }, () => {
       charts: [{ difficulte: "expert", empreinteChart: charts.expert }],
       audio: ["green.opus", "blue.opus", "red.opus", "samples/01.wav", "samples/02.wav"],
       taille: [...fichiers(join(audio, "sinus")).values()].reduce((n, o) => n + o.length, 0),
+      duree: 4,
     });
   });
 
