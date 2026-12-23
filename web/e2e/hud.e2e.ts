@@ -1,9 +1,11 @@
 // Le HUD d'une Partie (ADR 0022), sur la démonstration figée : ses valeurs, sa couleur en Euphoria,
 // et de 16:9 à 32:9, dans les deux langues, aucun texte qui en recouvre un autre ni le Highway.
 
+import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { HighwayFraming } from "../src/highway/highway-framing";
 import { DEFAULT_HIGHWAY_CONFIG as config } from "../src/highway/highway-layout";
+import { importerDossier } from "./dossier";
 
 const ECRANS = [
   { nom: "16:9", width: 1280, height: 720 },
@@ -12,8 +14,8 @@ const ECRANS = [
 ];
 /** Les textes les plus longs de chaque langue. */
 const LANGUES = [
-  { locale: "fr-FR", score: "99 999 999", serie: "9 999", jugement: "Tenue réussie" },
-  { locale: "en-US", score: "99,999,999", serie: "9,999", jugement: "Hold complete" },
+  { locale: "fr-FR", jouer: "Jouer", score: "99 999 999", serie: "9 999", jugement: "Tenue réussie" },
+  { locale: "en-US", jouer: "Play", score: "99,999,999", serie: "9,999", jugement: "Hold complete" },
 ];
 
 async function ouvrir(page: Page, reglage = ""): Promise<void> {
@@ -99,7 +101,7 @@ test("pendant l'Euphoria, la jauge montre les temps restants, et à part le segm
   await expect.poll(async () => (await pleins()).map((p) => Math.round(p * 100))).toEqual([100, 50, 0]);
 });
 
-for (const { locale, score, serie, jugement } of LANGUES) {
+for (const { locale, jouer, score, serie, jugement } of LANGUES) {
   test.describe(locale, () => {
     test.use({ locale });
     for (const { nom, width, height } of ECRANS) {
@@ -129,5 +131,48 @@ for (const { locale, score, serie, jugement } of LANGUES) {
         expect(fautes).toEqual([]);
       });
     }
+
+    test("en pause, le menu passe devant le HUD et aucun texte ne se mêle à ses mots", async ({ page }) => {
+      await page.goto("/?test");
+      await importerDossier(page, fileURLToPath(new URL("../../engine/tests/golden/mixes/judge/taps", import.meta.url)));
+      await page.getByRole("button", { name: jouer, exact: true }).click();
+      await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("pause")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (const id of ["euphoria", "jugement"]) {
+        await expect(page.getByTestId(id)).toBeHidden();
+      }
+      await expect(page.locator(".charge")).toBeHidden();
+      for (const id of ["score", "serie", "multiplicateur"]) {
+        await expect(page.getByTestId(id)).toBeVisible();
+      }
+      for (const { nom, width, height } of ECRANS) {
+        await page.setViewportSize({ width, height });
+        for (const [id, texte] of [["score", score], ["serie", serie], ["multiplicateur", "x8"]]) {
+          await page.getByTestId(id).evaluate((e, t) => (e.textContent = t), texte);
+        }
+        const { fautes, devant } = await page.evaluate(() => {
+          const pause = document.querySelector('[data-testid="pause"]')!;
+          const hud = document.querySelector('[data-testid="hud"]')!;
+          const boite = (e: Element) => {
+            const plage = document.createRange();
+            plage.selectNodeContents(e);
+            return { nom: e.textContent!.trim(), r: plage.getBoundingClientRect() };
+          };
+          const mots = [...pause.querySelectorAll("h2, button")].map(boite);
+          const textes = [...hud.querySelectorAll(".score > *, .serie > *, .multiplicateur > strong")].map(boite);
+          const fautes = mots.flatMap((m) =>
+            textes
+              .filter((t) => m.r.left < t.r.right && t.r.left < m.r.right && m.r.top < t.r.bottom && t.r.top < m.r.bottom)
+              .map((t) => `${m.nom} et ${t.nom}`),
+          );
+          // Aucun des deux n'a de z-index : le dernier du document est peint par-dessus.
+          return { fautes, devant: (hud.compareDocumentPosition(pause) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 };
+        });
+        expect(fautes, nom).toEqual([]);
+        expect(devant, "le voile est peint sur le HUD").toBe(true);
+      }
+    });
   });
 }
