@@ -313,12 +313,11 @@ export class PlanHighway {
       }
     }
     const { length, lookaheadSeconds, behindSeconds } = this.config;
-    // L'étau dépasse sa Zone des deux côtés : il se voit aussi avant que la Zone entre, et après.
+    // Les crochets de l'étau dépassent sa Zone des deux côtés : ils se voient avant qu'elle entre, et après.
     for (const zone of this.zones) {
       if (zone.kind === "forced-centre") {
         const [z0, z1] = [this.layout.z(zone.startFrames, affichee), this.layout.z(zone.endFrames, affichee)];
-        const ouvert = ZonePlate.shape(zone.kind, zone.lane, this.config).width / 2;
-        traitsDeLEtau({ z0, z1, ouvert, arriere: -(behindSeconds / lookaheadSeconds) * length, horizon: length }, this.theme.crossfade, eclat, sortie);
+        traitsDeLEtau({ z0, z1, arriere: -(behindSeconds / lookaheadSeconds) * length, horizon: length }, this.theme.crossfade, eclat, sortie);
       }
     }
     for (const item of this.items) {

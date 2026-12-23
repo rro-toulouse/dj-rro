@@ -244,7 +244,7 @@ A Zone shows the control to use. Its drawing arrives with the Zone, stays on the
 | Sample Zone | Round button, with rings spreading from it as it arrives | The cap sinks and lights up while the button is held |
 | Scratch Zone | Record seen from above, with its grooves | A white mark turns with the Deck; the centre lights up while the button is held |
 | Freestyle Crossfade Zone | Dashed yellow line and dashed double chevrons, between wide rails; the Green and Blue Wires turn dotted | Nothing: the line suggests where to keep the Crossfader marker |
-| Forced Center Zone | A clamp: two yellow rails that close in on the centre, then open again | Two jaws hold the Crossfader marker |
+| Forced Center Zone | A clamp: two thin, dim yellow rails around the centre, with a small hook at each end | Two jaws hold the Crossfader marker |
 | Euphoria Phrase | Violet gate and rails | The rails and the end gate go grey when a Note is missed |
 
 So a **dashed** line always means "free" or "optional", and inside a Zone **white** marks what the player controls.

@@ -1,5 +1,5 @@
-// Zone de centre forcé (docs/art/notes.md N12) : deux rails partent des butées du Crossfader, se
-// resserrent sur son marqueur, le tiennent pendant la Zone et se rouvrent à la sortie. Et spike
+// Zone de centre forcé (docs/art/notes.md N12) : deux rails discrets encadrent le centre pendant la
+// Zone, un crochet marque leurs bouts et deux mors tiennent le marqueur du Crossfader. Et spike
 // (N14) : la pointe des Fils, seule, l'annonce.
 
 import { describe, expect, it } from "vitest";
@@ -25,14 +25,33 @@ describe("Zone de centre forcé", () => {
     expect(role(p.traits, "zone").every((t) => t.couleur === neon.crossfade)).toBe(true);
   });
 
-  it("se resserre des butées du Crossfader au marqueur avant l'entrée, et se rouvre après la sortie", () => {
-    const [entree, tenue, sortie] = droite(10 * T - T / 2);
-    expect([arrondi(entree.a.x), arrondi(entree.b.x), entree.b.z]).toEqual([1.85, 0.36, 15]);
-    expect(entree.a.z).toBeLessThan(15);
+  it("encadre le centre de l'entrée à la sortie, un crochet vers l'extérieur à chaque bout", () => {
+    const [entree, tenue] = droite(10 * T - T / 2);
+    expect([arrondi(entree.a.x), arrondi(entree.b.x), entree.b.z]).toEqual([0.51, 0.36, 15]);
+    expect(entree.b.z - entree.a.z).toBeCloseTo(0.15, 6);
     expect([tenue.a.x, tenue.b.x]).toEqual([0.36, 0.36]);
-    expect(sortie).toBeUndefined();
-    const ouverte = droite(10.5 * T)[2];
-    expect([ouverte.a.x, ouverte.a.z, ouverte.b.x]).toEqual([0.36, 15, 1.85]);
+    const sortie = droite(10.5 * T)[2];
+    expect([sortie.a.x, sortie.a.z, arrondi(sortie.b.x)]).toEqual([0.36, 15, 0.51]);
+    expect(sortie.b.z - sortie.a.z).toBeCloseTo(0.15, 6);
+  });
+
+  it("ne coupe jamais les Fils Green et Blue", () => {
+    const fils = role(plan(10.5 * T).traits, "fil").filter((t) => t.lane !== "red");
+    const interieur = Math.min(...fils.flatMap((t) => [Math.abs(t.a.x), Math.abs(t.b.x)]));
+    for (const t of role(plan(10.5 * T).traits, "zone")) {
+      expect(Math.max(Math.abs(t.a.x), Math.abs(t.b.x)) + t.largeur / 2).toBeLessThan(interieur);
+    }
+  });
+
+  it("reste en retrait des Fils : ses rails sont fins et ternes, ses crochets un peu moins, ses mors vifs", () => {
+    const [crochet, rail] = droite(10.5 * T);
+    const fil = role(plan(10.5 * T).traits, "fil").find((t) => t.lane === "red")!;
+    const [mors] = role(plan(11.5 * T).traits, "mors");
+    expect(rail.largeur).toBeLessThan(fil.largeur);
+    expect(rail.eclat).toBeLessThan(0.5 * neon.noteGlow);
+    expect(crochet.eclat).toBeGreaterThan(rail.eclat);
+    expect(crochet.eclat).toBeLessThan(neon.noteGlow);
+    expect(mors.eclat).toBeGreaterThan(neon.noteGlow);
   });
 
   it("est symétrique", () => {
@@ -41,11 +60,11 @@ describe("Zone de centre forcé", () => {
   });
 
   it("ne dépasse pas l'horizon, et entre par lui sans sauter", () => {
-    // L'entrée de la Zone est encore au-delà de l'horizon ; son entonnoir y est déjà en partie.
-    const [bout] = droite(9 * T - T / 10);
+    // L'entrée de la Zone est encore au-delà de l'horizon ; son crochet y est déjà en partie.
+    const [bout] = droite(9 * T - T / 100);
     expect(bout.b.z).toBeCloseTo(20, 6);
     expect(bout.b.x).toBeGreaterThan(0.36);
-    expect(bout.b.x).toBeLessThan(1.85);
+    expect(bout.b.x).toBeLessThan(0.51);
   });
 
   it("tient le marqueur entre deux mors, le temps de la Zone seulement", () => {
