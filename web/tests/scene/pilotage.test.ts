@@ -79,3 +79,11 @@ describe("etatDuSnapshot", () => {
     expect(etat.recommence).toBe(false);
   });
 });
+
+describe("Partie simulée en Euphoria", () => {
+  it("la tient d'un bout à l'autre, sur demande", () => {
+    const timeline = { notes: [], zones: [], tempos: [] };
+    expect(new PartieSimulee(timeline).etat(1).euphoria).toBe(false);
+    expect(new PartieSimulee(timeline, { euphorie: true }).etat(1).euphoria).toBe(true);
+  });
+});

@@ -105,11 +105,13 @@ export class PartieSimulee {
   private readonly track: CrossfadeTrack;
   private readonly framesParTemps: number;
   private precedente = Number.NaN;
+  private readonly euphorie: boolean;
 
   constructor(
     private readonly timeline: Timeline,
-    bpm = 120,
+    { bpm = 120, euphorie = false }: { bpm?: number; euphorie?: boolean } = {},
   ) {
+    this.euphorie = euphorie;
     const debuts = [...timeline.notes, ...timeline.zones].map((e) => e.startFrames);
     const fins = [...timeline.notes, ...timeline.zones].map((e) => e.endFrames);
     const premier = debuts.length > 0 ? Math.min(...debuts) : 0;
@@ -134,7 +136,7 @@ export class PartieSimulee {
       positions: { green: position, blue: position, red: position },
       results: this.jugements(depuis, position),
       beats: Math.floor(position / this.framesParTemps) - Math.floor(depuis / this.framesParTemps),
-      euphoria: false,
+      euphoria: this.euphorie,
       rewinding: false,
       phraseRatee: false,
       recommence,

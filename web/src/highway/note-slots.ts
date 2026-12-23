@@ -15,7 +15,7 @@ import { ThemeColor, type Theme } from "./theme";
 export type MaterialSlot = "none" | "body" | "edge" | "fill";
 
 /** Ambiance du highway qui teinte les arêtes (§1.5). */
-export type NoteMood = "normal" | "euphoria" | "rewind";
+export type NoteMood = "normal" | "rewind";
 
 /** Peinture d'un slot : couleur, intensité d'émission et opacité. */
 export interface SlotPaint {
@@ -34,7 +34,7 @@ export const FILL_ALPHA = 0.35;
 export const MISSED_EDGE = 0.2;
 export const MISSED_COLOR = new ThemeColor(0.5, 0.5, 0.5);
 
-/** Part de la couleur d'ambiance mêlée aux arêtes en Euphoria ou en Rewind. */
+/** Part de la couleur du Rewind mêlée aux arêtes. */
 export const MOOD_BLEND = 0.5;
 
 /** Slot désigné par un nom de matériau : « M_Edge », « M_Edge.001 » (doublon Blender) ou
@@ -55,8 +55,9 @@ export function fromName(name: string | null | undefined): MaterialSlot {
   }
 }
 
-export function mood(euphoria: boolean, rewinding: boolean): NoteMood {
-  return euphoria ? "euphoria" : rewinding ? "rewind" : "normal";
+/** En Euphoria, les Notes gardent la couleur de leur Lane : le filtre fait l'ambiance (ADR 0022). */
+export function mood(rewinding: boolean): NoteMood {
+  return rewinding ? "rewind" : "normal";
 }
 
 export function paint(slot: MaterialSlot, token: ThemeColor, theme: Theme, look: NoteLook, ambiance: NoteMood): SlotPaint {
@@ -69,12 +70,7 @@ export function paint(slot: MaterialSlot, token: ThemeColor, theme: Theme, look:
       if (look.missed) {
         return { color: MISSED_COLOR, emission: theme.noteGlow * MISSED_EDGE, alpha: 1 };
       }
-      const couleur =
-        ambiance === "euphoria"
-          ? melanger(token, theme.euphoriaColor, MOOD_BLEND)
-          : ambiance === "rewind"
-            ? melanger(token, theme.rewindColor, MOOD_BLEND)
-            : token;
+      const couleur = ambiance === "rewind" ? melanger(token, theme.rewindColor, MOOD_BLEND) : token;
       return { color: couleur, emission: theme.noteGlow * look.glow, alpha: 1 };
     }
   }

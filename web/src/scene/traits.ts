@@ -8,7 +8,7 @@ import { HighwayLayout, type WireSegment } from "../highway/highway-layout";
 import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Tempo } from "../highway/timeline";
 
-export type RoleTrait = "fil" | "ligne" | "anneau" | "temps" | "signal" | "etincelle";
+export type RoleTrait = "fil" | "ligne" | "anneau" | "temps" | "signal" | "etincelle" | "brin";
 
 /** Ce qui fait bouger les Fils et le Signal à une frame : le niveau et la position, en secondes, de
  * chaque Stem. */
@@ -67,6 +67,18 @@ const VIBRATION = 0.1;
 const PART_CALME = 0.3;
 /** Longueur d'un morceau de Fil qui vibre : la vibration a une période de 8 unités. */
 const MORCEAU = 0.4;
+/** Les brins de l'Euphoria : rayon autour du Fil, tours par unité de profondeur et par seconde
+ * (moins en mouvement réduit), largeur, part de la couleur d'Euphoria et éclat. */
+const RAYON_BRIN = 0.15;
+const TOURS_Z = 1.5;
+const TOURS_S = 6;
+const TOURS_S_CALME = 1;
+const LARGEUR_BRIN = 0.025;
+const TEINTE_BRIN = 0.4;
+const ECLAT_BRIN = 0.75;
+/** Les brins naissent derrière la ligne de frappe, entre ces profondeurs. */
+const BRIN_DE = 0.2;
+const BRIN_A = 2.5;
 /** Les ondes du Signal : profondeur au-delà du highway, demi-largeur, hauteur au repos, ampleur au
  * repos et de plus à plein, éclat (sous le seuil du bloom) et traits par moitié. */
 const Z_SIGNAL = 1.05;
@@ -212,6 +224,43 @@ export function traitsDuSignal(
       const fondu = Math.min(1, 0.35 + 0.65 * (milieu / 0.2)) * Math.min(1, (1 - milieu) / 0.4);
       sortie.push({ role: "signal", lane, a: { x: a.x, z }, b: { x: b.x, z }, y: a.y, yb: b.y, largeur: 0.03, couleur, eclat: ECLAT_SIGNAL * fondu * part, raccord: false, debout: true });
       a = b;
+    }
+  }
+}
+
+/** L'Euphoria à une frame : son ouverture (0 à 1), la pulsation du temps et l'heure des
+ * animations. */
+export interface Brins {
+  ouverture: number;
+  pulsation: number;
+  secondes: number;
+  calme: boolean;
+}
+
+/** Trois brins qui s'enroulent autour des morceaux `fil` d'un Fil et filent vers le joueur. */
+export function traitsDesBrins(fil: readonly Trait[], couleur: ThemeColor, euphorie: ThemeColor, brins: Brins, sortie: Trait[]): void {
+  const teinte = melanger(couleur, euphorie, TEINTE_BRIN);
+  const rayon = RAYON_BRIN * brins.ouverture * (0.8 + 0.35 * brins.pulsation);
+  const tour = brins.secondes * (brins.calme ? TOURS_S_CALME : TOURS_S);
+  for (const { lane, a, b, y, yb = y } of fil) {
+    const morceaux = Math.max(1, Math.ceil((b.z - a.z) / MORCEAU));
+    for (let v = 0; v < 3; v++) {
+      const point = (i: number) => {
+        const t = i / morceaux;
+        const z = a.z + (b.z - a.z) * t;
+        const part = Math.min(1, Math.max(0, (z - BRIN_DE) / (BRIN_A - BRIN_DE)));
+        const angle = z * TOURS_Z + tour + (v * 2 * Math.PI) / 3;
+        const r = rayon * part * part * (3 - 2 * part);
+        return { x: a.x + (b.x - a.x) * t + Math.cos(angle) * r, y: y + (yb - y) * t + Math.sin(angle) * r, z };
+      };
+      let de = point(0);
+      for (let i = 1; i <= morceaux; i++) {
+        const vers = point(i);
+        if (vers.z > BRIN_DE) {
+          sortie.push({ role: "brin", lane, a: { x: de.x, z: de.z }, b: { x: vers.x, z: vers.z }, y: de.y, yb: vers.y, largeur: LARGEUR_BRIN, couleur: teinte, eclat: ECLAT_BRIN * brins.ouverture, raccord: false });
+        }
+        de = vers;
+      }
     }
   }
 }

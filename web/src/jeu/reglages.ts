@@ -5,6 +5,7 @@
 // - `timeline` : chemin d'une Timeline de test en JSON, qui lance la démonstration ;
 // - `instant` : la démonstration figée à ce temps depuis le début de la lecture, en secondes,
 //   pour les images de référence (ticket 6) ;
+// - `euphorie` : la démonstration se joue en Euphoria, pour son image de référence ;
 // - `theme` : identifiant du Thème (neon, high-contrast, sober) ;
 // - `debug` : l'overlay de debug (temps de frame, Engine Events jetés) ;
 // - `test` : expose le compteur de Notes rendues et le harnais des tests Playwright ;
@@ -20,6 +21,8 @@ export interface Reglages {
   timeline: string | null;
   /** Temps où la démonstration est figée, en secondes ; `null` : elle joue en temps réel. */
   instant: number | null;
+  /** La démonstration se joue en Euphoria. */
+  euphorie: boolean;
   theme: string;
   debug: boolean;
   test: boolean;
@@ -40,6 +43,7 @@ export function reglagesDeLaPage(search: string): Reglages {
     demo: p.has("demo") || timeline !== null || instant !== null,
     timeline,
     instant,
+    euphorie: p.has("euphorie"),
     theme: p.get("theme") ?? "neon",
     debug: p.has("debug"),
     test: p.has("test"),

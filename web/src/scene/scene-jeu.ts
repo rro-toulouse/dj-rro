@@ -12,6 +12,7 @@ import type { Enveloppes } from "../signal/enveloppe";
 import type { EtatOndes } from "../signal/ondes";
 import { HighwayLayout, type HighwayConfig } from "../highway/highway-layout";
 import { avanceAlignement, PREROLL, type Alignement } from "./alignement";
+import { FERMETURE_FILTRE, OUVERTURE_FILTRE, Rampe } from "./euphorie";
 import type { EtatScene } from "./pilotage";
 import { PlanHighway, type Plan } from "./plan-highway";
 import { SANS_EFFETS } from "./effets";
@@ -50,6 +51,8 @@ export class SceneJeu {
   readonly nets = new VueTraits();
   private readonly plan: PlanHighway;
   private readonly compteur = new CompteurNotes();
+  private readonly filtre = new Rampe(OUVERTURE_FILTRE, FERMETURE_FILTRE);
+  private readonly rembobinage = new Rampe(0.15, 0.25);
   private feedback: HighwayFeedback;
   private _dernierPlan: Plan = { placements: [], traits: [], notes: [], effets: SANS_EFFETS };
   /** Les Fils sont en place : un Rewind ne rejoue pas l'alignement. */
@@ -128,7 +131,11 @@ export class SceneJeu {
     }
     this.feedback.update(etat.results, etat.beats, etat.euphoria, etat.rewinding, timeSeconds);
     this.feedback.phrase(etat.phraseRatee, etat.songPosition);
-    this._dernierPlan = this.plan.composer(etat.songPosition, etat.videoOffsetUs, etat.crossfaderPosition, this.feedback, timeSeconds, this.lire(etat), this.alignement(HighwayLayout.displayPosition(etat.songPosition, etat.videoOffsetUs)));
+    const niveaux = {
+      euphorie: this.filtre.avancer(etat.euphoria, timeSeconds),
+      rembobinage: this.rembobinage.avancer(etat.rewinding, timeSeconds),
+    };
+    this._dernierPlan = this.plan.composer(etat.songPosition, etat.videoOffsetUs, etat.crossfaderPosition, this.feedback, timeSeconds, this.lire(etat), this.alignement(HighwayLayout.displayPosition(etat.songPosition, etat.videoOffsetUs)), niveaux);
     this.highway.appliquer(this._dernierPlan.placements);
     this.dessinerTraits();
     this.compteur.frame(this._dernierPlan.notes);

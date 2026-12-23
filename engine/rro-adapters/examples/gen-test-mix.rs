@@ -38,7 +38,7 @@
 //! mesure de performance du jeu web (PRD M14, CA-5), hors des golden et jamais commité. 64 s,
 //! les Stems du Mix `chart` ; `chart_expert.json` répète toutes les 8 s des taps en croches, un
 //! accord, une Note tenue, des crossfades et une Euphoria Phrase ; `script.json` joue chaque tap
-//! et chaque tenue, recalé du Pré-roll de 2 s.
+//! et chaque tenue, en Song Position, et active l'Euphoria après chaque Phrase.
 
 use std::f64::consts::TAU;
 use std::fs;
@@ -607,8 +607,6 @@ fn mix_judge_zones(
 /// Durée du Mix de la mesure de performance, en secondes : 60 s de mesure et une marge.
 const PERF_SECONDES: usize = 64;
 /// Pré-roll du moteur (`DEFAULT_PREROLL_FRAMES`) : la Song Position 0 tombe à l'Output Clock 2 s.
-const PREROLL_S: f64 = 2.0;
-
 /// Mix de la mesure de performance du jeu web (PRD M14, CA-5) : voir l'en-tête.
 fn perf(dossier: &Path) {
     let frames = PERF_SECONDES * SAMPLE_RATE;
@@ -643,7 +641,10 @@ fn perf(dossier: &Path) {
         notes.push(crossfade("blue", b + 6.0));
         notes.push(crossfade("green", b + 7.0));
         zones.push(zone("euphoria", "red", b + 0.5, b + 3.0));
+        // La Phrase jouée sans raté, le bouton active l'Euphoria : la mesure la comprend.
+        appuis.push((vec!["euphoria"], b + 3.1, b + 3.15));
     }
+    appuis.sort_by(|a, b| a.1.total_cmp(&b.1));
     fs::write(
         dossier.join("chart_expert.json"),
         format!(
@@ -657,7 +658,8 @@ fn perf(dossier: &Path) {
     )
     .expect("écriture du Chart");
 
-    let at = |s: f64| ((s + PREROLL_S) * SAMPLE_RATE as f64).round() as i64;
+    // Le jeu rejoue les commandes depuis la Song Position 0 (`scripter`) : le Pré-roll est déjà compté.
+    let at = |s: f64| (s * SAMPLE_RATE as f64).round() as i64;
     let mut commandes = vec!["{\"at\": 0, \"cmd\": \"play\"}".to_string()];
     for (boutons, debut, fin) in appuis {
         commandes.push(format!(

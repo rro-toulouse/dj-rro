@@ -70,22 +70,17 @@ describe("NoteSlots", () => {
     expect(arete.color.g, "gris").toBeCloseTo(arete.color.b, 6);
   });
 
-  it("en Euphoria ou en Rewind les arêtes virent à la moitié", () => {
-    const euphoria = NoteSlots.paint("edge", NEON.green, NEON, A_VENIR, "euphoria");
+  it("en Rewind les arêtes virent à la moitié ; en Euphoria la Note garde sa Lane", () => {
     const rewind = NoteSlots.paint("edge", NEON.green, NEON, A_VENIR, "rewind");
 
-    const moitie = NEON.green.distanceTo(NEON.euphoriaColor) / 2;
-    expect(euphoria.color.distanceTo(NEON.green)).toBeCloseTo(moitie, 5);
-    expect(euphoria.color.distanceTo(NEON.euphoriaColor)).toBeCloseTo(moitie, 5);
     expect(rewind.color.distanceTo(NEON.rewindColor)).toBeCloseTo(NEON.green.distanceTo(NEON.rewindColor) / 2, 5);
     // Le corps ne change pas.
-    expect(NoteSlots.paint("body", NEON.green, NEON, A_VENIR, "euphoria").emission).toBe(0);
+    expect(NoteSlots.paint("body", NEON.green, NEON, A_VENIR, "rewind").emission).toBe(0);
   });
 
-  it("l'ambiance vient du retour visuel", () => {
-    expect(NoteSlots.mood(false, false)).toBe("normal");
-    expect(NoteSlots.mood(true, false)).toBe("euphoria");
-    expect(NoteSlots.mood(false, true)).toBe("rewind");
+  it("l'ambiance vient du retour visuel : seul le Rewind teinte les Notes", () => {
+    expect(NoteSlots.mood(false)).toBe("normal");
+    expect(NoteSlots.mood(true)).toBe("rewind");
   });
 
   it("chaque forme a son asset", () => {

@@ -24,7 +24,7 @@ import { Bilan, Hud } from "./hud";
 import { Jeu } from "./jeu";
 import { EcranBibliotheque } from "./ecran-bibliotheque";
 import { EcranPlaylists } from "./ecran-playlists";
-import { reglagesDeLaPage } from "./reglages";
+import { reglagesDeLaPage, type Reglages } from "./reglages";
 import { suivreLangueDuJoueur } from "../i18n/langue-du-joueur";
 import { texteErreur } from "../i18n/erreurs";
 import { ouvrirReglages } from "../reglages/reglages";
@@ -96,18 +96,26 @@ async function lancer(): Promise<void> {
     const echelle = qualite.echelle * renderer.getPixelRatio();
     bloom.setSize(canvas.clientWidth * echelle, canvas.clientHeight * echelle);
   }
+  /** Un point du highway en coordonnées de texture. */
+  function surLEcran(x: number, z: number): { u: number; v: number } {
+    // Le repère de Unity du plan : Z retourné (repere.ts).
+    const p = new Vector3(x, 0, -z).project(camera);
+    return { u: (p.x + 1) / 2, v: (p.y + 1) / 2 };
+  }
   let rendu: number | null = null;
   /** Le rendu d'une frame de la scène, `secondes` après la précédente (`null` : image figée, sans
    * rémanence), avec ses ondes de choc et son glitch. */
   function rendreScene(secondes: number | null, temps: number): void {
     remanence(qualite.remanence ? secondes : null);
-    const { ondes, glitch } = jeu.dernierPlan.effets;
-    const aEcran = ondes.map(({ x, z, rayon, force }) => {
-      // Le repère de Unity du plan : Z retourné (repere.ts).
-      const p = new Vector3(x, 0, -z).project(camera);
-      return { u: (p.x + 1) / 2, v: (p.y + 1) / 2, rayon, force };
+    const { ondes, glitch, ...ambiance } = jeu.dernierPlan.effets;
+    const aEcran = ondes.map(({ x, z, rayon, force }) => ({ ...surLEcran(x, z), rayon, force }));
+    effets.regler(aEcran, glitch, temps, camera.aspect, {
+      ...ambiance,
+      foyer: surLEcran(0, 0),
+      horizon: surLEcran(0, jeu.config.length),
+      teinteEuphorie: theme.euphoriaColor,
+      teinteRewind: theme.rewindColor,
     });
-    effets.regler(aEcran, glitch, temps, camera.aspect);
     composer.render();
   }
   /** La frame d'une Partie : mesure sa durée et lâche un palier de qualité si les frames durent
@@ -138,7 +146,7 @@ async function lancer(): Promise<void> {
 
   if (reglages.demo) {
     const timeline = lireTimeline(reglages.timeline === null ? demo : await (await fetch(reglages.timeline)).json());
-    demonstration(nouvelleScene(timeline, enveloppesDeDemonstration()), timeline, reglages.instant, (t) => rendreScene(reglages.instant === null ? 1 / 60 : null, t), compteur);
+    demonstration(nouvelleScene(timeline, enveloppesDeDemonstration()), timeline, reglages, (t) => rendreScene(reglages.instant === null ? 1 / 60 : null, t), compteur);
     return;
   }
 
@@ -194,17 +202,17 @@ async function lancer(): Promise<void> {
 
 /**
  * La démonstration du ticket 3 : une Partie simulée en boucle sur `timeline`, sans menu. Avec
- * `instant`, elle est figée à ce temps depuis le début de la lecture : la Song Position et l'horloge
+ * `euphorie`, elle se joue en Euphoria ; avec `instant`, elle est figée à ce temps depuis le début de la lecture : la Song Position et l'horloge
  * des animations ne bougent plus, pour les images de référence (ticket 6).
  */
 function demonstration(
   jeu: SceneJeu,
   timeline: Timeline,
-  instant: number | null,
+  { instant, euphorie }: Reglages,
   rendre: (t: number) => void,
   compteur: HTMLOutputElement,
 ): void {
-  const partie = new PartieSimulee(timeline);
+  const partie = new PartieSimulee(timeline, { euphorie });
   let debut: number | null = instant === null ? null : 0;
   function frame(maintenant: number): void {
     const t = instant ?? maintenant / 1000;
