@@ -5,7 +5,7 @@
 // l'URL : reglages.ts.
 
 import { mount } from "svelte";
-import { AmbientLight, Color, PerspectiveCamera, Scene, WebGLRenderer, type Object3D } from "three";
+import { AmbientLight, Color, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Object3D } from "three";
 import { chargerAsset } from "../art/assets";
 import { creerPostTraitement } from "../art/bloom";
 import { Qualite } from "../art/qualite";
@@ -69,9 +69,13 @@ async function lancer(): Promise<void> {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new Scene();
   scene.background = FOND;
-  scene.add(new AmbientLight(AMBIANTE, 1));
+  const ambiante = new AmbientLight(AMBIANTE, 1);
+  // La lumière éclaire les deux couches du rendu (remanence.ts).
+  ambiante.layers.enableAll();
+  scene.add(ambiante);
   const camera = new PerspectiveCamera();
-  const { composer, bloom } = creerPostTraitement(renderer, scene, camera, theme.bloomIntensity);
+  camera.layers.enableAll();
+  const { composer, bloom, effets, remanence } = creerPostTraitement(renderer, scene, camera, theme.bloomIntensity, () => jeu.traits.maillage.material);
 
   let jeu = new SceneJeu({ notes: [], zones: [], tempos: [] }, theme, assets);
   scene.add(jeu.racine);
@@ -93,6 +97,19 @@ async function lancer(): Promise<void> {
     bloom.setSize(canvas.clientWidth * echelle, canvas.clientHeight * echelle);
   }
   let rendu: number | null = null;
+  /** Le rendu d'une frame de la scène, `secondes` après la précédente (`null` : image figée, sans
+   * rémanence), avec ses ondes de choc et son glitch. */
+  function rendreScene(secondes: number | null, temps: number): void {
+    remanence(qualite.remanence ? secondes : null);
+    const { ondes, glitch } = jeu.dernierPlan.effets;
+    const aEcran = ondes.map(({ x, z, rayon, force }) => {
+      // Le repère de Unity du plan : Z retourné (repere.ts).
+      const p = new Vector3(x, 0, -z).project(camera);
+      return { u: (p.x + 1) / 2, v: (p.y + 1) / 2, rayon, force };
+    });
+    effets.regler(aEcran, glitch, temps, camera.aspect);
+    composer.render();
+  }
   /** La frame d'une Partie : mesure sa durée et lâche un palier de qualité si les frames durent
    * trop. */
   function rendrePartie(): void {
@@ -101,8 +118,9 @@ async function lancer(): Promise<void> {
       reduireBloom();
       jeu.signal = qualite.signal;
     }
+    // Bornée : après un menu, l'ancienne traînée s'est éteinte.
+    rendreScene(rendu === null ? null : Math.min(0.25, (maintenant - rendu) / 1000), maintenant / 1000);
     rendu = maintenant;
-    composer.render();
   }
 
   function cadrer(): void {
@@ -120,7 +138,7 @@ async function lancer(): Promise<void> {
 
   if (reglages.demo) {
     const timeline = lireTimeline(reglages.timeline === null ? demo : await (await fetch(reglages.timeline)).json());
-    demonstration(nouvelleScene(timeline, enveloppesDeDemonstration()), timeline, reglages.instant, () => composer.render(), compteur);
+    demonstration(nouvelleScene(timeline, enveloppesDeDemonstration()), timeline, reglages.instant, (t) => rendreScene(reglages.instant === null ? 1 / 60 : null, t), compteur);
     return;
   }
 
@@ -183,7 +201,7 @@ function demonstration(
   jeu: SceneJeu,
   timeline: Timeline,
   instant: number | null,
-  rendre: () => void,
+  rendre: (t: number) => void,
   compteur: HTMLOutputElement,
 ): void {
   const partie = new PartieSimulee(timeline);
@@ -192,7 +210,7 @@ function demonstration(
     const t = instant ?? maintenant / 1000;
     jeu.frame(partie.etat(t - (debut ??= t)), t);
     compteur.value = String(jeu.notesRendues);
-    rendre();
+    rendre(t);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

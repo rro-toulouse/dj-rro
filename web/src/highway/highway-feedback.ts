@@ -28,12 +28,23 @@ export interface NoteLook {
 
 type Etat = "attente" | "reussie" | "tenue" | "eteinte";
 
+/** Un coup réussi encore à l'écran : sa Lane, sa Note et son âge, en secondes. */
+export interface Coup {
+  lane: Lane;
+  note: number;
+  age: number;
+}
+
 const A_VENIR: NoteLook = { visible: true, glow: 1, missed: false };
 
 export class HighwayFeedback {
   /** Durée de l'éclat d'une Note réussie, et de la pulsation d'un temps. */
   static readonly FLASH_SECONDS = 0.25;
   static readonly BEAT_SECONDS = 0.15;
+  /** Durées des effets d'un coup, d'un Fil terni et du glitch d'une Note ratée (ADR 0022). */
+  static readonly COUP_SECONDS = 0.8;
+  static readonly TERNE_SECONDS = 1.5;
+  static readonly GLITCH_SECONDS = 0.3;
 
   /** Émission d'une Note tenue, et d'une Note manquée ou cassée (facteurs). */
   static readonly HELD_GLOW = 1.8;
@@ -42,6 +53,9 @@ export class HighwayFeedback {
   private readonly notes: readonly Note[];
   private readonly etats: Etat[];
   private readonly eclats = new Map<Lane, number>();
+  private frappes: { lane: Lane; note: number; t: number }[] = [];
+  private readonly rates = new Map<Lane, number>();
+  private rate = Number.NEGATIVE_INFINITY;
   private temps = Number.NEGATIVE_INFINITY;
   private _euphoria = false;
   private _rewinding = false;
@@ -92,6 +106,7 @@ export class HighwayFeedback {
       switch (r.kind) {
         case "perfect":
         case "good":
+          this.frapper(i, timeSeconds);
           if (isHeld(this.notes[i])) {
             this.etats[i] = "tenue";
           } else {
@@ -99,19 +114,53 @@ export class HighwayFeedback {
           }
           break;
         case "hold-complete":
+          this.frapper(i, timeSeconds);
           this.reussir(i, timeSeconds);
           break;
         case "miss":
         case "hold-broken":
           this.etats[i] = "eteinte";
+          this.rates.set(this.notes[i].lane, timeSeconds);
+          this.rate = timeSeconds;
           break;
       }
     }
     if (beats > 0) {
       this.temps = timeSeconds;
     }
+    this.frappes = this.frappes.filter((f) => timeSeconds - f.t < HighwayFeedback.COUP_SECONDS);
     this._euphoria = euphoria;
     this._rewinding = rewinding;
+  }
+
+  private frapper(i: number, timeSeconds: number): void {
+    const { lane } = this.notes[i];
+    this.frappes.push({ lane, note: i, t: timeSeconds });
+    this.rates.delete(lane);
+  }
+
+  /** Les coups réussis encore à l'écran à `timeSeconds` : le début et la fin d'une Note tenue en
+   * sont chacun un. */
+  coups(timeSeconds: number): Coup[] {
+    return this.frappes
+      .map(({ lane, note, t }) => ({ lane, note, age: timeSeconds - t }))
+      .filter((c) => c.age >= 0 && c.age < HighwayFeedback.COUP_SECONDS);
+  }
+
+  /** Une Note de `lane` est tenue. */
+  tenue(lane: Lane): boolean {
+    return this.etats.some((etat, i) => etat === "tenue" && this.notes[i].lane === lane);
+  }
+
+  /** À quel point le Fil de `lane` est terni par une Note ratée à `timeSeconds`, de 1 à 0. */
+  terne(lane: Lane, timeSeconds: number): number {
+    const ecoule = timeSeconds - (this.rates.get(lane) ?? Number.NEGATIVE_INFINITY);
+    return ecoule < 0 || ecoule >= HighwayFeedback.TERNE_SECONDS ? 0 : Math.exp(-2.5 * ecoule);
+  }
+
+  /** Intensité du glitch de la dernière Note ratée à `timeSeconds`, de 1 à 0. */
+  glitch(timeSeconds: number): number {
+    return decroissance(timeSeconds - this.rate, HighwayFeedback.GLITCH_SECONDS);
   }
 
   private reussir(i: number, timeSeconds: number): void {

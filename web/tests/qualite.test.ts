@@ -19,19 +19,22 @@ describe("Qualite", () => {
     expect(q.echelle).toBe(1);
   });
 
-  it("baisse par paliers quand les frames durent trop, sans remonter", () => {
+  it("lâche la rémanence en premier, puis la résolution du bloom, sans remonter", () => {
     const q = new Qualite();
+    expect([q.remanence, q.echelle]).toEqual([true, 1]);
+    expect(jouer(q, 60, 30)).toBe(1);
+    expect([q.remanence, q.echelle]).toEqual([false, 1]);
     expect(jouer(q, 60, 30)).toBe(1);
     expect(q.echelle).toBe(0.5);
     expect(jouer(q, 60, 30)).toBe(1);
     expect(q.echelle).toBe(0.25);
     jouer(q, 600, 16);
-    expect(q.echelle).toBe(0.25);
+    expect([q.remanence, q.echelle]).toEqual([false, 0.25]);
   });
 
   it("lâche le Signal en dernier, après la résolution du bloom", () => {
     const q = new Qualite();
-    jouer(q, 120, 30);
+    jouer(q, 180, 30);
     expect([q.echelle, q.signal]).toEqual([0.25, true]);
     expect(jouer(q, 60, 30)).toBe(1);
     expect([q.echelle, q.signal]).toEqual([0.25, false]);

@@ -3,11 +3,13 @@
 // l'œil (ticket 6, `manuel`) : ici, la chaîne de passes et ses paramètres.
 
 import { NeutralToneMapping, PerspectiveCamera, Scene, Vector2, type WebGLRenderer } from "three";
+import { AfterimagePass } from "three/addons/postprocessing/AfterimagePass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { EffetsEcranPass } from "../src/art/effets-ecran";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { creerPostTraitement, forceUnreal, RAYON_BLOOM, SEUIL_BLOOM } from "../src/art/bloom";
+import { RenduNet, RenduTraine } from "../src/art/remanence";
 
 /**
  * Gain total du bloom de UnrealBloomPass pour la force `force` et le rayon `rayon` : son shader de
@@ -27,10 +29,29 @@ function faux(largeur: number, hauteur: number) {
   } as unknown as WebGLRenderer;
 }
 
+// AfterimagePass prend la taille de la fenêtre avant celle du composer.
+beforeAll(() => vi.stubGlobal("window", { innerWidth: 1920, innerHeight: 1080 }));
+
 describe("post-traitement néon", () => {
-  it("rend la scène, ajoute le bloom puis la sortie, dans cet ordre", () => {
+  it("rend la traînée et sa rémanence, puis ce qui reste net, le bloom, les effets d'écran et la sortie", () => {
     const { composer } = creerPostTraitement(faux(1920, 1080), new Scene(), new PerspectiveCamera(), 1.6);
-    expect(composer.passes.map((p) => p.constructor)).toEqual([RenderPass, UnrealBloomPass, OutputPass]);
+    expect(composer.passes.map((p) => p.constructor)).toEqual([RenduTraine, AfterimagePass, RenduNet, UnrealBloomPass, EffetsEcranPass, OutputPass]);
+  });
+
+  it("sans rémanence, un seul rendu de toute la scène", () => {
+    const { composer, remanence } = creerPostTraitement(faux(1920, 1080), new Scene(), new PerspectiveCamera(), 1.6);
+    remanence(null);
+    expect(composer.passes.filter((p) => p.enabled).map((p) => p.constructor)).toEqual([RenduNet, UnrealBloomPass, OutputPass]);
+  });
+
+  it("la rémanence s'éteint à la même vitesse à 30 comme à 60 images par seconde", () => {
+    const { composer, remanence } = creerPostTraitement(faux(1920, 1080), new Scene(), new PerspectiveCamera(), 1.6);
+    const passe = composer.passes[1] as AfterimagePass;
+    remanence(1 / 60);
+    const soixante = passe.damp;
+    remanence(1 / 30);
+    expect(passe.damp).toBeCloseTo(soixante ** 2, 10);
+    expect(passe.enabled).toBe(true);
   });
 
   it("le gain du bloom est l'intensité du Thème, comme dans Unity, et non 9 fois plus", () => {

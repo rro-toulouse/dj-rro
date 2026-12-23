@@ -4,6 +4,7 @@
 // l'affaire de la page (src/jeu/main.ts).
 
 import { Group } from "three";
+import { TRAINE } from "../art/remanence";
 import { HighwayFeedback } from "../highway/highway-feedback";
 import type { Theme } from "../highway/theme";
 import type { Timeline } from "../highway/timeline";
@@ -13,7 +14,8 @@ import { HighwayLayout, type HighwayConfig } from "../highway/highway-layout";
 import { avanceAlignement, PREROLL, type Alignement } from "./alignement";
 import type { EtatScene } from "./pilotage";
 import { PlanHighway, type Plan } from "./plan-highway";
-import type { LectureStems } from "./traits";
+import { SANS_EFFETS } from "./effets";
+import type { LectureStems, RoleTrait } from "./traits";
 import { CompteurNotes, VueHighway, VueTraits, type FournirAsset } from "./vues";
 
 /** Les assets de la scène : une copie neuve d'un asset du highway à la demande. */
@@ -43,11 +45,13 @@ export class SceneJeu {
   signal = true;
   readonly racine = new Group();
   readonly highway: VueHighway;
-  readonly traits = new VueTraits();
+  /** Ce qui laisse une rémanence, et ce qui reste net : la ligne de frappe et ses anneaux. */
+  readonly traits = new VueTraits(TRAINE);
+  readonly nets = new VueTraits();
   private readonly plan: PlanHighway;
   private readonly compteur = new CompteurNotes();
   private feedback: HighwayFeedback;
-  private _dernierPlan: Plan = { placements: [], traits: [], notes: [] };
+  private _dernierPlan: Plan = { placements: [], traits: [], notes: [], effets: SANS_EFFETS };
   /** Les Fils sont en place : un Rewind ne rejoue pas l'alignement. */
   private alignee = false;
 
@@ -61,13 +65,19 @@ export class SceneJeu {
     this.plan = new PlanHighway(timeline.notes, timeline.zones, theme, config, timeline.tempos);
     this.highway = new VueHighway(assets.highway, theme);
     this.feedback = new HighwayFeedback(timeline.notes, timeline.zones);
-    this.racine.add(this.highway.racine, this.traits.maillage);
+    this.racine.add(this.highway.racine, this.traits.maillage, this.nets.maillage);
     // La première image montre les ondes avant le premier snapshot du moteur.
     const alignement = this.alignement(-PREROLL);
     if (alignement) {
       this._dernierPlan = this.plan.composer(-PREROLL, 0, 0, null, 0, null, alignement);
-      this.traits.appliquer(this._dernierPlan.traits);
+      this.dessinerTraits();
     }
+  }
+
+  private dessinerTraits(): void {
+    const net = (role: RoleTrait) => role === "ligne" || role === "anneau";
+    this.traits.appliquer(this._dernierPlan.traits.filter((t) => !net(t.role)));
+    this.nets.appliquer(this._dernierPlan.traits.filter((t) => net(t.role)));
   }
 
   /** L'alignement en cours à la position affichée, `null` une fois les Fils en place. */
@@ -120,7 +130,7 @@ export class SceneJeu {
     this.feedback.phrase(etat.phraseRatee, etat.songPosition);
     this._dernierPlan = this.plan.composer(etat.songPosition, etat.videoOffsetUs, etat.crossfaderPosition, this.feedback, timeSeconds, this.lire(etat), this.alignement(HighwayLayout.displayPosition(etat.songPosition, etat.videoOffsetUs)));
     this.highway.appliquer(this._dernierPlan.placements);
-    this.traits.appliquer(this._dernierPlan.traits);
+    this.dessinerTraits();
     this.compteur.frame(this._dernierPlan.notes);
   }
 }
