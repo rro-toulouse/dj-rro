@@ -8,9 +8,6 @@ const SECONDE = 48_000;
 /** Le Pré-roll du moteur (DEFAULT_PREROLL_FRAMES, rro-core). */
 const PREROLL = 2 * SECONDE;
 const CHIFFRES = 3;
-/** Ce qu'une image consomme au plus de l'attente, en ms : celle qui charge la scène est bien plus
- * longue, et le joueur n'y voit pas encore le 3. */
-const IMAGE_MAX = 100;
 
 /** La position de la première Note, en frames ; le début du Mix s'il n'en a pas. */
 export function premiereNote(notes: readonly { start: number }[]): number {
@@ -19,7 +16,8 @@ export function premiereNote(notes: readonly { start: number }[]): number {
 
 export class Decompte {
   private parti = false;
-  private imageDessinee = false;
+  /** Les images vues avant le Play. */
+  private images = 0;
   /** Ce qu'il reste à attendre avant le Play, en frames. */
   private attente: number;
   /** Le dernier chiffre montré ; au-delà de 3 avant le décompte, 0 une fois la première Note passée.
@@ -42,11 +40,14 @@ export class Decompte {
     if (this.parti) {
       return false;
     }
-    if (!this.imageDessinee) {
-      this.imageDessinee = true;
+    this.images++;
+    if (this.images === 1) {
       return false;
     }
-    this.attente = Math.max(0, this.attente - (Math.min(ms, IMAGE_MAX) * SECONDE) / 1000);
+    // À la deuxième image, `ms` est la durée de la première : le joueur n'a pas encore vu le 3.
+    if (this.images > 2) {
+      this.attente = Math.max(0, this.attente - (ms * SECONDE) / 1000);
+    }
     this.parti = this.attente === 0;
     return this.parti;
   }

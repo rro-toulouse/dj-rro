@@ -18,6 +18,7 @@ describe("Decompte", () => {
     // Figé au début du Pré-roll, il reste 2,25 s de Mix et 0,75 s d'attente.
     expect(d.chiffre(-2 * S)).toBe(3);
     expect(d.avancer(100)).toBe(false); // La première image.
+    expect(d.avancer(100)).toBe(false); // Sa durée.
     for (let ms = 0; ms < 700; ms += 100) expect(d.avancer(100)).toBe(false);
     expect(d.avancer(100)).toBe(true);
     expect(d.enAttente).toBe(false);
@@ -43,12 +44,20 @@ describe("Decompte", () => {
     expect(d.avancer(5_000)).toBe(false);
   });
 
-  it("une image figée (la scène se charge) ne raccourcit pas le 3", () => {
+  it("la première image, longue à dessiner, ne raccourcit pas le 3", () => {
     const d = new Decompte(0);
+    expect(d.avancer(16)).toBe(false);
+    expect(d.avancer(900)).toBe(false); // La durée de la première image.
     expect(d.avancer(900)).toBe(false);
-    let images = 0;
-    while (!d.avancer(100)) images++;
-    expect(images).toBeGreaterThanOrEqual(8);
+    expect(d.avancer(100)).toBe(true);
+  });
+
+  it("sur une machine lente, l'attente ne s'étire pas", () => {
+    const d = new Decompte(0);
+    d.avancer(16);
+    d.avancer(500);
+    expect(d.avancer(500)).toBe(false);
+    expect(d.avancer(500)).toBe(true);
   });
 
   it("ne remonte pas quand la latence de sortie fait reculer la Song Position au Play", () => {

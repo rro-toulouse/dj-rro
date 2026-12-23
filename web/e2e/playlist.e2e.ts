@@ -137,12 +137,12 @@ test("CA-4 : une Playlist de trois Mix se joue d'affilée, à une seule Difficul
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByTestId("recapitulatif-page")).toHaveText("3 / 4");
 
-  // Un décompte par Partie. En rendu logiciel, une image dure jusqu'à 300 ms : les bornes sont larges,
+  // Un décompte par Partie. En rendu logiciel, une image peut durer des centaines de ms : bornes larges,
   // la seconde exacte est vérifiée par decompte.test.ts.
   const chiffres = await decompte(page);
   expect(chiffres.map((c) => c.chiffre).join("")).toBe("321321321");
   const ecarts = [1, 2, 4, 5, 7, 8].map((i) => Math.round(chiffres[i].a - chiffres[i - 1].a));
-  expect(ecarts.filter((ecart) => ecart < 500 || ecart > 2_000), `écarts : ${ecarts.join(", ")} ms`).toEqual([]);
+  expect(ecarts.filter((ecart) => ecart < 300 || ecart > 3_000), `écarts : ${ecarts.join(", ")} ms`).toEqual([]);
 
   // Le Passage regroupe les trois Parties, chacune avec son score.
   await expect.poll(async () => (await stockage(page)).passages.length, { timeout: 10_000 }).toBe(1);
