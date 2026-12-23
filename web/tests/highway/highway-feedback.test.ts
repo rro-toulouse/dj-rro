@@ -7,7 +7,7 @@ import {
   type JudgeResult,
   type JudgeResultKind,
 } from "../../src/highway/highway-feedback";
-import { note, T, zone } from "./aide";
+import { crossfade, note, spike, T, zone } from "./aide";
 
 const NOTES = [
   note("tap", T, T, { lane: "green" }), // 0 : tap
@@ -103,6 +103,47 @@ describe("HighwayFeedback", () => {
     for (let i = 0; i < NOTES.length; i++) {
       expect(retour.look(i).visible && retour.look(i).glow === 1).toBe(true);
     }
+  });
+
+  describe("un geste du Crossfader ne touche aucune Lane", () => {
+    const LANES = ["green", "red", "blue"] as const;
+    const GESTES = [
+      ...(["green", "centre", "blue"] as const).map((cible) => ({ nom: `crossfade ${cible}`, geste: crossfade(T, cible) })),
+      ...(["green", "centre", "blue"] as const).map((cible) => ({ nom: `spike ${cible}`, geste: spike(T, 2 * T, cible) })),
+    ];
+
+    it.each(GESTES)("$nom réussi : la Note disparaît, sans coup ni éclat sur un Fil", ({ geste }) => {
+      const retour = new HighwayFeedback([geste]);
+
+      juger(retour, 1, jugement("perfect", 0));
+
+      expect(retour.look(0).visible).toBe(false);
+      expect(retour.coups(1)).toEqual([]);
+      for (const lane of LANES) {
+        expect(retour.flash(lane, 1), lane).toBe(0);
+        expect(retour.tenue(lane), lane).toBe(false);
+      }
+    });
+
+    it.each(GESTES)("$nom manqué : la Note s'éteint avec un glitch, sans ternir de Fil", ({ geste }) => {
+      const retour = new HighwayFeedback([geste]);
+
+      juger(retour, 1, jugement("miss", 0));
+
+      expect(retour.look(0).missed).toBe(true);
+      expect(retour.glitch(1)).toBe(1);
+      for (const lane of LANES) {
+        expect(retour.terne(lane, 1), lane).toBe(0);
+      }
+    });
+
+    it("un crossfade réussi laisse terni le Fil d'une Note ratée", () => {
+      const retour = new HighwayFeedback([note("tap", T, T, { lane: "green" }), crossfade(T, "centre")]);
+
+      juger(retour, 1, jugement("miss", 0), jugement("perfect", 1));
+
+      expect(retour.terne("green", 1)).toBe(1);
+    });
   });
 
   describe("Euphoria Phrase ratée (N7, #364)", () => {

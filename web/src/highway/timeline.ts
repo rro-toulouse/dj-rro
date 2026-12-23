@@ -54,6 +54,10 @@ export interface Timeline {
 /** Une Note tenue finit après son début. */
 export const isHeld = (note: Note): boolean => note.endFrames > note.startFrames;
 
+/** Une Note jouée sur une Lane : un tap ou un scratch. Les autres sont des gestes du Crossfader, dont
+ * la `lane` n'est qu'une valeur par défaut. */
+export const surUneLane = (note: Note): boolean => note.kind === "tap" || note.kind === "scratch";
+
 const NOTE_KINDS: readonly NoteKind[] = ["tap", "scratch", "crossfade", "spike", "freestyle"];
 const ZONE_KINDS: readonly ZoneKind[] = [
   "scratch",
