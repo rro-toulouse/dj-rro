@@ -26,7 +26,7 @@ import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
-import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, vibration, vibrationDesCoups, type LectureStems, type Trait } from "./traits";
+import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, pincer, vibration, vibrationDesCoups, type LectureStems, type Trait } from "./traits";
 
 /**
  * Rôle d'un objet du highway :
@@ -390,7 +390,9 @@ export class PlanHighway {
       const arriere = -(this.config.behindSeconds / this.config.lookaheadSeconds) * this.config.length;
       const duStem = stems && vibration(lane, stems, this.config.length);
       const desCoups = vibrationDesCoups(lane, ages, feedback?.tenue(lane) ?? false, t, stems?.calme ?? false, this.config.length);
-      const vibre = duStem && desCoups ? (z: number) => duStem(z) + desCoups(z) : (duStem ?? desCoups);
+      const libre = duStem && desCoups ? (z: number) => duStem(z) + desCoups(z) : (duStem ?? desCoups);
+      const posees = this.items.filter((i) => i.lane === lane && (i.kind === "tap" || i.kind === "scratch") && (feedback?.look(i.index).visible ?? true));
+      const vibre = libre && pincer(libre, posees.map((i) => i.zStart));
       const teinte = terne > 0 ? melanger(couleur, GRIS, terne) : couleur;
       const debut = sortie.length;
       traitsDuFil(lane, this.segmentsFil, arriere, teinte, eclat * part * (1 - PART_TERNIE * terne), this.theme, sortie, vibre, eclair(ages));

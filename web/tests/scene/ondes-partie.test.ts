@@ -6,7 +6,7 @@ import type { Snapshot } from "../../src/moteur/etat";
 import { etatDuSnapshot } from "../../src/scene/pilotage";
 import { PlanHighway } from "../../src/scene/plan-highway";
 import type { LectureStems, Trait } from "../../src/scene/traits";
-import { T } from "../highway/aide";
+import { note, T } from "../highway/aide";
 
 const snapshot = (o: Partial<Snapshot>): Snapshot =>
   ({ songPosition: 10 * T, greenDeckPosition: 10 * T, blueDeckPosition: 10 * T, videoOffset: 0, rewinding: false, ...o }) as Snapshot;
@@ -44,6 +44,18 @@ describe("Fils", () => {
     const t = traits(lecture({ niveaux: { green: 1, blue: 0, red: 0 } }));
     expect(ecart(fil(t, "green"))).toBeGreaterThan(0.04);
     expect(ecart(fil(t, "blue"))).toBe(0);
+  });
+
+  it("une Note posée sur un Fil le pince : il ne passe pas par-dessus elle", () => {
+    const stems = lecture({ niveaux: { green: 1, blue: 0, red: 0 } });
+    // À 6 unités de la ligne de frappe, près d'un ventre de la vibration.
+    const tap = note("tap", 10.6 * T, 10.6 * T, { lane: "green" });
+    const pres = (liste: readonly Trait[]) => ecart(fil(liste, "green").filter((t) => Math.min(t.a.z, t.b.z) < 6.28 && Math.max(t.a.z, t.b.z) > 5.72));
+    const avec = new PlanHighway([tap], [], Theme.NEON).composer(10 * T, 0, 0, null, 0, stems).traits;
+    expect(pres(traits(stems))).toBeGreaterThan(0.03);
+    expect(pres(avec)).toBeLessThan(0.01);
+    // Plus loin, le Fil vibre toujours.
+    expect(ecart(fil(avec, "green"))).toBeGreaterThan(0.04);
   });
 
   it("la vibration suit la position du Deck : la même position, la même image", () => {
