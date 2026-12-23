@@ -14,7 +14,10 @@
 //   calibration de la latence. La page l'ôte de l'adresse une fois lu ;
 // - `contenu`, en mode test seulement : la base des Mix livrés (manifeste, `mix.json`, Charts et
 //   audio) à la place de `content/` et de config.json, pour la fixture du serveur de dev (PRD M17,
-//   ticket 3).
+//   ticket 3) ;
+// - `nettete` : le niveau de netteté du Highway (`basse`, `moyenne`, `haute`), jamais gardé.
+
+import { type Nettete, netteteLue } from "../art/nettete";
 
 export interface Reglages {
   demo: boolean;
@@ -32,6 +35,8 @@ export interface Reglages {
   contenu: string | null;
   /** Le jeu s'ouvre sur l'écran des Réglages. */
   reglages: boolean;
+  /** La netteté forcée ; `null` : celle du jeu. */
+  nettete: Nettete | null;
 }
 
 export function reglagesDeLaPage(search: string): Reglages {
@@ -50,5 +55,6 @@ export function reglagesDeLaPage(search: string): Reglages {
     titre: !p.has("reglages") && (!p.has("test") || p.has("titre")),
     contenu: p.has("test") && p.get("contenu") ? p.get("contenu")!.replace(/\/?$/, "/") : null,
     reglages: p.has("reglages"),
+    nettete: netteteLue(p.get("nettete")),
   };
 }

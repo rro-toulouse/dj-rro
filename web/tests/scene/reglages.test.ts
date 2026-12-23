@@ -18,6 +18,7 @@ describe("reglagesDeLaPage", () => {
       titre: true,
       contenu: null,
       reglages: false,
+      nettete: null,
     });
   });
 
@@ -33,6 +34,7 @@ describe("reglagesDeLaPage", () => {
       titre: false,
       contenu: null,
       reglages: false,
+      nettete: null,
     });
   });
 
@@ -65,5 +67,13 @@ describe("reglagesDeLaPage", () => {
   it("en mode test, `contenu` remplace la base des Mix livrés (PRD M17, ticket 3), terminée par /", () => {
     expect(reglagesDeLaPage("?test&contenu=/content-test")).toMatchObject({ test: true, contenu: "/content-test/" });
     expect(reglagesDeLaPage("?contenu=/content-test/")).toMatchObject({ test: false, contenu: null });
+  });
+
+  it("lit la netteté, et ignore un niveau inconnu", () => {
+    for (const nettete of ["basse", "moyenne", "haute"]) {
+      expect(reglagesDeLaPage(`?nettete=${nettete}`)).toMatchObject({ nettete, demo: false });
+    }
+    expect(reglagesDeLaPage("?nettete=ultra").nettete).toBeNull();
+    expect(reglagesDeLaPage("?nettete=").nettete).toBeNull();
   });
 });

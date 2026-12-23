@@ -67,7 +67,7 @@ async function lancer(): Promise<void> {
   };
 
   const canvas = element<HTMLCanvasElement>("scene");
-  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  const renderer = new WebGLRenderer({ canvas });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new Scene();
   scene.background = FOND;
@@ -77,7 +77,10 @@ async function lancer(): Promise<void> {
   scene.add(ambiante);
   const camera = new PerspectiveCamera();
   camera.layers.enableAll();
-  const { composer, bloom, effets, remanence } = creerPostTraitement(renderer, scene, camera, theme.bloomIntensity, () => jeu.traits.maillage.material);
+  const { composer, bloom, effets, remanence, nettete } = creerPostTraitement(renderer, scene, camera, theme.bloomIntensity, () => jeu.traits.maillage.material);
+
+  // Une vraie Partie reste en basse tant que Qualite ne sait pas baisser la netteté (#68).
+  nettete(reglages.nettete ?? (reglages.demo ? "haute" : "basse"));
 
   let jeu = new SceneJeu({ notes: [], zones: [], tempos: [] }, theme, assets);
   scene.add(jeu.racine);

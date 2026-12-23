@@ -183,8 +183,12 @@ _Avoid_: Session, Playlist session
 ### Appearance
 
 **Theme** — `Theme`:
-Colour palette of the whole game; the only thing the player can change about its look.
+Colour palette of the whole game; the only thing that changes its look.
 _Avoid_: Skin, style
+
+**Sharpness** — `nettete`:
+How smooth the edges of the Highway are during a Performance. The player lets the game choose it (Auto) or forces it; it does not change the look.
+_Avoid_: Quality (it also covers the effects a slow machine drops), antialiasing, resolution
 
 **Signal** — `Signal`:
 The three waves of the game, one per Lane, moved by the Stems: those of the Preview behind the menus, those of the Mix on the horizon of the Highway. It takes its colours from the Theme.

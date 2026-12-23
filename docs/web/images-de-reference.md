@@ -8,6 +8,7 @@
 - **HUD**: the demonstration has no Judge; it shows a written HUD, the same every time, so the images cover its look.
 - **Fixed camera**: the M8 camera, in a 1280 × 720 window at a pixel density of 1.
 - **Software rendering**: WebGL is forced onto SwiftShader (`--use-angle=swiftshader`), so it does not depend on the GPU.
+- **Sharpness**: High, the default of the demonstration, and nothing is ever dropped (4 MSAA samples, the most SwiftShader offers). `nettete=basse`, `moyenne` or `haute` in the URL changes it. `web/e2e/nettete.e2e.ts` checks that the edge of an oblique Wire is smooth in High; Medium is only checked on the 2 samples it requests.
 - **Tolerance**: 0.2 per pixel and at most 1 % of differing pixels (`web/playwright.config.ts`).
 - **Location**: `web/e2e/__images__/rendu-reference.e2e.ts/<name>-linux.png`. The suffix is the platform of the runner that produced them: the GitHub Linux runners (ADR 0020).
 

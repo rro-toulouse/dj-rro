@@ -7,6 +7,7 @@
 // prend telles quelles dans l'espace de travail linéaire de Three.js.
 
 import { Color, Mesh, MeshStandardMaterial, type Object3D } from "three";
+import { comprimable } from "./toile";
 
 /**
  * Slot de matériau d'un asset du highway (docs/art/notes.md §1.2), nommé comme MaterialSlot de
@@ -49,7 +50,7 @@ export function slotDuMateriau(nom: string): Slot | null {
 
 /** Matériau néon opaque. */
 export function creerNeon(couleur: Couleur, eclat: number): MeshStandardMaterial {
-  const materiau = new MeshStandardMaterial({ name: "M_Neon", roughness: RUGOSITE, metalness: 0 });
+  const materiau = comprimable(new MeshStandardMaterial({ name: "M_Neon", roughness: RUGOSITE, metalness: 0 }));
   peindreNeon(materiau, couleur, eclat);
   return materiau;
 }
