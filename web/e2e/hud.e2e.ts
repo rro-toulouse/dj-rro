@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { HighwayFraming } from "../src/highway/highway-framing";
 import { DEFAULT_HIGHWAY_CONFIG as config } from "../src/highway/highway-layout";
-import { MOTS_COMMANDE } from "../src/moteur/format";
 import { importerDossier } from "./dossier";
 import { entreesDuScript } from "./script";
 
@@ -108,28 +107,29 @@ test("une Rewind Charge gagnée allume le disque, une série cassée la rappelle
   const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
   const module = new WebAssembly.Module(readFileSync(new URL("../public/rro_web.wasm", import.meta.url)));
   // 40 Notes réussies, des Strays, neuf Notes réussies, puis le geste de Rewind.
-  const script = Int32Array.from(entreesDuScript(module, readFileSync(golden("judge/rewind/script.json"), "utf8")));
-  // Le script date ses entrées en Output Clock, Pre-roll de 2 s compris ; `scripter` les attend en
-  // Song Position.
-  const dates = new DataView(script.buffer);
-  for (let at = 8; at < script.byteLength; at += MOTS_COMMANDE * 4) {
-    dates.setFloat64(at, dates.getFloat64(at, true) - 96_000, true);
-  }
+  const script = entreesDuScript(module, readFileSync(golden("judge/rewind/script.json"), "utf8"));
   await page.goto("/?test");
   await importerDossier(page, golden("mixes/judge/rewind"));
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
   await page.getByRole("button", { name: "Jouer", exact: true }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
-  expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), [...script])).toBe(0);
-
-  const pleine = page.locator(".charge.pleine");
-  const rappel = page.getByTestId("rappel-rewind");
-  await expect(pleine).toHaveCount(1, { timeout: 30_000 });
-  await expect(rappel).toBeVisible({ timeout: 10_000 });
-  await expect(rappel).toBeHidden({ timeout: 5_000 });
-  await expect(pleine).toHaveCount(1);
-  await expect(pleine).toHaveCount(0, { timeout: 30_000 });
-  await expect(rappel).toBeHidden();
+  // Relevés dans la page : sur un runner lent, un état d'une seconde passe entre deux lectures.
+  const etats = await page.evaluateHandle(() => {
+    const hud = document.querySelector('[data-testid="hud"]')!;
+    const vus: string[] = [];
+    const relever = (): void => {
+      const charge = hud.querySelector(".charge.pleine") ? "prête" : "éteint";
+      const etat = hud.querySelector(".rappel.visible") ? `${charge}, rappel` : charge;
+      if (vus.at(-1) !== etat) vus.push(etat);
+    };
+    relever();
+    new MutationObserver(relever).observe(hud, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    return vus;
+  });
+  expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), script)).toBe(0);
+  await expect
+    .poll(() => etats.jsonValue(), { timeout: 40_000 })
+    .toEqual(["éteint", "prête", "prête, rappel", "prête", "éteint"]);
 });
 
 test("le disque recule avec les temps, et reste immobile en mouvement réduit", async ({ page }) => {
