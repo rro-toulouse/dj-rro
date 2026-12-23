@@ -3,6 +3,7 @@
 // sauvegarde (ticket 6). La vue est calculée ici, en messages des catalogues `reglages` et `platines`
 // (PRD M18) ; l'interface Svelte (ui/Reglages.svelte) l'affiche et renvoie les actions.
 
+import type { Nettete, ReglageNettete } from "../art/nettete";
 import { offsets } from "../calibration/ecran";
 import { VERSION } from "../distribution/version";
 import type { ReglageLangue } from "../i18n/langues";
@@ -108,6 +109,8 @@ export interface VueReglages {
   volume: number;
   /** Le réglage de la langue de l'interface (PRD M18). */
   langue: ReglageLangue;
+  /** Le choix de la netteté, et le niveau qu'Auto utilise en ce moment. */
+  nettete: { choix: ReglageNettete; auto: Nettete };
   espace: Message;
   /** Le risque de perdre les données, `null` sans risque connu. */
   alerte: Message | null;
@@ -155,6 +158,7 @@ export class EcranReglages {
     private readonly appareils: InputDevices | null = null,
     private readonly xbox: ManettesDeclarables | null = null,
     private readonly wii: ChoixPlatineWii | null = null,
+    private readonly netteteAuto: () => Nettete = () => "haute",
   ) {
     this.capture = new CaptureTouche(reglages.mapping);
   }
@@ -199,6 +203,11 @@ export class EcranReglages {
   /** « auto », ou une langue ; une valeur inconnue donne « auto ». */
   changerLangue(langue: string): void {
     this.reglages.changerLangue(langue).catch(signaler);
+  }
+
+  /** « auto », ou un niveau ; une valeur inconnue donne « auto ». */
+  changerNettete(nettete: string): void {
+    this.reglages.changerNettete(nettete).catch(signaler);
   }
 
   /** L'Input Device à rendre actif, par son id ; vide : automatique. */
@@ -267,6 +276,7 @@ export class EcranReglages {
       }),
       volume: this.reglages.volume,
       langue: this.reglages.langue,
+      nettete: { choix: this.reglages.nettete, auto: this.netteteAuto() },
       espace:
         utilise === null
           ? message("reglages.stockage.inconnu")

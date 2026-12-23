@@ -108,7 +108,9 @@ test("une Rewind Charge gagnée allume le disque, une série cassée la rappelle
   const module = new WebAssembly.Module(readFileSync(new URL("../public/rro_web.wasm", import.meta.url)));
   // 40 Notes réussies, des Strays, neuf Notes réussies, puis le geste de Rewind.
   const script = entreesDuScript(module, readFileSync(golden("judge/rewind/script.json"), "utf8"));
-  await page.goto("/?test");
+  // La première Note tombe 2,5 s après le départ : une scène légère, pour que le script parte à temps sur un runner lent.
+  await page.setViewportSize({ width: 480, height: 270 });
+  await page.goto("/?test&nettete=basse");
   await importerDossier(page, golden("mixes/judge/rewind"));
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
   await page.getByRole("button", { name: "Jouer", exact: true }).click();

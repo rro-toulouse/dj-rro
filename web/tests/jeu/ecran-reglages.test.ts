@@ -207,6 +207,20 @@ describe("EcranReglages", () => {
     expect(e.vue().volume).toBe(30);
   });
 
+  it("règle la netteté, « auto » par défaut, et dit le niveau qu'Auto utilise", async () => {
+    const reglages = await ReglagesJoueur.charger(magasin());
+    let auto: "haute" | "moyenne" = "haute";
+    const e = new EcranReglages(reglages, null, PERSISTANT, null, null, null, null, () => auto);
+    expect(e.vue().nettete).toEqual({ choix: "auto", auto: "haute" });
+    auto = "moyenne";
+    expect(e.vue().nettete).toEqual({ choix: "auto", auto: "moyenne" });
+    e.changerNettete("basse");
+    expect(reglages.nettete).toBe("basse");
+    expect(e.vue().nettete).toEqual({ choix: "basse", auto: "moyenne" });
+    e.changerNettete("ultra");
+    expect(reglages.nettete).toBe("auto");
+  });
+
   it("règle la langue (PRD M18), « auto » par défaut", async () => {
     const { reglages, ecran: e } = await ecran();
     expect(e.vue().langue).toBe("auto");

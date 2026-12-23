@@ -84,7 +84,8 @@ test("CA-4 : une Playlist de trois Mix se joue d'affilée, à une seule Difficul
   test.setTimeout(240_000);
   const erreurs = erreursDe(page);
   await noterLeDecompte(page);
-  await page.goto("/?test&contenu=/content-test/");
+  // Netteté basse : sans carte graphique, la haute ralentit trop une Partie jouée en temps réel.
+  await page.goto("/?test&contenu=/content-test/&nettete=basse");
   await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
   await expect(page.getByTestId("titre")).toHaveText(["Effets", "Judge Taps"], { timeout: 30_000 });
 
@@ -158,7 +159,8 @@ test("CA-4 : une Playlist de trois Mix se joue d'affilée, à une seule Difficul
 test("un abandon ne laisse que les Parties finies, sans Passage", async ({ page }) => {
   test.setTimeout(180_000);
   const erreurs = erreursDe(page);
-  await page.goto("/?test&contenu=/content-test/");
+  // Netteté basse : sans carte graphique, la haute ralentit trop une Partie jouée en temps réel.
+  await page.goto("/?test&contenu=/content-test/&nettete=basse");
   await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
   await expect(page.getByTestId("titre")).toHaveText(["Effets", "Judge Taps"], { timeout: 30_000 });
 
@@ -191,7 +193,8 @@ test("dans un onglet caché pendant la transition, la Partie suivante attend le 
   await page.addInitScript(() => {
     Object.defineProperty(document, "hidden", { get: () => (window as unknown as { cache?: boolean }).cache ?? false });
   });
-  await page.goto("/?test&contenu=/content-test/");
+  // Netteté basse : sans carte graphique, la haute ralentit trop une Partie jouée en temps réel.
+  await page.goto("/?test&contenu=/content-test/&nettete=basse");
   await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
   await expect(page.getByTestId("titre")).toHaveText(["Effets", "Judge Taps"], { timeout: 30_000 });
   await page.getByRole("button", { name: "Playlists" }).click();

@@ -1,13 +1,14 @@
 // Les réglages du joueur (PRD M16, ticket 4 ; ADR 0017 amendé) : offsets de latence, mapping du
 // clavier, volume général, Input Device choisi (PRD M15, ticket 0), manettes déclarées platines Xbox 360
-// (ticket 1), calibration de chaque type de platine (ticket 4), langue de l'interface (PRD M18) et dernière
-// Difficulté choisie. Chacun est une valeur du magasin `reglages` d'IndexedDB (#287), lue
+// (ticket 1), calibration de chaque type de platine (ticket 4), langue de l'interface (PRD M18), dernière
+// Difficulté choisie et netteté du Highway (ADR 0022). Chacun est une valeur du magasin `reglages` d'IndexedDB (#287), lue
 // avec sa valeur par défaut : un réglage ajouté plus tard (calibration des platines en M15, langue en
 // M18) n'y demande pas de migration.
 //
 // Une valeur gardée illisible rend sa valeur par défaut. Sans IndexedDB (navigation privée, accès
 // refusé), les réglages vivent en mémoire, le temps de la page.
 
+import { netteteLue, type ReglageNettete } from "../art/nettete";
 import { LANGUE_PAR_DEFAUT, langueLue, type ReglageLangue } from "../i18n/langues";
 import { OFFSETS_NULS, offsetsLus, type OffsetsUs } from "../calibration/offsets";
 import { DIFFICULTE_PAR_DEFAUT, difficulteLue } from "../jeu/difficulte";
@@ -34,6 +35,7 @@ export const REGLAGES = {
   calibrations: "calibrations",
   langue: "langue",
   difficulte: "difficulte",
+  nettete: "nettete",
 } as const;
 
 /** La calibration de chaque type de platine, une seule platine par type en v1 ; un type absent garde
@@ -101,11 +103,16 @@ export function platinesXboxLues(brut: unknown): number[] {
   return [...new Set(index)].sort((a, b) => a - b);
 }
 
-type Lus = [OffsetsUs, Mapping, number, string | null, number[], Calibrations, ReglageLangue, number];
+/** Le choix de la netteté, relu : un niveau inconnu donne « auto ». */
+export function reglageNetteteLu(brut: unknown): ReglageNettete {
+  return netteteLue(brut) ?? "auto";
+}
+
+type Lus = [OffsetsUs, Mapping, number, string | null, number[], Calibrations, ReglageLangue, number, ReglageNettete];
 
 /** Les réglages de `magasin`, chacun relu ou à sa valeur par défaut. */
 async function lireReglages(magasin: MagasinReglages): Promise<Lus> {
-  const [offsets, mapping, volume, inputDevice, platinesXbox, calibrations, langue, difficulte] = await Promise.all([
+  const [offsets, mapping, volume, inputDevice, platinesXbox, calibrations, langue, difficulte, nettete] = await Promise.all([
     magasin.reglage<unknown>(REGLAGES.offsets, undefined),
     magasin.reglage<unknown>(REGLAGES.clavier, undefined),
     magasin.reglage<unknown>(REGLAGES.volume, undefined),
@@ -114,6 +121,7 @@ async function lireReglages(magasin: MagasinReglages): Promise<Lus> {
     magasin.reglage<unknown>(REGLAGES.calibrations, undefined),
     magasin.reglage<unknown>(REGLAGES.langue, undefined),
     magasin.reglage<unknown>(REGLAGES.difficulte, undefined),
+    magasin.reglage<unknown>(REGLAGES.nettete, undefined),
   ]);
   return [
     offsetsLus(offsets),
@@ -124,6 +132,7 @@ async function lireReglages(magasin: MagasinReglages): Promise<Lus> {
     calibrationsLues(calibrations),
     langueLue(langue),
     difficulteLue(difficulte),
+    reglageNetteteLu(nettete),
   ];
 }
 
@@ -140,12 +149,13 @@ export class ReglagesJoueur {
     private calibrations_: Calibrations,
     private langue_: ReglageLangue,
     private difficulte_: number,
+    private nettete_: ReglageNettete,
   ) {}
 
   /** Lit les réglages de `magasin` ; `null` : réglages en mémoire. */
   static async charger(magasin: (MagasinReglages & { fermer?(): void }) | null): Promise<ReglagesJoueur> {
     if (magasin === null) {
-      return new ReglagesJoueur(null, { ...OFFSETS_NULS }, MAPPING_PAR_DEFAUT, VOLUME_PAR_DEFAUT, null, [], {}, LANGUE_PAR_DEFAUT, DIFFICULTE_PAR_DEFAUT);
+      return new ReglagesJoueur(null, { ...OFFSETS_NULS }, MAPPING_PAR_DEFAUT, VOLUME_PAR_DEFAUT, null, [], {}, LANGUE_PAR_DEFAUT, DIFFICULTE_PAR_DEFAUT, "auto");
     }
     return new ReglagesJoueur(magasin, ...(await lireReglages(magasin)));
   }
@@ -153,7 +163,7 @@ export class ReglagesJoueur {
   /** Relit le magasin, que l'import d'une sauvegarde vient de réécrire, et prévient les abonnés. */
   async recharger(): Promise<void> {
     if (this.magasin) {
-      [this.offsets_, this.mapping_, this.volume_, this.inputDevice_, this.platinesXbox_, this.calibrations_, this.langue_, this.difficulte_] =
+      [this.offsets_, this.mapping_, this.volume_, this.inputDevice_, this.platinesXbox_, this.calibrations_, this.langue_, this.difficulte_, this.nettete_] =
         await lireReglages(this.magasin);
     }
     this.prevenir();
@@ -220,6 +230,11 @@ export class ReglagesJoueur {
     return this.difficulte_;
   }
 
+  /** La netteté du Highway pendant une Partie : « auto » suit la machine. */
+  get nettete(): ReglageNettete {
+    return this.nettete_;
+  }
+
   /** Appelle `abonne` après chaque changement ; renvoie de quoi se désabonner. */
   abonner(abonne: () => void): () => void {
     this.abonnes.add(abonne);
@@ -261,6 +276,12 @@ export class ReglagesJoueur {
   changerDifficulte(code: number): Promise<void> {
     this.difficulte_ = difficulteLue(code);
     return this.garder(REGLAGES.difficulte, this.difficulte_);
+  }
+
+  /** Change la netteté, relue : un niveau inconnu donne « auto ». */
+  changerNettete(nettete: unknown): Promise<void> {
+    this.nettete_ = reglageNetteteLu(nettete);
+    return this.garder(REGLAGES.nettete, this.nettete_);
   }
 
   /** Change la calibration d'un type de platine, relue : une calibration illisible est refusée. */

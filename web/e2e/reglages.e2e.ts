@@ -72,11 +72,11 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   expect(erreurs).toEqual([]);
 });
 
-test("quatre mots, une section à la fois, et la version du jeu en pied d'écran", async ({ page }) => {
+test("cinq mots, une section à la fois, et la version du jeu en pied d'écran", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
-  await expect(page.getByTestId("sections").getByRole("button")).toHaveText(["Son", "Commandes", "Langue", "Sauvegarde"]);
+  await expect(page.getByTestId("sections").getByRole("button")).toHaveText(["Son", "Image", "Commandes", "Langue", "Sauvegarde"]);
   await expect(page.getByTestId("version")).toBeInViewport();
   await expect(page.getByTestId("version")).toHaveText(/^(v\d|[0-9a-f]{7}|dev)/);
 
@@ -104,8 +104,8 @@ test("les mots se parcourent sans appui ; Valider entre dans la section, Retour 
   await expect(mot("Son")).toBeFocused();
 
   await page.keyboard.press("ArrowDown");
-  await expect(mot("Commandes")).toBeFocused();
-  await expect(page.getByTestId("input-device")).toBeVisible();
+  await expect(mot("Image")).toBeFocused();
+  await expect(page.getByTestId("nettete")).toBeVisible();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("volume")).toBeFocused();
