@@ -12,12 +12,17 @@ import type { EtatJuge, TickPartie } from "../partie/partie";
 
 const FRAMES_PAR_SECONDE = 48_000;
 
+export type Positions = Readonly<Record<"green" | "blue" | "red", number>>;
+
 /** Ce qui anime la scène à une frame. */
 export interface EtatScene {
   songPosition: number;
   videoOffsetUs: number;
   /** Position effective du Crossfader, [−1 ; +1]. */
   crossfaderPosition: number;
+  /** La position lue de chaque Stem, en frames : celle du Deck pour Green et Blue, la Song
+   * Position pour Red. */
+  positions: Positions;
   /** Jugements et temps (Beat) depuis la frame précédente. */
   results: JudgeResult[];
   beats: number;
@@ -31,7 +36,11 @@ export interface EtatScene {
 
 /** L'état de la scène lu dans le snapshot du moteur, sans jugement. */
 export function etatDuSnapshot(snap: Snapshot): EtatScene {
+  const red = snap.songPosition;
+  // Pendant un Rewind, une seule tête lit les trois Stems (docs/engine.md §4.3).
+  const [green, blue] = snap.rewinding ? [red, red] : [snap.greenDeckPosition, snap.blueDeckPosition];
   return {
+    positions: { green, blue, red },
     songPosition: snap.songPosition,
     videoOffsetUs: Math.round((snap.videoOffset * 1_000_000) / FRAMES_PAR_SECONDE),
     crossfaderPosition: snap.crossfaderPosition,
@@ -122,6 +131,7 @@ export class PartieSimulee {
       songPosition: position,
       videoOffsetUs: 0,
       crossfaderPosition: crossfader,
+      positions: { green: position, blue: position, red: position },
       results: this.jugements(depuis, position),
       beats: Math.floor(position / this.framesParTemps) - Math.floor(depuis / this.framesParTemps),
       euphoria: false,

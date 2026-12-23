@@ -133,6 +133,15 @@ describe("VueTraits", () => {
     expect(Math.max(...xs)).toBeCloseTo(-0.94);
   });
 
+  it("dresse un trait debout face à la caméra : son épaisseur est en hauteur", () => {
+    const vue = new VueTraits();
+    vue.appliquer([trait({ a: { x: 0, z: 10 }, b: { x: 1, z: 10 }, debout: true })]);
+
+    const ys = sommets(vue).map(([, y]) => y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.12);
+    expect(new Set(sommets(vue).map(([, , z]) => z))).toEqual(new Set([-10]));
+  });
+
   it("peint chaque sommet de la couleur multipliée par l'éclat", () => {
     const vue = new VueTraits();
     vue.appliquer([trait()]);

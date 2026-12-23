@@ -73,6 +73,7 @@ import { encoderEnregistrement } from "../partie/enregistrement";
 import { Stockage, type PassagePlaylist } from "../sauvegarde/stockage";
 import { appliquerSauvegarde, exporterSauvegarde, lireSauvegarde, profilVierge } from "../sauvegarde/archive";
 import { depuisDossier, depuisInput } from "../page/dossier";
+import type { Enveloppes } from "../signal/enveloppe";
 import type { Timeline } from "../highway/timeline";
 import { MoteurWeb } from "../moteur/moteur-web";
 import * as F from "../moteur/format";
@@ -85,8 +86,9 @@ import type { ReglagesJoueur } from "../reglages/reglages";
 
 /** Ce que le jeu demande à la page. */
 export interface PageJeu {
-  /** Une scène neuve sur `timeline`, mise à la place de la précédente. */
-  scene(timeline: Timeline): SceneJeu;
+  /** Une scène neuve sur `timeline`, mise à la place de la précédente ; `enveloppes` fait bouger
+   * ses Fils et son Signal. */
+  scene(timeline: Timeline, enveloppes: Enveloppes | null): SceneJeu;
   /** Rend la scène courante. */
   rendre(): void;
   /** Rend les ondes du Signal, derrière les menus. */
@@ -898,7 +900,7 @@ export class Jeu {
       const framesMix = await moteur.loadMix(fichiers, demande.difficulte);
       const chart = new Uint8Array(await fichierChart.arrayBuffer());
       const juge = JugePage.creer(await this.modulePage, chart, demande.difficulte, framesMix);
-      const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones(), juge.markers()));
+      const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones(), juge.markers()), moteur.enveloppes);
       const partie = new Partie(moteur, juge);
       const aiguillage = new AiguillagePlatine(moteur, this.navigation);
       const debrancherAppareil = this.appareils.brancher(aiguillage);
