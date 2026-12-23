@@ -68,7 +68,7 @@ describe("slot d'un nom de matériau", () => {
     ["M_Edge.001", "edge"],
     ["M_Fill (Instance)", "fill"],
     ["M_Lane", null],
-    ["M_IconCentre.012", null],
+    ["M_Crossfader.012", null],
     ["", null],
   ])("%s → %s", (nom, slot) => {
     expect(slotDuMateriau(nom)).toBe(slot);
@@ -97,8 +97,8 @@ describe("matériau néon", () => {
 
 describe("slots néon d'un asset", () => {
   it("pour chaque slot, la couleur émissive est celle de la palette du Thème", async () => {
-    const plaque = await charger("SM_ZonePlate");
-    const slots = SlotsNeon.equiper(plaque);
+    const trainee = await charger("SM_TailStraight");
+    const slots = SlotsNeon.equiper(trainee);
     slots.peindre(peinture(NEON.green), { color: NEON.green, emission: NEON.laneGlow, alpha: 1 });
 
     const arete = slots.materiau("edge")!;
@@ -119,12 +119,12 @@ describe("slots néon d'un asset", () => {
   });
 
   it("chaque maillage porte le matériau de son slot", async () => {
-    const plaque = await charger("SM_ZonePlate");
+    const trainee = await charger("SM_TailStraight");
     const avant = new Map<Mesh, string>();
-    plaque.traverse((o) => {
+    trainee.traverse((o) => {
       if (o instanceof Mesh) avant.set(o, (o.material as MeshStandardMaterial).name);
     });
-    const slots = SlotsNeon.equiper(plaque);
+    const slots = SlotsNeon.equiper(trainee);
     for (const [maillage, nom] of avant) {
       expect(maillage.material).toBe(slots.materiau(slotDuMateriau(nom)!));
       expect((maillage.material as MeshStandardMaterial).name).toBe(nom);

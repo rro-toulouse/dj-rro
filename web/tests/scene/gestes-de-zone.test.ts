@@ -36,7 +36,7 @@ const CAS: [ZoneKind, Lane, RoleTrait][] = [
 describe("une Zone dont le code dessine le geste", () => {
   it.each(CAS)("%s sur %s : deux rails et ses barres, sans plaque ni icône", (kind, lane) => {
     const p = plan(zone(kind, 10.5 * T, 11 * T, lane), 10 * T);
-    expect(p.placements.filter((q) => ["zone", "icone"].includes(q.role))).toEqual([]);
+    expect(p.placements.filter((q) => q.role !== "barre" && q.role !== "crossfader")).toEqual([]);
     expect(p.placements.filter((q) => q.role === "barre")).toHaveLength(2);
     const rails = role(p.traits, "zone");
     expect(rails.map((r) => [r.a.z, r.b.z])).toEqual([[5, 10], [5, 10]]);

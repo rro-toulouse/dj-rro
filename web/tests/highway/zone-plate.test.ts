@@ -1,5 +1,5 @@
 // Plaques de Zone (docs/art/notes.md N6, N8 à N12, #229), traduit de ZonePlateTests : chaque type
-// de Zone a sa plaque, sa Lane, sa largeur, son jeton et ses barres d'entrée et de sortie ; les fils
+// de Zone a sa Lane, sa largeur, son jeton et ses barres d'entrée et de sortie ; les fils
 // des Stems passent en pointillés pendant une Zone de crossfade freestyle (N9). Config par défaut :
 // 2 s visibles sur 20 unités (1 s = 10 unités), Lanes à ±1, fils écartés à ±1,6.
 
@@ -59,15 +59,6 @@ describe("ZonePlate", () => {
     }
   });
 
-  it("les Zones dont le code dessine le geste n'ont pas de plaque", () => {
-    expect(forme("scratch", "green").plate).toBe(false);
-    expect(forme("sample", "red").plate).toBe(false);
-    expect(forme("effect", "green").plate).toBe(false);
-    expect(forme("effect", "all").plate).toBe(false);
-    expect(forme("freestyle-crossfade", "red").plate).toBe(false);
-    expect(forme("forced-centre", "red").plate).toBe(true);
-  });
-
   it("une Zone d'effets toutes Lanes couvre les fils écartés au jeton Accent", () => {
     const f = forme("effect", "all");
 
@@ -84,15 +75,16 @@ describe("ZonePlate", () => {
       for (const lane of ["all", "red"] as const) {
         const f = forme(kind, lane);
         expect(f.lane, `${kind} ${lane}`).toBe("red");
-        // Le Crossfader libre va d'une butée à l'autre, avec une marge.
-        expect(f.width, `${kind} ${lane}`).toBeCloseTo(kind === "forced-centre" ? 0.8 : 2 * (layout.outerX + 0.25), 5);
+        // D'une butée du Crossfader à l'autre, avec une marge.
+        expect(f.width, `${kind} ${lane}`).toBeCloseTo(2 * (layout.outerX + 0.25), 5);
         expect(f.token, `${kind} ${lane}`).toBe("crossfade");
-        expect(f.gates, `${kind} ${lane}`).toBe(true);
+        // L'étau d'un centre forcé marque lui-même l'entrée et la sortie.
+        expect(f.gates, `${kind} ${lane}`).toBe(kind === "freestyle-crossfade");
       }
     }
   });
 
-  it("la phrase Euphoria garde sa plaque sans barres", () => {
+  it("la phrase Euphoria est sans barres", () => {
     // Son habillage propre (N7) est un autre ticket.
     const f = forme("euphoria", "red");
 

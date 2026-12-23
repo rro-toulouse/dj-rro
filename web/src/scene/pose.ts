@@ -13,10 +13,10 @@ import { euler, identite, type Pose } from "./repere";
 export const CHEVRON_Y = 0.045;
 /** Hauteur de chaque palet, son pied à Y = 0. */
 const HAUTEUR_PALET = { bar: 0.11, diamond: 0.4, tall: 0.45 } as const;
-/** Plaque de Zone (SM_ZonePlate, N6) : largeur de l'asset, hauteur de son centre et de son dessus. */
-export const PLATE_WIDTH = 0.8;
-export const PLATE_Y = -0.02;
-export const ZONE_TOP_Y = PLATE_Y + 0.005;
+/** Barre d'entrée et de sortie d'une Zone (SM_ZoneGate, N6) : largeur de l'asset et hauteur de son
+ * pied. */
+export const GATE_WIDTH = 0.8;
+export const GATE_Y = -0.015;
 
 /** Pose de l'élément `item`, de forme `forme`. La tête d'une Note tenue est à son début ; sa
  * traînée va jusqu'à sa fin (traînées, highway.ts). */
@@ -27,16 +27,10 @@ export function poseElement(item: HighwayItem, forme: GlyphShape, theme: Theme, 
     case "chord":
       // SM_ChordLink, barre unité en X, d'une Note de l'accord à l'autre, sous les palets.
       return pose((item.x + item.fromX) / 2, 0.03, z, identite(), Math.abs(item.x - item.fromX), 1, 1);
-    case "zone": {
-      // À plat sous les Notes, étirée sur la Zone, à la largeur de sa forme.
-      const largeur = ZonePlate.shape(item.zoneKind, item.lane, config).width;
-      return pose(item.x, PLATE_Y, (item.zStart + item.zEnd) / 2, identite(), largeur / PLATE_WIDTH, 1, item.zEnd - item.zStart);
-    }
     case "scratch":
       // Couché sur le Fil, pointé vers l'horizon (+Z), ou d'un demi-tour vers le joueur.
       return pose(item.x, CHEVRON_Y, z, euler(0, forme === "chevron-back" ? 180 : 0, 0), ecart, 1, ecart);
-    case "crossfade":
-    case "spike": {
+    case "crossfade": {
       // Couché, pointé dans le sens du geste. Les chevrons pointent vers leur −X local.
       let sens = item.x - item.fromX;
       if (Math.abs(sens) < 1e-4) {
@@ -49,7 +43,7 @@ export function poseElement(item: HighwayItem, forme: GlyphShape, theme: Theme, 
   }
 }
 
-/** Abscisse du milieu de la marche que fait le Fil d'un crossfade ou d'un spike : le Fil de sa cible,
+/** Abscisse du milieu de la marche que fait le Fil d'un crossfade : le Fil de sa cible,
  * ou celui qui rentre quand la cible est le centre. */
 function xDeLaMarche(item: HighwayItem, config: Readonly<HighwayConfig>): number {
   return Math.sign(item.x || item.fromX) * (config.laneSpacing + config.crossfadeShift / 2);
@@ -86,7 +80,7 @@ export interface Jeton {
   eclat: number;
 }
 
-/** Jeton d'une plaque de Zone : sa Lane, Accent pour toutes les Lanes (N11), Crossfade pour les
+/** Jeton d'une Zone : sa Lane, Accent pour toutes les Lanes (N11), Crossfade pour les
  * Zones du Crossfader (N9, N12). */
 export function jetonZone(item: HighwayItem, theme: Theme, config: Readonly<HighwayConfig>): ThemeColor {
   switch (ZonePlate.shape(item.zoneKind, item.lane, config).token) {
@@ -100,16 +94,12 @@ export function jetonZone(item: HighwayItem, theme: Theme, config: Readonly<High
 }
 
 /** Jeton d'un élément du highway (`Colorer` de HighwayView). */
-export function jetonElement(item: HighwayItem, theme: Theme, config: Readonly<HighwayConfig>): Jeton {
+export function jetonElement(item: HighwayItem, theme: Theme): Jeton {
   switch (item.kind) {
     case "chord":
       return { token: theme.accent, eclat: theme.noteGlow * 0.6 };
     case "crossfade":
       return { token: theme.crossfade, eclat: theme.noteGlow };
-    case "spike":
-      return { token: theme.spike, eclat: theme.noteGlow };
-    case "zone":
-      return { token: jetonZone(item, theme, config), eclat: theme.zoneGlow };
     default:
       // Une Note de Lane.
       return { token: theme.lane(item.lane), eclat: theme.noteGlow };

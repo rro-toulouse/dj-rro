@@ -69,18 +69,8 @@ describe("PlanHighway", () => {
     expect(trainee).not.toContain("SM_TailStop");
   });
 
-  it("habille une Zone du Crossfader de sa plaque, de ses barres et de son icône", () => {
-    const p = plan([], [zone("forced-centre", 10.5 * T, 11 * T, "red")], 10 * T);
-    expect(assets(parRole(p.placements, "zone"))).toEqual(["SM_ZonePlate"]);
-    expect(assets(parRole(p.placements, "barre"))).toEqual(["SM_ZoneGate", "SM_ZoneGate"]);
-    const [icone] = parRole(p.placements, "icone");
-    expect(icone.asset).toBe("SM_IconCentre");
-    expect(icone.token).toBe(neon.crossfade);
-  });
-
-  it("balise une phrase Euphoria de rails et de portiques, sans plaque", () => {
+  it("balise une phrase Euphoria de rails et de portiques", () => {
     const p = plan([], [zone("euphoria", 10.5 * T, 11 * T, "red")], 10 * T);
-    expect(parRole(p.placements, "zone")).toEqual([]);
     expect(assets(parRole(p.placements, "euphoria")).sort()).toEqual([
       "SM_EuphoriaGate",
       "SM_EuphoriaGateLow",

@@ -20,30 +20,28 @@ import * as NoteGlyph from "../highway/note-glyph";
 import * as NoteSlots from "../highway/note-slots";
 import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Note, Tempo, Zone } from "../highway/timeline";
-import * as ZoneGlyph from "../highway/zone-glyph";
 import * as ZonePlate from "../highway/zone-plate";
 import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
 import { aSonGeste, AU_REPOS, traitsDesRails, traitsDuGeste, type Gestes } from "./gestes-de-zone";
+import { traitsDeLEtau } from "./etau";
 import { repereVisible, traitsDeLaLigne, traitsDuRepereIsole, type VueDeLaLigne } from "./ligne-ideale";
 import { euler, type Pose } from "./repere";
-import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
+import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, GATE_WIDTH, GATE_Y } from "./pose";
 import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitDuRail, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, pincer, vibration, vibrationDesCoups, type LectureStems, type Trait, Z_RAIL } from "./traits";
 
 /**
  * Rôle d'un objet du highway :
  * - `note` : une Note (palet ou chevron), qui compte parmi les Notes rendues ;
- * - `accord`, `zone` : barre d'accord et plaque de Zone ;
+ * - `accord` : barre d'accord ;
  * - `trainee` : segment et pièce d'une traînée ;
- * - `icone`, `barre` : habillage des Zones ; `euphoria` : rails et portiques ;
+ * - `barre` : entrée et sortie d'une Zone ; `euphoria` : rails et portiques ;
  * - `eclat` : éclat d'une Note réussie ; `crossfader` : le marqueur du Crossfader.
  */
 export type Role =
   | "note"
   | "accord"
-  | "zone"
   | "trainee"
-  | "icone"
   | "barre"
   | "euphoria"
   | "eclat"
@@ -105,20 +103,15 @@ const TAIL_Y = 0.015;
 const TAIL_PIECE_Y = 0.02;
 /** Côté de SM_ZoneGate. */
 const GATE_SIDE = 0.04;
-/** Icône d'entrée de Zone : côté et inclinaison vers l'arrière, en degrés. */
-const ICON_SIZE = 0.6;
-const ICON_TILT = 20;
 /** Les assets que le plan peut poser : ceux de public/art/Highway, chargés au lancement. */
 export const ASSETS_HIGHWAY: readonly string[] = [
   "SM_Chevron",
   "SM_ChevronDouble",
-  "SM_ChevronSpike",
   "SM_ChordLink",
   "SM_Crossfader",
   "SM_EuphoriaGate",
   "SM_EuphoriaGateLow",
   "SM_EuphoriaRail",
-  "SM_IconCentre",
   "SM_NoteScratch",
   "SM_NoteTap",
   "SM_NoteTapDiamond",
@@ -128,7 +121,6 @@ export const ASSETS_HIGHWAY: readonly string[] = [
   "SM_TailStraight",
   "SM_TailZigzag",
   "SM_ZoneGate",
-  "SM_ZonePlate",
 ];
 
 export class PlanHighway {
@@ -207,23 +199,24 @@ export class PlanHighway {
     const ambiance = NoteSlots.mood(feedback?.rewinding ?? false);
     this.items.length = 0;
     this.layout.visible(this.notes, this.zones, affichee, this.items, this.track);
-    const zonesHabillees = new Set<number>();
     for (const item of this.items) {
-      // Une phrase Euphoria n'a pas de plaque : ses rails et ses portiques la balisent.
-      if (item.kind === "zone" && EuphoriaGlyph.is(item.zoneKind)) {
-        continue;
-      }
-      if (item.kind === "zone" && !ZonePlate.shape(item.zoneKind, item.lane, this.config).plate) {
+      if (item.kind === "zone") {
         this.barres(item, affichee, ambiance, plan.placements);
         continue;
       }
-      const aspect = feedback && item.kind !== "zone" ? feedback.look(item.index) : NORMAL;
+      const aspect = feedback ? feedback.look(item.index) : NORMAL;
       if (!aspect.visible) {
         continue;
       }
+      const role: Role = item.kind === "chord" ? "accord" : "note";
+      if (role === "note") {
+        plan.notes.push(item.index);
+      }
       const forme = NoteGlyph.shape(item);
-      const { token, eclat } = jetonElement(item, this.theme, this.config);
-      const role: Role = item.kind === "zone" ? "zone" : item.kind === "chord" ? "accord" : "note";
+      if (forme === null) {
+        continue;
+      }
+      const { token, eclat } = jetonElement(item, this.theme);
       plan.placements.push({
         asset: NoteGlyph.asset(forme, this.theme.shape(item.lane)),
         role,
@@ -236,14 +229,7 @@ export class PlanHighway {
         legacy: token,
         legacyGlow: eclat * aspect.glow,
       });
-      if (role === "note") {
-        plan.notes.push(item.index);
-      }
       this.trainee(item, aspect, ambiance, plan.placements);
-      if (item.kind === "zone") {
-        this.habillerZone(item, ambiance, zonesHabillees, plan.placements);
-        this.barres(item, affichee, ambiance, plan.placements);
-      }
     }
     // La ligne idéale dessine les repères freestyle (gestesDesZones) : ce sont aussi des Notes rendues.
     this.notes.forEach((n, i) => {
@@ -326,6 +312,15 @@ export class PlanHighway {
         traitsDuRepereIsole(n, ligne, sortie);
       }
     }
+    const { length, lookaheadSeconds, behindSeconds } = this.config;
+    // L'étau dépasse sa Zone des deux côtés : il se voit aussi avant que la Zone entre, et après.
+    for (const zone of this.zones) {
+      if (zone.kind === "forced-centre") {
+        const [z0, z1] = [this.layout.z(zone.startFrames, affichee), this.layout.z(zone.endFrames, affichee)];
+        const ouvert = ZonePlate.shape(zone.kind, zone.lane, this.config).width / 2;
+        traitsDeLEtau({ z0, z1, ouvert, arriere: -(behindSeconds / lookaheadSeconds) * length, horizon: length }, this.theme.crossfade, eclat, sortie);
+      }
+    }
     for (const item of this.items) {
       if (item.kind === "zone" && item.zoneKind === "freestyle-crossfade") {
         const zone = this.zones[item.index];
@@ -351,31 +346,13 @@ export class PlanHighway {
     }
   }
 
-  /** Icône à l'entrée d'une Zone de centre forcé, sur son premier morceau visible. */
-  private habillerZone(
-    item: HighwayItem,
-    ambiance: NoteSlots.NoteMood,
-    habillees: Set<number>,
-    sortie: Placement[],
-  ): void {
-    const icone = ZoneGlyph.icon(item.zoneKind);
-    const asset = ZoneGlyph.iconAsset(icone);
-    if (asset === null || habillees.has(item.index)) {
-      return;
-    }
-    habillees.add(item.index);
-    const token = this.theme.crossfade;
-    const p = pose(item.x, ICON_SIZE / 2 + 0.15, item.zStart, euler(ICON_TILT, 0, 0), ICON_SIZE, ICON_SIZE, ICON_SIZE);
-    sortie.push(this.peint("icone", asset, item.index, p, token, NORMAL, ambiance, token, this.theme.noteGlow));
-  }
-
   /** Barres d'entrée et de sortie d'un morceau de Zone (SM_ZoneGate, N6), élargies comme lui. */
   private barres(item: HighwayItem, affichee: number, ambiance: NoteSlots.NoteMood, sortie: Placement[]): void {
     this.layout.gates(this.zones[item.index], item, affichee, this.portes);
     const largeur = ZonePlate.shape(item.zoneKind, item.lane, this.config).width;
     const token = jetonZone(item, this.theme, this.config);
     for (const z of this.portes) {
-      const p = pose(item.x, ZONE_TOP_Y + GATE_SIDE / 2, z, euler(0, 0, 0), largeur / PLATE_WIDTH, 1, 1);
+      const p = pose(item.x, GATE_Y + GATE_SIDE / 2, z, euler(0, 0, 0), largeur / GATE_WIDTH, 1, 1);
       sortie.push(this.peint("barre", ZonePlate.GATE_ASSET, item.index, p, token, NORMAL, ambiance, token, this.theme.noteGlow));
     }
   }
@@ -431,7 +408,7 @@ export class PlanHighway {
       const vibre = pince && ((z: number) => (calmes.some((i) => z >= i.zStart && z <= i.zEnd) ? 0 : pince(z)));
       const teinte = terne > 0 ? melanger(couleur, GRIS, terne) : couleur;
       const debut = sortie.length;
-      traitsDuFil(lane, this.segmentsFil, arriere, teinte, eclat * part * (1 - PART_TERNIE * terne), this.theme, sortie, vibre, eclair(ages));
+      traitsDuFil(lane, this.segmentsFil, arriere, teinte, eclat * part * (1 - PART_TERNIE * terne), this.theme, sortie, vibre, eclair(ages), eclat);
       if (euphorie > 0) {
         const brins = { ouverture: euphorie, pulsation, secondes: t, calme: stems?.calme ?? false };
         traitsDesBrins(sortie.slice(debut), couleur, this.theme.euphoriaColor, brins, sortie);

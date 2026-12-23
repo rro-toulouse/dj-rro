@@ -53,7 +53,7 @@ export class RenduNet extends Pass {
     // Un fond de couleur effacerait la rémanence.
     this.scene.background = fond instanceof Color ? null : fond;
     renderer.clearDepth();
-    // La profondeur des Fils d'abord, sans couleur : une plaque de Zone, dessous, ne les couvre pas.
+    // La profondeur des Fils d'abord, sans couleur : ce qui est posé dessous ne les couvre pas.
     materiau.colorWrite = false;
     this.camera.layers.set(TRAINE);
     renderer.render(this.scene, this.camera);

@@ -20,28 +20,19 @@ function memeRotation(a: Quaternion, b: Quaternion): void {
 describe("poseElement", () => {
   it("pose un palet sur le highway, son pied à Y = 0, à la hauteur de sa forme", () => {
     const tap = highwayItem("tap", 0, -1, 4, 4, { lane: "green" });
-    const pose = poseElement(tap, shape(tap), neon, config);
+    const pose = poseElement(tap, shape(tap)!, neon, config);
     expect(pose.position).toEqual({ x: -1, y: 0.055, z: 4 });
     expect(pose.scale).toEqual({ x: 1, y: 1, z: 1 });
     memeRotation(pose.rotation, new Quaternion());
 
     // En « Contraste élevé », le palet Blue est plus haut.
     const bleu = highwayItem("tap", 0, 1, 4, 4, { lane: "blue" });
-    expect(poseElement(bleu, shape(bleu), Theme.HIGH_CONTRAST, config).position.y).toBeCloseTo(0.225, 6);
-  });
-
-  it("étire une plaque de Zone sur sa durée, à la largeur de sa forme", () => {
-    const zone = highwayItem("zone", 0, 0, 2, 6, { lane: "all", zoneKind: "effect" });
-    const pose = poseElement(zone, shape(zone), neon, config);
-    expect(pose.position).toEqual({ x: 0, y: -0.02, z: 4 });
-    // Une Zone `all` couvre les fils écartés : 2 × 1,6 + 0,8 = 4 unités, pour un asset de 0,8.
-    expect(pose.scale.x).toBeCloseTo(5, 6);
-    expect(pose.scale.z).toBe(4);
+    expect(poseElement(bleu, shape(bleu)!, Theme.HIGH_CONTRAST, config).position.y).toBeCloseTo(0.225, 6);
   });
 
   it("tend la barre d'un accord d'une Note à l'autre", () => {
     const accord = highwayItem("chord", 0, 1, 3, 3, { lane: "all", fromX: -1 });
-    const pose = poseElement(accord, shape(accord), neon, config);
+    const pose = poseElement(accord, shape(accord)!, neon, config);
     expect(pose.position).toEqual({ x: 0, y: 0.03, z: 3 });
     expect(pose.scale).toEqual({ x: 2, y: 1, z: 1 });
   });
@@ -49,16 +40,16 @@ describe("poseElement", () => {
   it("couche les chevrons d'un scratch sur le Fil, d'un demi-tour pour un scratch vers le bas", () => {
     const haut = highwayItem("scratch", 0, 0, 5, 5, { lane: "red", direction: "up" });
     const bas = highwayItem("scratch", 0, 0, 5, 5, { lane: "red", direction: "down" });
-    const pose = poseElement(haut, shape(haut), neon, config);
+    const pose = poseElement(haut, shape(haut)!, neon, config);
     expect(pose.position).toEqual({ x: 0, y: CHEVRON_Y, z: 5 });
     memeRotation(pose.rotation, new Quaternion());
-    memeRotation(poseElement(bas, shape(bas), neon, config).rotation, euler(0, 180, 0));
+    memeRotation(poseElement(bas, shape(bas)!, neon, config).rotation, euler(0, 180, 0));
   });
 
   it("couche les chevrons d'un crossfade sur la marche du Fil qui bouge, pointés dans le sens du geste", () => {
     const poser = (x: number, fromX: number) => {
       const item = highwayItem("crossfade", 0, x, 5, 5, { fromX });
-      return poseElement(item, shape(item), neon, config);
+      return poseElement(item, shape(item)!, neon, config);
     };
     // La marche va de la Lane (1) au Fil écarté (1,6).
     const versBlue = poser(1.6, 0);
@@ -93,23 +84,18 @@ describe("poseSegment", () => {
 });
 
 describe("jetonElement", () => {
-  it("peint une Note de sa Lane, un crossfade et un spike de leur marqueur", () => {
-    expect(jetonElement(highwayItem("tap", 0, 0, 0, 0, { lane: "blue" }), neon, config)).toEqual({
+  it("peint une Note de sa Lane, un crossfade de son marqueur", () => {
+    expect(jetonElement(highwayItem("tap", 0, 0, 0, 0, { lane: "blue" }), neon)).toEqual({
       token: neon.blue,
       eclat: neon.noteGlow,
     });
-    expect(jetonElement(highwayItem("crossfade", 0, 0, 0, 0), neon, config).token).toBe(neon.crossfade);
-    expect(jetonElement(highwayItem("spike", 0, 0, 0, 0), neon, config).token).toBe(neon.spike);
+    expect(jetonElement(highwayItem("crossfade", 0, 0, 0, 0), neon).token).toBe(neon.crossfade);
   });
 
-  it("peint un accord d'Accent, plus discret, et une Zone du jeton de sa plaque", () => {
-    expect(jetonElement(highwayItem("chord", 0, 0, 0, 0, { lane: "all" }), neon, config)).toEqual({
+  it("peint un accord d'Accent, plus discret", () => {
+    expect(jetonElement(highwayItem("chord", 0, 0, 0, 0, { lane: "all" }), neon)).toEqual({
       token: neon.accent,
       eclat: neon.noteGlow * 0.6,
     });
-    const centre = highwayItem("zone", 0, 0, 0, 1, { lane: "red", zoneKind: "forced-centre" });
-    expect(jetonElement(centre, neon, config)).toEqual({ token: neon.crossfade, eclat: neon.zoneGlow });
-    const effets = highwayItem("zone", 0, 0, 0, 1, { lane: "all", zoneKind: "effect" });
-    expect(jetonElement(effets, neon, config).token).toBe(neon.accent);
   });
 });
