@@ -137,6 +137,18 @@ describe("ReglagesJoueur", () => {
     expect(calibrationsLues({ xbox, wii: { cote: 9 } })).toEqual({ xbox });
   });
 
+  it("garde la dernière Difficulté choisie, Medium par défaut et sans migration", async () => {
+    const m = magasin();
+    const r = await ReglagesJoueur.charger(m);
+    expect(r.difficulte).toBe(3);
+    expect((await ReglagesJoueur.charger(null)).difficulte).toBe(3);
+    await r.changerDifficulte(5);
+    expect((await ReglagesJoueur.charger(m)).difficulte).toBe(5);
+    m.valeurs.set(REGLAGES.difficulte, "expert");
+    await r.recharger();
+    expect(r.difficulte).toBe(3);
+  });
+
   it("rend les valeurs par défaut pour des valeurs gardées illisibles", async () => {
     const m = magasin();
     m.valeurs.set(REGLAGES.offsets, { audioUs: 1.5, videoUs: 2 });

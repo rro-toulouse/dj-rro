@@ -120,9 +120,10 @@ test("un abandon ne laisse que les Parties finies, sans Passage", async ({ page 
     await page.getByTestId("mix-a-ajouter").selectOption({ label: titre });
     await page.getByRole("button", { name: "Ajouter" }).click();
   }
-  // Judge Taps a Easy et Expert : Expert par défaut, Easy au choix.
+  // Judge Taps a Easy et Expert : Easy proposée, sans Medium. Le script est celui d'Expert.
   await expect(page.getByTestId("difficulte-playlist").getByRole("radio")).toHaveText([/Easy/, /Expert/]);
-  await expect(page.getByTestId("difficulte-playlist").getByRole("radio", { checked: true })).toContainText("Expert");
+  await expect(page.getByTestId("difficulte-playlist").getByRole("radio", { checked: true })).toContainText("Easy");
+  await page.getByTestId("difficulte-playlist").getByRole("radio", { name: /^Expert/ }).click();
   await page.getByRole("button", { name: "Lancer" }).click();
   await jouer(page, "1 / 2", TAPS);
   await page.getByRole("button", { name: "Abandonner" }).click();

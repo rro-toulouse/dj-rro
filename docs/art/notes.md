@@ -142,6 +142,7 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 - **Variants**:
   - **Crossfade to centre (10)**: the moved-out Wire returns to its place, and the chevrons on it point inwards.
   - **Direct move**: a single double chevron, on the Wire of the target Lane.
+  - **Crossfade to centre while the Crossfader is already expected there** (the first Note of every Generated Chart): nothing is drawn, since no Wire moves and there is no gesture. The Judge still judges it; a hit has no effect on the Highway, a Miss keeps its own.
 
 ---
 

@@ -2,7 +2,8 @@
   Le HUD d'une Partie (ADR 0022), dans la typographie des menus : score, série, multiplicateur,
   charges de Rewind, jauge d'Euphoria et dernier jugement. Tout tient sur les côtés du Highway, dans
   la bande centrale des menus (`--bord`), et se mesure en hauteur d'écran, de 16:9 à 32:9. En
-  Euphoria, la jauge et le multiplicateur prennent sa couleur. Les textes viennent du catalogue
+  Euphoria, la jauge et le multiplicateur prennent sa couleur. En pause, la jauge, le Rewind et le
+  jugement laissent leur place aux mots du menu ; le reste passe sous son voile. Les textes viennent du catalogue
   `partie`, les nombres sont écrits dans la langue du joueur (PRD M18).
 -->
 <script lang="ts">
@@ -12,12 +13,12 @@
   import type { VueHud } from "../hud";
   import "./signal.css";
 
-  const { vue }: { vue: VueHud } = $props();
+  const { vue, pause = false }: { vue: VueHud; pause?: boolean } = $props();
   const n = (x: number) => nombre(langue(), x);
   const RATES: Cle[] = ["partie.jugement.miss", "partie.jugement.stray", "partie.jugement.holdBroken"];
 </script>
 
-<div class="signal hud" class:en-euphoria={vue.euphoriaActive} data-testid="hud">
+<div class="signal hud" class:en-euphoria={vue.euphoriaActive} class:en-pause={pause} data-testid="hud">
   <div class="score"><span>{t("partie.score")}</span><strong data-testid="score">{n(vue.score)}</strong></div>
   <div class="serie"><span>{t("partie.serie")}</span><strong data-testid="serie">{n(vue.serie)}</strong></div>
   <div class="multiplicateur">
@@ -48,7 +49,7 @@
     </div>
   </div>
 </div>
-<p class="signal jugement" class:rate={vue.jugement !== null && RATES.includes(vue.jugement)} data-testid="jugement">
+<p class="signal jugement" class:en-pause={pause} class:rate={vue.jugement !== null && RATES.includes(vue.jugement)} data-testid="jugement">
   {vue.jugement === null ? "" : t(vue.jugement)}
 </p>
 
@@ -154,6 +155,11 @@
   }
   .jugement.rate {
     color: var(--retrait);
+  }
+
+  .en-pause :is(.jauge, .rewind),
+  .jugement.en-pause {
+    visibility: hidden;
   }
 
   .en-euphoria .multiplicateur strong,

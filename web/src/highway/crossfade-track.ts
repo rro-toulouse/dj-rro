@@ -105,6 +105,13 @@ export class CrossfadeTrack {
     return this._pieces[this.indexAt(frames)].target;
   }
 
+  /** `note` est un crossfade vers le centre alors que le Crossfader y est déjà attendu, comme celui du
+   * début de chaque Chart généré : aucun Fil ne bouge et il n'y a pas de geste à montrer. Le Judge la
+   * juge quand même. */
+  sansGeste(note: Note): boolean {
+    return note.kind === "crossfade" && note.target === "centre" && this.expected(note.startFrames - 1) === "centre";
+  }
+
   /** Fin du morceau `index` : début du suivant, ou +∞ pour le dernier. */
   endOf(index: number): number {
     return index + 1 < this._pieces.length ? this._pieces[index + 1].start : Number.POSITIVE_INFINITY;

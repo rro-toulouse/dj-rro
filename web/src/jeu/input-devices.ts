@@ -46,11 +46,9 @@ export class LumiereEuphoria {
     if (appareil !== this.appareil) {
       this.eteindre();
       this.appareil = appareil;
-    } else if (etat === this.etat) {
-      return;
     }
-    this.etat = etat;
-    if (etat !== "eteinte") {
+    if (etat !== this.etat) {
+      this.etat = etat;
       appareil.eclairer?.(etat);
     }
   }

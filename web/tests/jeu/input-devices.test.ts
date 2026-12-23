@@ -250,6 +250,21 @@ describe("LumiereEuphoria", () => {
     expect(b.lumieres).toEqual(["clignotante", "eteinte"]);
   });
 
+  it("s'éteint à la fin de l'Euphoria, sans attendre la fin de la Partie", () => {
+    const a = eclairable("a");
+    const l = new LumiereEuphoria();
+    l.maj(a, { euphoriaSegments: 0, euphoriaActive: false });
+    expect(a.lumieres).toEqual([]);
+    l.maj(a, { euphoriaSegments: 0, euphoriaActive: true });
+    l.maj(a, { euphoriaSegments: 0, euphoriaActive: false });
+    l.maj(a, { euphoriaSegments: 0, euphoriaActive: false });
+    expect(a.lumieres).toEqual(["clignotante", "eteinte"]);
+    // Un segment gagné pendant l'Euphoria la laisse allumée.
+    l.maj(a, { euphoriaSegments: 1, euphoriaActive: true });
+    l.maj(a, { euphoriaSegments: 1, euphoriaActive: false });
+    expect(a.lumieres.slice(2)).toEqual(["clignotante", "allumee"]);
+  });
+
   it("ignore un appareil sans lumière", () => {
     const l = new LumiereEuphoria();
     const clavier = new Faux("clavier", "clavier");
