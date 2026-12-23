@@ -8,7 +8,9 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { EffetsEcranPass } from "./effets-ecran";
+import type { Nettete } from "./nettete";
 import { RenduNet, RenduTraine } from "./remanence";
+import { Toile } from "./toile";
 
 /** Seuil du bloom : ce qui dépasse (Notes, marqueurs) brille. L'intensité vient du Thème (forceUnreal). */
 export const SEUIL_BLOOM = 0.9;
@@ -39,6 +41,8 @@ export interface PostTraitement {
   readonly effets: EffetsEcranPass;
   /** La rémanence d'une frame de `secondes` ; `null` : sans rémanence. */
   remanence(secondes: number | null): void;
+  /** Le lissage des bords de la scène ; basse au départ. */
+  nettete(nettete: Nettete): void;
 }
 
 /**
@@ -57,9 +61,10 @@ export function creerPostTraitement(
   const composer = new EffectComposer(renderer);
   const taille = renderer.getSize(new Vector2());
   const bloom = new UnrealBloomPass(taille, forceUnreal(intensiteBloom, RAYON_BLOOM), RAYON_BLOOM, SEUIL_BLOOM);
-  const rendu = new RenduTraine(scene, camera);
+  const toile = new Toile();
+  const rendu = new RenduTraine(scene, camera, toile);
   const passe = new AfterimagePass(REMANENCE);
-  const net = new RenduNet(scene, camera, traine);
+  const net = new RenduNet(scene, camera, traine, toile);
   const effets = new EffetsEcranPass();
   for (const p of [rendu, passe, net, bloom, effets, new OutputPass()]) {
     composer.addPass(p);
@@ -70,5 +75,5 @@ export function creerPostTraitement(
       passe.damp = REMANENCE ** (secondes * 60);
     }
   };
-  return { composer, bloom, effets, remanence };
+  return { composer, bloom, effets, remanence, nettete: (nettete) => void (toile.nettete = nettete) };
 }

@@ -4,6 +4,7 @@
 
 import { Color, type Camera, type MeshBasicMaterial, type Scene, type WebGLRenderer, type WebGLRenderTarget } from "three";
 import { Pass } from "three/addons/postprocessing/Pass.js";
+import type { Toile } from "./toile";
 
 /** La couche de ce qui laisse une rémanence. */
 export const TRAINE = 1;
@@ -13,6 +14,7 @@ export class RenduTraine extends Pass {
   constructor(
     private readonly scene: Scene,
     private readonly camera: Camera,
+    private readonly toile: Toile,
   ) {
     super();
     this.needsSwap = false;
@@ -20,8 +22,7 @@ export class RenduTraine extends Pass {
 
   render(renderer: WebGLRenderer, _ecriture: WebGLRenderTarget, lecture: WebGLRenderTarget): void {
     this.camera.layers.set(TRAINE);
-    renderer.setRenderTarget(lecture);
-    renderer.render(this.scene, this.camera);
+    this.toile.dessiner(renderer, lecture, false, () => renderer.render(this.scene, this.camera));
     this.camera.layers.enableAll();
   }
 }
@@ -34,14 +35,23 @@ export class RenduNet extends Pass {
     private readonly scene: Scene,
     private readonly camera: Camera,
     private readonly traine: () => MeshBasicMaterial | null,
+    private readonly toile: Toile,
   ) {
     super();
     this.needsSwap = false;
   }
 
   render(renderer: WebGLRenderer, _ecriture: WebGLRenderTarget, lecture: WebGLRenderTarget): void {
-    renderer.setRenderTarget(lecture);
     const materiau = this.apresTraine ? this.traine() : null;
+    this.toile.dessiner(renderer, lecture, materiau !== null, () => this.dessiner(renderer, materiau));
+  }
+
+  /** EffectComposer donne la taille à toutes ses passes ; cette passe, toujours active, la donne à la toile. */
+  override setSize(largeur: number, hauteur: number): void {
+    this.toile.setSize(largeur, hauteur);
+  }
+
+  private dessiner(renderer: WebGLRenderer, materiau: MeshBasicMaterial | null): void {
     if (!materiau) {
       this.camera.layers.enableAll();
       renderer.render(this.scene, this.camera);
