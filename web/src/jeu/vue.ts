@@ -28,6 +28,8 @@ export interface VueDebug {
   /** Frames au-delà de 16,7 ms, sur le nombre de frames. */
   auDela: string;
   jetes: string;
+  /** Les étapes de qualité lâchées, sur celles qui peuvent l'être (ADR 0022). */
+  baisses: string;
   /** Les mesures de l'Input Device actif (latence et cadence de la platine Xbox), vide sans mesure. */
   appareil: string;
 }

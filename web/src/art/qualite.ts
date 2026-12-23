@@ -1,43 +1,82 @@
-// Ce que le jeu lâche sur une machine lente (ADR 0022) : quand les frames durent trop, la
-// rémanence disparaît, puis la résolution du bloom baisse, puis les ondes du Signal quittent
-// l'horizon. Les Notes, les Fils et la ligne de frappe ne changent jamais. La baisse est définitive
-// jusqu'au rechargement de la page : remonter ferait osciller le rendu.
+// Ce que le jeu lâche sur une machine lente (ADR 0022) : quand les frames durent trop, il descend d'une
+// étape, dans l'ordre d'ETAPES. Une netteté forcée ne baisse jamais ; les effets, si. La baisse est
+// définitive jusqu'au rechargement de la page : remonter ferait osciller le rendu.
+//
+// La mesure est la durée des frames, pas le temps du GPU : une carte qui tient 60 images par seconde
+// au ralenti ne fait rien baisser.
+
+import type { Nettete } from "./nettete";
 
 /** Une frame plus longue est lente, en ms : au-delà d'une image ratée à 60 Hz, avec de la marge. */
 const LENTE_MS = 20;
-/** Au-delà, l'intervalle n'est pas une frame (onglet caché, écran sans rendu) : ignoré. */
-const HORS_JEU_MS = 250;
-/** Frames d'une fenêtre de mesure, et frames lentes à partir desquelles le jeu lâche un palier. */
+/** À partir de là, l'intervalle n'est pas une frame (onglet caché, écran sans rendu) : ignoré. Sans carte
+ * graphique, une vraie frame dépasse 250 ms. */
+const HORS_JEU_MS = 1000;
+/** Frames d'une fenêtre de mesure, et frames lentes à partir desquelles le jeu descend d'une étape. */
 const FENETRE = 60;
 const TROP = 15;
-/** Résolution du bloom à chaque palier, en part de sa résolution normale ; le premier palier ne
- * lâche que la rémanence. */
-const ECHELLES: readonly number[] = [1, 1, 0.5, 0.25];
-/** Le dernier palier lâche le Signal. */
-const SANS_SIGNAL = ECHELLES.length;
+
+/** Ce que la machine tient. */
+interface Rendu {
+  /** Le lissage des bords du Highway. */
+  nettete: Nettete;
+  /** La traînée des Fils reste d'une frame à l'autre. */
+  remanence: boolean;
+  /** La résolution du bloom, en part de sa résolution normale. */
+  echelle: number;
+  /** Les ondes du Signal se dessinent à l'horizon. */
+  signal: boolean;
+}
+
+const COMPLET: Rendu = { nettete: "haute", remanence: true, echelle: 1, signal: true };
+
+/** Ce que chaque étape change, de la première lâchée à la dernière. */
+const ETAPES: readonly Partial<Rendu>[] = [
+  { nettete: "moyenne" },
+  { remanence: false },
+  { echelle: 0.5 },
+  { echelle: 0.25 },
+  { nettete: "basse" },
+  { signal: false },
+];
 
 export class Qualite {
-  private palier = 0;
+  private rendu: Rendu;
+  private readonly etapes: readonly Partial<Rendu>[];
+  private faites = 0;
   private frames = 0;
   private lentes = 0;
 
-  /** La traînée des Fils reste d'une frame à l'autre. */
+  /** `forcee` : la netteté imposée ; `null` : la meilleure que la machine tient. */
+  constructor(forcee: Nettete | null = null) {
+    this.rendu = forcee === null ? COMPLET : { ...COMPLET, nettete: forcee };
+    this.etapes = forcee === null ? ETAPES : ETAPES.filter((e) => e.nettete === undefined);
+  }
+
+  get nettete(): Nettete {
+    return this.rendu.nettete;
+  }
+
   get remanence(): boolean {
-    return this.palier === 0;
+    return this.rendu.remanence;
   }
 
   get echelle(): number {
-    return ECHELLES[Math.min(this.palier, ECHELLES.length - 1)];
+    return this.rendu.echelle;
   }
 
-  /** Les ondes du Signal se dessinent encore à l'horizon. */
   get signal(): boolean {
-    return this.palier < SANS_SIGNAL;
+    return this.rendu.signal;
   }
 
-  /** Une frame de `ms` millisecondes ; vrai quand un palier vient d'être lâché. */
+  /** Les étapes descendues, sur celles qui peuvent l'être. */
+  get baisses(): { faites: number; total: number } {
+    return { faites: this.faites, total: this.etapes.length };
+  }
+
+  /** Une frame de `ms` millisecondes ; vrai quand le jeu vient de descendre d'une étape. */
   mesurer(ms: number): boolean {
-    if (ms > HORS_JEU_MS || this.palier === SANS_SIGNAL) {
+    if (ms >= HORS_JEU_MS || this.faites === this.etapes.length) {
       return false;
     }
     this.lentes += ms > LENTE_MS ? 1 : 0;
@@ -47,7 +86,9 @@ export class Qualite {
     const baisse = this.lentes >= TROP;
     this.frames = 0;
     this.lentes = 0;
-    this.palier += baisse ? 1 : 0;
+    if (baisse) {
+      this.rendu = { ...this.rendu, ...this.etapes[this.faites++] };
+    }
     return baisse;
   }
 }

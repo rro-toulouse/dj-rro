@@ -12,33 +12,68 @@ function jouer(q: Qualite, n: number, ms: number): number {
   return baisses;
 }
 
+const etat = ({ nettete, remanence, echelle, signal }: Qualite) => ({ nettete, remanence, echelle, signal });
+
+/** L'état au départ, puis après chaque baisse, sur une machine toujours trop lente. */
+function descente(q: Qualite): ReturnType<typeof etat>[] {
+  const etats = [etat(q)];
+  while (jouer(q, 60, 30) === 1) {
+    etats.push(etat(q));
+  }
+  return etats;
+}
+
 describe("Qualite", () => {
-  it("garde la pleine résolution à 60 images par seconde", () => {
+  it("garde tout à 60 images par seconde", () => {
     const q = new Qualite();
     expect(jouer(q, 600, 16.7)).toBe(0);
-    expect(q.echelle).toBe(1);
+    expect(etat(q)).toEqual({ nettete: "haute", remanence: true, echelle: 1, signal: true });
   });
 
-  it("lâche la rémanence en premier, puis la résolution du bloom, sans remonter", () => {
-    const q = new Qualite();
-    expect([q.remanence, q.echelle]).toEqual([true, 1]);
-    expect(jouer(q, 60, 30)).toBe(1);
-    expect([q.remanence, q.echelle]).toEqual([false, 1]);
-    expect(jouer(q, 60, 30)).toBe(1);
-    expect(q.echelle).toBe(0.5);
-    expect(jouer(q, 60, 30)).toBe(1);
-    expect(q.echelle).toBe(0.25);
-    jouer(q, 600, 16);
-    expect([q.remanence, q.echelle]).toEqual([false, 0.25]);
+  it("lâche, dans l'ordre : un niveau de netteté, la rémanence, le bloom, la netteté, puis le Signal", () => {
+    expect(descente(new Qualite())).toEqual([
+      { nettete: "haute", remanence: true, echelle: 1, signal: true },
+      { nettete: "moyenne", remanence: true, echelle: 1, signal: true },
+      { nettete: "moyenne", remanence: false, echelle: 1, signal: true },
+      { nettete: "moyenne", remanence: false, echelle: 0.5, signal: true },
+      { nettete: "moyenne", remanence: false, echelle: 0.25, signal: true },
+      { nettete: "basse", remanence: false, echelle: 0.25, signal: true },
+      { nettete: "basse", remanence: false, echelle: 0.25, signal: false },
+    ]);
   });
 
-  it("lâche le Signal en dernier, après la résolution du bloom", () => {
+  it("ne touche jamais à une netteté forcée, et lâche quand même les effets", () => {
+    for (const nettete of ["basse", "moyenne", "haute"] as const) {
+      expect(descente(new Qualite(nettete))).toEqual([
+        { nettete, remanence: true, echelle: 1, signal: true },
+        { nettete, remanence: false, echelle: 1, signal: true },
+        { nettete, remanence: false, echelle: 0.5, signal: true },
+        { nettete, remanence: false, echelle: 0.25, signal: true },
+        { nettete, remanence: false, echelle: 0.25, signal: false },
+      ]);
+    }
+  });
+
+  it("baisse aussi sur une machine sans carte graphique, à 3 images par seconde", () => {
     const q = new Qualite();
-    jouer(q, 180, 30);
-    expect([q.echelle, q.signal]).toEqual([0.25, true]);
-    expect(jouer(q, 60, 30)).toBe(1);
-    expect([q.echelle, q.signal]).toEqual([0.25, false]);
-    expect(jouer(q, 600, 30)).toBe(0);
+    expect(jouer(q, 60, 300)).toBe(1);
+    expect(q.nettete).toBe("moyenne");
+  });
+
+  it("ne remonte pas quand les frames redeviennent rapides", () => {
+    const q = new Qualite();
+    jouer(q, 120, 30);
+    const apres = etat(q);
+    expect(jouer(q, 600, 16)).toBe(0);
+    expect(etat(q)).toEqual(apres);
+  });
+
+  it("dit combien d'étapes sont lâchées, sur combien", () => {
+    const q = new Qualite();
+    expect(q.baisses).toEqual({ faites: 0, total: 6 });
+    jouer(q, 120, 30);
+    expect(q.baisses).toEqual({ faites: 2, total: 6 });
+    expect(new Qualite("haute").baisses).toEqual({ faites: 0, total: 4 });
   });
 
   it("ignore quelques à-coups et les intervalles d'un onglet caché", () => {
@@ -47,6 +82,6 @@ describe("Qualite", () => {
       q.mesurer(i % 10 === 0 ? 40 : 16);
       q.mesurer(1000);
     }
-    expect(q.echelle).toBe(1);
+    expect(q.baisses.faites).toBe(0);
   });
 });

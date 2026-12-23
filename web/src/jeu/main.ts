@@ -79,9 +79,6 @@ async function lancer(): Promise<void> {
   camera.layers.enableAll();
   const { composer, bloom, effets, remanence, nettete } = creerPostTraitement(renderer, scene, camera, theme.bloomIntensity, () => jeu.traits.maillage.material);
 
-  // Une vraie Partie reste en basse tant que Qualite ne sait pas baisser la netteté (#68).
-  nettete(reglages.nettete ?? (reglages.demo ? "haute" : "basse"));
-
   let jeu = new SceneJeu({ notes: [], zones: [], tempos: [] }, theme, assets);
   scene.add(jeu.racine);
   const cadrage = new HighwayFraming(jeu.config);
@@ -95,7 +92,8 @@ async function lancer(): Promise<void> {
     return jeu;
   }
 
-  const qualite = new Qualite();
+  const qualite = new Qualite(reglages.nettete);
+  nettete(qualite.nettete);
   /** Le bloom à la résolution que la machine tient ; `composer.setSize` le remet à la pleine. */
   function reduireBloom(): void {
     const echelle = qualite.echelle * renderer.getPixelRatio();
@@ -123,11 +121,12 @@ async function lancer(): Promise<void> {
     });
     composer.render();
   }
-  /** La frame d'une Partie : mesure sa durée et lâche un palier de qualité si les frames durent
-   * trop. */
+  /** La frame d'une Partie : mesure sa durée et descend d'une étape de qualité si les frames
+   * durent trop. */
   function rendrePartie(): void {
     const maintenant = performance.now();
     if (rendu !== null && qualite.mesurer(maintenant - rendu)) {
+      nettete(qualite.nettete);
       reduireBloom();
       jeu.signal = qualite.signal;
     }
@@ -185,6 +184,7 @@ async function lancer(): Promise<void> {
       surReglages: reglages.reglages,
       afficher: (vue) => ui?.afficher(vue),
       debug: reglages.debug,
+      baisses: () => qualite.baisses,
       reglages: reglagesJoueur,
       contenu: reglages.contenu,
     },
