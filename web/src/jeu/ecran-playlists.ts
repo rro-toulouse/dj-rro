@@ -1,6 +1,6 @@
 // L'écran des Playlists (PRD M17, ticket 7) : les Playlists du joueur, par nom ; le détail de la
 // Playlist choisie, ses Mix dans l'ordre (un Mix peut y figurer deux fois) ; les Difficultés que tous
-// ses Mix possèdent, la plus difficile par défaut, avec le meilleur total de chacune, tiré des
+// ses Mix possèdent, la retenue proposée (difficulte.ts), avec le meilleur total de chacune, tiré des
 // Passages de Playlist.
 //
 // Un Mix importé supprimé reste dans la Playlist, grisé (`absent`) : la Playlist ne se lance pas tant
@@ -13,6 +13,7 @@ import { collateur } from "../i18n/i18n.svelte";
 import { DIFFICULTES } from "../moteur/chargement";
 import type { ChartBibliotheque, PassagePlaylist, Playlist } from "../sauvegarde/stockage";
 import type { DemandePartie } from "./ecran-bibliotheque";
+import { difficulteProposee, type MemoireDifficulte, memoireLocale } from "./difficulte";
 
 /** Un Mix de la Bibliothèque : une entrée, ou un Mix livré du manifeste pas encore téléchargé. */
 export interface MixDisponible {
@@ -87,8 +88,14 @@ export class EcranPlaylists {
   private passages: readonly PassagePlaylist[] = [];
   private mixes = new Map<string, MixDisponible>();
   private choisie: Playlist | null = null;
-  private difficulte: number | null = null;
   private suppression: Playlist | null = null;
+
+  constructor(private readonly memoire: MemoireDifficulte = memoireLocale()) {}
+
+  /** La Difficulté proposée pour la Playlist choisie. */
+  private get difficulte(): number | null {
+    return difficulteProposee(this.codesCommuns(), this.memoire.difficulte);
+  }
 
   /** Les Playlists, tous les Passages et les Mix de la Bibliothèque ; la Playlist choisie le reste si elle y est encore. */
   charger(playlists: readonly Playlist[], passages: readonly PassagePlaylist[], mixes: readonly MixDisponible[]): void {
@@ -96,25 +103,20 @@ export class EcranPlaylists {
     this.passages = passages;
     this.mixes = new Map(mixes.map((m) => [m.empreinte, m]));
     this.choisie = this.choisie && (this.playlist(this.choisie.id) ?? null);
-    const codes = this.codesCommuns();
-    if (this.difficulte === null || !codes.includes(this.difficulte)) {
-      this.difficulte = codes.at(-1) ?? null;
-    }
     this.suppression = this.suppression && (this.playlist(this.suppression.id) ?? null);
   }
 
-  /** Choisit la Playlist `id`, à sa Difficulté commune la plus difficile. */
+  /** Choisit la Playlist `id`, à la Difficulté retenue ou à la commune la plus proche. */
   choisir(id: string): void {
     const playlist = this.playlist(id);
     if (playlist) {
       this.choisie = playlist;
-      this.difficulte = this.codesCommuns().at(-1) ?? null;
     }
   }
 
   choisirDifficulte(code: number): void {
     if (this.codesCommuns().includes(code)) {
-      this.difficulte = code;
+      this.memoire.retenir(code);
     }
   }
 

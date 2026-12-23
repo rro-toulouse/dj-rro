@@ -62,7 +62,7 @@ test("CA-7 : dans un profil vierge, les Mix livrés sont listés ; l'un se tél�
   await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
   await expect(page.getByTestId("fiche").getByTestId("livre")).toHaveText("Mix livré", { timeout: 30_000 });
   expect(await cache(page)).toEqual({ dossiers: [TAPS.empreinte], entrees: [{ empreinte: TAPS.empreinte, origine: "livre" }] });
-  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => Number(await page.getByTestId("notes-rendues").textContent()), { timeout: 30_000 }).toBeGreaterThan(0);

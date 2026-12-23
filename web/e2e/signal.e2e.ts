@@ -61,9 +61,9 @@ test("au clavier : ↑ ↓ choisissent le Mix, ← → la Difficulté, D ouvre l
   await page.keyboard.press("ArrowUp");
   await expect(geant(page)).toHaveText("Judge Taps");
   const choisie = page.getByTestId("difficulte").getByRole("radio", { checked: true });
-  await expect(choisie).toContainText("Expert");
-  await page.keyboard.press("ArrowLeft");
   await expect(choisie).toContainText("Easy");
+  await page.keyboard.press("ArrowRight");
+  await expect(choisie).toContainText("Expert");
   await page.keyboard.press("KeyD");
   await expect(page.getByTestId("actions")).toBeVisible();
   await page.keyboard.press("Escape");

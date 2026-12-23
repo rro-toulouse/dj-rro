@@ -40,6 +40,7 @@ import { LecteurExtrait } from "../signal/lecteur-extrait";
 import { AiguillagePlatine, gesteDuClavier, type Geste, NavigationPlatine } from "./navigation";
 import { champDeTexte } from "./ui/gestes";
 import { ClavierInputDevice, ecouterPause } from "./clavier";
+import type { MemoireDifficulte } from "./difficulte";
 import { InputDevices, LumiereEuphoria } from "./input-devices";
 import { DecouverteXbox, navigateurGamepad } from "./xbox";
 import { hidDuNavigateur } from "./wii/hid";
@@ -135,8 +136,8 @@ interface Session {
 }
 
 export class Jeu {
-  private readonly ecranBibliotheque = new EcranBibliotheque();
-  private readonly ecranPlaylists = new EcranPlaylists();
+  private readonly ecranBibliotheque: EcranBibliotheque;
+  private readonly ecranPlaylists: EcranPlaylists;
   /** La Playlist en cours de jeu. */
   private enchainement: EnchainementPlaylist | null = null;
   /** L'Import en attente de vérification (#12). */
@@ -422,6 +423,14 @@ export class Jeu {
     private readonly base: string,
   ) {
     this.ecran = page.titre ? "titre" : "menu";
+    const memoire: MemoireDifficulte = {
+      get difficulte() {
+        return page.reglages.difficulte;
+      },
+      retenir: (code) => void page.reglages.changerDifficulte(code).catch((e: unknown) => console.warn("Difficulté non gardée", e)),
+    };
+    this.ecranBibliotheque = new EcranBibliotheque({ memoire });
+    this.ecranPlaylists = new EcranPlaylists(memoire);
     this.extrait = new LecteurExtrait({ fichiers: async (empreinte) => (await this.bibliotheque).fichiers(empreinte) });
     this.extrait.setVolume(page.reglages.volume);
     // Le navigateur ne permet le son qu'après un geste.

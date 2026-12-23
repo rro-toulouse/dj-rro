@@ -145,6 +145,8 @@ async function capturerLeJeu(
 
   // Partie, sur le Mix livré Judge Taps (téléchargé au lancement) : le HUD, la pause, puis la fin.
   await page.getByTestId("mix").filter({ hasText: "Judge Taps" }).locator("button.choix").click();
+  // Le script est celui d'Expert.
+  await page.getByTestId("difficulte").getByRole("radio", { name: /^Expert/ }).click();
   await bouton(page, "Play", "Jouer").click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), TAPS)).toBe(0);
