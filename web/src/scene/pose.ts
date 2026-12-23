@@ -9,13 +9,10 @@ import type { Theme, ThemeColor } from "../highway/theme";
 import * as ZonePlate from "../highway/zone-plate";
 import { euler, identite, type Pose } from "./repere";
 
-/** Côté du chevron d'un crossfade, d'un spike ou d'un repère freestyle, en unités. */
-export const CHEVRON_SIZE = 0.7;
-/** Inclinaison du chevron debout vers le joueur, en degrés : il se lit de face malgré la
- * perspective rasante. */
-export const CHEVRON_TILT = 70;
-/** Inclinaison du chevron couché d'un scratch, en degrés. */
-export const SCRATCH_TILT = -35;
+/** Hauteur du centre des chevrons, couchés juste au-dessus du Fil. */
+export const CHEVRON_Y = 0.045;
+/** Hauteur de chaque palet, son pied à Y = 0. */
+const HAUTEUR_PALET = { bar: 0.11, diamond: 0.4, tall: 0.45 } as const;
 /** Plaque de Zone (SM_ZonePlate, N6) : largeur de l'asset, hauteur de son centre et de son dessus. */
 export const PLATE_WIDTH = 0.8;
 export const PLATE_Y = -0.02;
@@ -29,35 +26,35 @@ export function poseElement(item: HighwayItem, forme: GlyphShape, theme: Theme, 
   switch (item.kind) {
     case "chord":
       // SM_ChordLink, barre unité en X, d'une Note de l'accord à l'autre, sous les palets.
-      return pose((item.x + item.fromX) / 2, 0.05, z, identite(), Math.abs(item.x - item.fromX), 1, 1);
+      return pose((item.x + item.fromX) / 2, 0.03, z, identite(), Math.abs(item.x - item.fromX), 1, 1);
     case "zone": {
       // À plat sous les Notes, étirée sur la Zone, à la largeur de sa forme.
       const largeur = ZonePlate.shape(item.zoneKind, item.lane, config).width;
       return pose(item.x, PLATE_Y, (item.zStart + item.zEnd) / 2, identite(), largeur / PLATE_WIDTH, 1, item.zEnd - item.zStart);
     }
-    case "scratch": {
-      // Couché dans la Lane, pointé vers l'horizon (+Z), ou d'un demi-tour vers le joueur.
-      const cap = forme === "chevron-back" ? 180 : 0;
-      return pose(item.x, 0.15, z, euler(SCRATCH_TILT, 0, 0).multiply(euler(0, cap, 0)), ecart, 1, ecart);
-    }
+    case "scratch":
+      // Couché sur le Fil, pointé vers l'horizon (+Z), ou d'un demi-tour vers le joueur.
+      return pose(item.x, CHEVRON_Y, z, euler(0, forme === "chevron-back" ? 180 : 0, 0), ecart, 1, ecart);
     case "crossfade":
     case "spike":
     case "freestyle": {
-      // Sur la cible, pointé dans le sens du geste. Les chevrons pointent vers leur −X local.
+      // Couché, pointé dans le sens du geste. Les chevrons pointent vers leur −X local.
       let sens = item.x - item.fromX;
       if (Math.abs(sens) < 1e-4) {
         sens = item.x;
       }
-      const rotation = euler(0, sens < 0 ? 0 : 180, 0).multiply(euler(CHEVRON_TILT, 0, 0));
-      return pose(item.x, 0.35, item.zStart, rotation, CHEVRON_SIZE, CHEVRON_SIZE, CHEVRON_SIZE);
+      const x = item.kind === "freestyle" ? item.x : xDeLaMarche(item, config);
+      return pose(x, CHEVRON_Y, z, euler(0, sens < 0 ? 0 : 180, 0), ecart, 1, ecart);
     }
-    default: {
-      // Le palet, son pied à Y = 0, à la hauteur de sa forme.
-      const forme = theme.shape(item.lane);
-      const hauteur = forme === "tall" ? 0.45 : forme === "diamond" ? 0.32 : 0.2;
-      return pose(item.x, hauteur / 2, z, identite(), ecart, 1, 1);
-    }
+    default:
+      return pose(item.x, HAUTEUR_PALET[theme.shape(item.lane)] / 2, z, identite(), ecart, 1, 1);
   }
+}
+
+/** Abscisse du milieu de la marche que fait le Fil d'un crossfade ou d'un spike : le Fil de sa cible,
+ * ou celui qui rentre quand la cible est le centre. */
+function xDeLaMarche(item: HighwayItem, config: Readonly<HighwayConfig>): number {
+  return Math.sign(item.x || item.fromX) * (config.laneSpacing + config.crossfadeShift / 2);
 }
 
 /** Pose d'un ruban unité (1 m en Z) de `a` à `b`, à la hauteur `y`, étiré à leur distance. */

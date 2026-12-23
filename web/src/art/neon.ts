@@ -10,9 +10,9 @@ import { Color, Mesh, MeshStandardMaterial, type Object3D } from "three";
 
 /**
  * Slot de matériau d'un asset du highway (docs/art/notes.md §1.2), nommé comme MaterialSlot de
- * src/highway/note-slots.ts (#269), sans "none" : les matériaux M_Body, M_Edge et M_Fill.
+ * src/highway/note-slots.ts (#269), sans "none" : les matériaux M_Body, M_Edge, M_Core et M_Fill.
  */
-export type Slot = "body" | "edge" | "fill";
+export type Slot = "body" | "edge" | "core" | "fill";
 
 /** Couleur du Thème, linéaire. */
 export interface Couleur {
@@ -38,7 +38,7 @@ export const SURFACE = 0.15;
 export const RUGOSITE = 0.9;
 
 /** Nom du matériau repère de chaque slot dans les assets. */
-export const MATERIAU_DU_SLOT: Readonly<Record<Slot, string>> = { body: "M_Body", edge: "M_Edge", fill: "M_Fill" };
+export const MATERIAU_DU_SLOT: Readonly<Record<Slot, string>> = { body: "M_Body", edge: "M_Edge", core: "M_Core", fill: "M_Fill" };
 
 /** Slot désigné par un nom de matériau, « M_Edge » ou « M_Edge.001 » (doublon Blender) ; null sinon. */
 export function slotDuMateriau(nom: string): Slot | null {
@@ -74,7 +74,7 @@ export function peindreNeon(materiau: MeshStandardMaterial, couleur: Couleur, ec
 const NOIR = new Color(0, 0, 0);
 
 /**
- * Matériaux d'un objet, par slot : M_Body, M_Edge et M_Fill d'un asset néon, et un matériau repère,
+ * Matériaux d'un objet, par slot : M_Body, M_Edge, M_Core et M_Fill d'un asset néon, et un matériau repère,
  * peint d'un bloc, pour les matériaux sans slot (icônes, rayures...). Chaque objet a les siens :
  * chacun garde sa couleur.
  */

@@ -64,6 +64,7 @@ describe("slot d'un nom de matériau", () => {
     ["M_Body", "body"],
     ["M_Edge", "edge"],
     ["M_Fill", "fill"],
+    ["M_Core", "core"],
     ["M_Edge.001", "edge"],
     ["M_Fill (Instance)", "fill"],
     ["M_Lane", null],
@@ -129,6 +130,15 @@ describe("slots néon d'un asset", () => {
       expect((maillage.material as MeshStandardMaterial).name).toBe(nom);
     }
     expect(slots.aDesSlots).toBe(true);
+  });
+
+  it("le cœur clair d'un palet a son propre matériau opaque", async () => {
+    const slots = SlotsNeon.equiper(await charger("SM_NoteTap"));
+    const blanc = { r: 1, g: 1, b: 1 };
+    slots.peindre((s) => (s === "core" ? { color: blanc, emission: 2, alpha: 1 } : peinture(NEON.green)(s)), { color: blanc, emission: 0, alpha: 1 });
+    expect(rgb(slots.materiau("core")!.emissive)).toEqual([1, 1, 1]);
+    expect(slots.materiau("core")!.transparent).toBe(false);
+    expect(rgb(slots.materiau("edge")!.emissive)).toEqual(rgb(NEON.green));
   });
 
   it("un asset sans slot est peint d'un bloc", async () => {

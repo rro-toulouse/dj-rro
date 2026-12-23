@@ -6,12 +6,12 @@ import type { NoteShape } from "./theme";
 
 /**
  * - `puck` : palet, appuyer sur le bouton de la Lane ;
- * - `chevron-forward` / `chevron-back` : chevron vers l'horizon / vers le joueur, scratch vers le
+ * - `chevron-forward` / `chevron-back` : trois chevrons couchés vers l'horizon / vers le joueur, scratch vers le
  *   haut / vers le bas ;
- * - `chevron-both` : double chevron, scratch dans les deux sens ;
- * - `chevron-side` : chevron debout, pointé à gauche ou à droite, crossfade ;
- * - `chevron-spike` : chevron debout à crochet de retour, spike, un aller-retour (N14) ;
- * - `chevron-outline` : chevron debout évidé, repère de crossfade freestyle, facultatif (N16) ;
+ * - `chevron-both` : deux chevrons dos à dos en losange, scratch dans les deux sens ;
+ * - `chevron-side` : double chevron couché, pointé à gauche ou à droite, crossfade ;
+ * - `chevron-spike` : chevron couché à crochet de retour, spike, un aller-retour (N14) ;
+ * - `chevron-outline` : chevron couché évidé, repère de crossfade freestyle, facultatif (N16) ;
  * - `link` : barre de liaison entre les Notes d'un accord ;
  * - `plate` : bande à plat, une Zone.
  */
@@ -31,7 +31,7 @@ export type GlyphShape =
 export type TailShape = "none" | "straight" | "zigzag";
 
 /** Pas entre deux pointes du zigzag, et écart d'une pointe au centre de la Lane, en unités. */
-export const ZIGZAG_PERIOD = 0.5;
+export const ZIGZAG_PERIOD = 1.25;
 export const ZIGZAG_AMPLITUDE = 0.2;
 
 export function shape(item: HighwayItem): GlyphShape {

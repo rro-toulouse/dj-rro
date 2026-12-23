@@ -1,37 +1,28 @@
-"""Palet d'un tap (docs/art/notes.md, fiche N1, #227) : appuyer sur le bouton de la Lane.
+"""Palet d'un tap (docs/art/notes.md, fiche N1) : appuyer sur le bouton de la Lane.
 
-Un octogone allongé vu de dessus (rectangle de 0,70 × 0,25 m aux coins chanfreinés de 0,06 m),
-haut de 0,20 m, flancs verticaux. Une rainure en travers de 0,03 × 0,01 m au milieu du dessus fait
-la « touche ». Arêtes lumineuses (M_Edge) sur le contour du dessus, du dessous et au fond de la
-rainure ; le reste en M_Body. Pivot au centre.
+Le palet de la maquette « Cordes » : un octogone allongé vu de dessus, de 0,72 × 0,56 m, couché sur le
+Fil. Un corps sombre (M_Body), qui cache le Fil, un cadre lumineux (M_Edge) en relief sur son contour
+et une barre claire en travers (M_Core), qui dit l'instant de la frappe. Pivot au centre.
 """
 
 import rro_bpy
-from rro_bpy import BODY, EDGE
+from rro_bpy import BODY, CORE, EDGE
 
 CATEGORY = "Highway"
 NAME = "SM_NoteTap"
 
-LARGEUR, HAUTEUR, PROFONDEUR = 0.70, 0.20, 0.25
-COIN = 0.06
-CHANFREIN = 0.025
-RAINURE, FOND = 0.03, 0.01
+LARGEUR, HAUTEUR, PROFONDEUR = 0.72, 0.11, 0.56
+COIN_X, COIN_Z = 0.065, 0.14
+CADRE, BARRE = 0.035, 0.50
 
 
 def build():
-    l, p, c, g = LARGEUR / 2, PROFONDEUR / 2, COIN, RAINURE / 2
-    # Vu de dessus (X, Z), avec un sommet de part et d'autre de la rainure sur chaque flanc.
-    contour = [(-l + c, -p), (l - c, -p), (l, -p + c), (l, -g), (l, g), (l, p - c),
-               (l - c, p), (-l + c, p), (-l, p - c), (-l, g), (-l, -g), (-l, -p + c)]
+    l, h, p = LARGEUR / 2, HAUTEUR / 2, PROFONDEUR / 2
+    contour = [(-l + COIN_X, -p), (l - COIN_X, -p), (l, -p + COIN_Z), (l, p - COIN_Z),
+               (l - COIN_X, p), (-l + COIN_X, p), (-l, p - COIN_Z), (-l, -p + COIN_Z)]
+    fond = h - rro_bpy.RELIEF
     m = rro_bpy.Maillage()
-    h = HAUTEUR / 2
-    dessus = rro_bpy.prisme(m, contour, rro_bpy.vers_le_haut, -h, h, CHANFREIN, CHANFREIN, chapeau_haut=False)
-    # Le dessus, coupé par la rainure : la moitié vers l'horizon, puis celle vers le joueur.
-    m.face(dessus[4:10], BODY)
-    m.face(dessus[10:] + dessus[:4], BODY)
-    a = l - CHANFREIN
-    fond = m.sommets([(a, h - FOND, -g), (a, h - FOND, g), (-a, h - FOND, g), (-a, h - FOND, -g)])
-    ouverture = [dessus[3], dessus[4], dessus[9], dessus[10]]
-    m.anneau(fond, ouverture, BODY)
-    m.face(fond, EDGE)
+    rro_bpy.bloc(m, contour, rro_bpy.vers_le_haut, -h, fond, BODY)
+    rro_bpy.cadre(m, contour, rro_bpy.vers_le_haut, fond, h, EDGE, CADRE)
+    rro_bpy.bloc(m, rro_bpy.rectangle(0, 0, BARRE, 0.06), rro_bpy.vers_le_haut, fond, h, CORE)
     m.finir(NAME)

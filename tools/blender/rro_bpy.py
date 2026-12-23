@@ -34,8 +34,8 @@ def materiau_repere(objet, nom):
 # (−x, z, −y) de ce repère : un point des fiches (X, Y, Z) s'écrit donc (−X, −Z, Y) dans Blender, ce
 # que fait `blender`. build_asset.orienter le passe ensuite dans le repère de Three.js.
 
-SLOTS = ("M_Body", "M_Edge", "M_Fill")
-BODY, EDGE, FILL = SLOTS
+SLOTS = ("M_Body", "M_Edge", "M_Fill", "M_Core")
+BODY, EDGE, FILL, CORE = SLOTS
 
 
 def blender(x, y, z):
@@ -113,7 +113,7 @@ def materiau_slot(nom):
     sombre = nom == BODY
     bsdf.inputs["Base Color"].default_value = (0.02, 0.03, 0.05, 1.0) if sombre else (1.0, 1.0, 1.0, 1.0)
     bsdf.inputs["Emission Color"].default_value = (1.0, 1.0, 1.0, 1.0)
-    bsdf.inputs["Emission Strength"].default_value = 0.0 if sombre else (2.0 if nom == EDGE else 0.3)
+    bsdf.inputs["Emission Strength"].default_value = 0.0 if sombre else (0.3 if nom == FILL else 2.0)
     return materiau
 
 
@@ -203,6 +203,29 @@ def profil_chanfreine(largeur, hauteur, chanfrein):
     gauche, flanc gauche."""
     l, h, c = largeur / 2, hauteur / 2, chanfrein
     return [(-l, -h), (l, -h), (l, h - c), (l - c, h), (-l + c, h), (-l, h - c)]
+
+
+# --- Traits des Notes (docs/art/notes.md §1.3, N1 à N5, N14, N16) --------------------------------
+# Les Notes reprennent les traits de la maquette « Cordes » : des bandes lumineuses en relief. Leur
+# hauteur compte autant que leur largeur : de loin, un trait en travers n'est vu que par sa tranche.
+
+TRAIT, RELIEF = 0.05, 0.05
+
+
+def trait(m, points, slot, largeur=TRAIT, hauteur=RELIEF):
+    """Trait lumineux le long d'une ligne brisée (X, Z), couché, centré en hauteur."""
+    bloc(m, barre_coudee(points, largeur), vers_le_haut, -hauteur / 2, hauteur / 2, slot)
+
+
+def cadre(m, contour, plan, bas, haut, slot, largeur=TRAIT):
+    """Cadre lumineux de `largeur` à l'intérieur d'un contour (u, v), de w = `bas` à w = `haut`."""
+    if aire(contour) < 0:
+        contour = list(reversed(contour))
+    boucles = [m.sommets([plan(u, v, w) for u, v in points])
+               for points, w in ((contour, bas), (contour, haut),
+                                 (retrait(contour, largeur), haut), (retrait(contour, largeur), bas))]
+    for a, b in zip(boucles, boucles[1:] + boucles[:1]):
+        m.anneau(a, b, slot)
 
 
 # --- Icônes de Zone (docs/art/notes.md N6, N8, N9, N12, #230) ------------------------------------

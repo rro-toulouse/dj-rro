@@ -28,7 +28,7 @@ describe("PlanHighway", () => {
     const [palet] = parRole(p.placements, "note");
     expect(palet.asset).toBe("SM_NoteTap");
     expect(palet.index).toBe(0);
-    expect(palet.pose.position).toEqual({ x: 1, y: 0.1, z: 10 });
+    expect(palet.pose.position).toEqual({ x: 1, y: 0.055, z: 10 });
     expect(palet.token).toBe(neon.blue);
     expect(palet.slots).toBe(true);
     expect(p.notes).toEqual([0]);

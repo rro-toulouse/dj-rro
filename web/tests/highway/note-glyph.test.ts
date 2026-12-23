@@ -42,11 +42,11 @@ describe("NoteGlyph", () => {
   it("le zigzag alterne de part et d'autre de la Lane à pas régulier", () => {
     const points: WirePoint[] = [];
 
-    NoteGlyph.zigzag(-1, 2, 4, points);
+    NoteGlyph.zigzag(-1, 2, 6, points);
 
-    // Pas de 0,5 et amplitude de 0,2 : il part du centre de la Lane et y revient.
+    // Pas de 1,25 et amplitude de 0,2 : il part du centre de la Lane et y revient.
     expect(points.map((p) => [p.z, arrondi(p.x)])).toEqual([
-      [2, -1], [2.25, -0.8], [2.75, -1.2], [3.25, -0.8], [3.75, -1.2], [4, -1],
+      [2, -1], [2.625, -0.8], [3.875, -1.2], [5.125, -0.8], [6, -1],
     ]);
   });
 

@@ -1,6 +1,6 @@
 # Visuals of the highway's Notes and Zones
 
-Status: proposed on 2026-12-05, revised on 2026-12-22 (ADR 0022) · References: `docs/engine.md` §7.2, PRD M8, PRD M9 (gesture readability), ADR 0011 (Blender → glTF pipeline), ADR 0022 (look of a Performance).
+Status: proposed on 2026-12-05, revised on 2026-12-22 (ADR 0022) and on 2026-12-23 (Notes of the chosen prototype) · References: `docs/engine.md` §7.2, PRD M8, PRD M9 (gesture readability), ADR 0011 (Blender → glTF pipeline), ADR 0022 (look of a Performance).
 
 The revision describes the target: the game follows it ticket by ticket.
 
@@ -28,6 +28,7 @@ Exported materials are only placeholders. The game creates the Three.js material
 |---|---|---|
 | `M_Body` | Volume of the solid | Almost black (≈ `#06080C`), low roughness, no emission |
 | `M_Edge` | Glowing edges | Emissive, colour of the sheet's **Theme token** × `noteGlow`; this slot carries the bloom |
+| `M_Core` | Bright core of a Note: bar of a puck, head of a scratch | Emissive, the token mixed with 75 % white, 1.5 times brighter than `M_Edge` |
 | `M_Fill` | Fill of Zones and tails | Theme token, low emission (`zoneGlow`), slight transparency (alpha ≈ 0.35) |
 
 The tokens are those of `Theme`: `Green`, `Red`, `Blue`, `Crossfade`, `Spike`, `Accent`, `Euphoria`, `Rewind`. A sheet never gives a hard-coded colour.
@@ -38,6 +39,7 @@ The tokens are those of `Theme`: `Green`, `Red`, `Blue`, `Crossfade`, `Spike`, `
   - Width: 0.025 m, or 0.015 m on parts smaller than 0.3 m.
   - They are flush with the surface, raised slightly by 0.003 m to avoid z-fighting.
 - Only **silhouette** edges light up: the outline seen from above and the top outline. Inner edges stay in `M_Body`, otherwise the bloom crushes the shape.
+- **Notes** (N1 to N5, N14, N16) follow the chosen prototype instead: raised strips, 0.035 to 0.075 m wide and 0.04 to 0.05 m high (0.03 m on the upright pucks). The height matters as much as the width: far away, a strip lying across is only seen by its side.
 - **Chamfers** at 45°, single segment. No rounding.
 
 ### 1.4 Budgets
@@ -78,102 +80,68 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 ### N1 — Tap (0, 1, 2)
 
 - **Gesture**: press the Lane's button when the Note crosses the hit line. Hold if the Note has a tail.
-- **Assets**: `SM_NoteTap`, `SM_TailStraight`, `SM_ChordLink`.
-- **Shape of `SM_NoteTap`**: a low, wide **puck**.
-  - Seen from above, an elongated octagon: a 0.70 × 0.25 m rectangle with its four corners chamfered by 0.06 m.
-  - The sides are vertical and the top flat.
-  - On the top, a groove across (X), 0.03 m wide and 0.01 m deep, in the middle. This is the "key".
-- **Dimensions**: 0.70 (X) × 0.20 (Y) × 0.25 (Z). Placed at Y = 0.10, centred on the Lane.
-- **Materials**:
-  - `M_Body` for the volume.
-  - `M_Edge` on the top outline of the octagon, the bottom outline and the bottom of the groove.
-  - Token: `Green`, `Red` or `Blue` depending on the Lane.
+- **Assets**: `SM_NoteTap`, `SM_TailStraight`, `SM_TailStop`, `SM_ChordLink`.
+- **Shape of `SM_NoteTap`**: a flat **puck** lying on the Wire, an elongated octagon seen from above. Its dark body hides the Wire. A raised frame follows its outline, and a bright bar lies across the middle: it marks the instant to hit.
+- **Dimensions**: 0.72 (X) × 0.11 (Y) × 0.56 (Z), corners cut by 0.065 × 0.14. Frame 0.035 wide, bar 0.50 × 0.06. Its foot is at Y = 0.
+- **Materials**: `M_Body` for the volume, `M_Edge` for the frame, `M_Core` for the bar. Token: `Green`, `Red` or `Blue` depending on the Lane.
 - **Variants**:
-  - **High contrast**: Green keeps the puck. Red becomes `SM_NoteTapDiamond`, a diamond seen from the front, 0.32 × 0.32 m, rotated 45° about Z, 0.25 m deep. Blue becomes `SM_NoteTapTall`, a 0.30 × 0.45 × 0.25 m column with chamfered corners. Both variants follow the same edge rules.
+  - **High contrast**: Green keeps the puck. Red becomes `SM_NoteTapDiamond`, an upright diamond of 0.40 × 0.40 m. Blue becomes `SM_NoteTapTall`, an upright column of 0.30 × 0.45 m. Both are 0.25 m deep, with the same frame and bar on the face towards the player.
   - **Held tap**: the puck at the head, then `SM_TailStraight`, a unit ribbon 1 m long in Z, stretched by the code.
-    - Cross-section of 0.12 (X) × 0.03 (Y).
+    - Cross-section of 0.22 (X) × 0.04 (Y).
     - Top in `M_Fill`, two longitudinal edges in `M_Edge`.
-    - The ribbon ends with a stop: a small bar across, 0.20 × 0.04 × 0.04 m, in `M_Edge`, at the end of the Note. It is a separate asset, `SM_TailStop`, since the ribbon is stretched by the code (#227).
+    - The ribbon ends with a stop: a small bar across, 0.30 × 0.04 × 0.04 m, in `M_Edge`. It is a separate asset, `SM_TailStop`, since the ribbon is stretched by the code (#227).
   - **Chord**: `SM_ChordLink` links the pucks of the same instant.
-    - Unit bar 1 m long in X, with a 0.04 (Y) × 0.08 (Z) cross-section, placed at Y = 0.05, below the level of the pucks.
+    - Unit bar 1 m long in X, with a 0.04 (Y) × 0.08 (Z) cross-section, placed at Y = 0.03, below the top of the pucks.
     - The two long edges are in `M_Edge` with the `Accent` token.
-- **Gap with what exists**:
-  - `SM_Note` is a bevelled block without dedicated edges. It needs the groove and the `M_Body` and `M_Edge` slots.
-  - The variants, the tail stop and the chord link are drawn today with scaled cubes. They become assets.
 
 ---
 
 ### N2 — Scratch up (3, 4)
 
 - **Gesture**: a turntable stroke **upwards** (away from the player), one-off, on the Green or Blue Lane.
-- **Asset**: `SM_NoteScratch`, an **arrowhead chevron**.
-- **Shape**:
-  - A solid chevron seen from above, inscribed in a 0.75 m square, pointing towards **+Z** (the horizon). Its arms are 0.18 m wide and the rear notch is 0.25 m deep.
-  - Thickness of 0.15 m.
-  - A second glowing edge, parallel to the front edge, is set back by 0.10 m. It doubles the front edge to suggest momentum.
-- **Dimensions**: 0.75 (X) × 0.15 (Y) × 0.75 (Z). Placed at Y = 0.15, tilted by −35° about X (`ScratchTilt`) to face the camera.
-- **Materials**:
-  - `M_Body` for the volume.
-  - `M_Edge` on the whole top outline and on the set-back line.
-  - Lane token.
+- **Asset**: `SM_NoteScratch`, **three chevrons** in a row.
+- **Shape**: strips lying on the Wire, pointing towards **+Z** (the horizon). The head is bright and 0.075 m wide. Two thinner chevrons (0.045 m) follow it, 0.42 m apart, to suggest momentum. There is no dark body.
+- **Dimensions**: each chevron is 0.61 (X) × 0.64 (Z). The origin is on the head: it crosses the hit line on time. Placed flat, at Y = 0.045.
+- **Materials**: `M_Core` for the head, `M_Edge` for the two others. Lane token.
 - **Variants**:
   - **High contrast**: none, since the shape is already specific to the scratch.
-  - **Held**: rare, but it exists. The chevron then carries `SM_TailStraight` (N1).
-- **Gap with what exists**:
-  - `SM_NoteScratch` is today a hexagonal prism. It is replaced by this chevron, which takes the outline of `SM_Chevron` and becomes the single asset for directional scratches.
-  - The M9 code (`GlyphShape.ChevronForward`) does not change.
+  - **Held**: rare, but it exists. The chevrons then carry `SM_TailStraight` (N1).
 
 ---
 
 ### N3 — Scratch down (5, 6)
 
 - **Gesture**: a turntable stroke **downwards** (towards the player), almost always one-off.
-- **Asset**: `SM_NoteScratch` (N2), rotated 180° about Y by the code. The tip points towards **−Z**, towards the player.
-- **Shape, dimensions, materials**: identical to N2. It is the **same mesh**, so that the only readable difference is the direction.
-- **Variants**: identical to N2.
-- **Gap with what exists**: the same as N2.
+- **Asset**: `SM_NoteScratch` (N2), rotated 180° about Y by the code. The tips point towards **−Z**, towards the player.
+- **Shape, dimensions, materials, variants**: identical to N2. It is the **same mesh**, so that the only readable difference is the direction.
 
 ---
 
 ### N4 — Scratch any direction / held scratch (7, 8)
 
 - **Gesture**: scratch without stopping, both ways, for the whole duration of the Note (98 % of these Notes are held).
-- **Assets**: `SM_ChevronDouble` at the head, `SM_TailZigzag` for the tail.
-- **Shape of the head**:
-  - Two back-to-back chevrons, one towards +Z and the other towards −Z, inscribed in a 0.75 m square.
-  - The arms are 0.14 m wide, and a 0.06 m gap separates the two chevrons.
-  - Thickness of 0.15 m.
-- **Dimensions of the head**: 0.75 × 0.15 × 0.75. Same placement as N2 (Y = 0.15, tilted by −35°).
-- **Shape of the tail**: `SM_TailZigzag` is a ribbon **unit segment** 1 m long in Z, which the code places and orients along the zigzag computed by `NoteGlyph.Zigzag` (period 0.5, amplitude 0.2).
-  - Cross-section of 0.10 × 0.03.
-  - Top in `M_Fill`, longitudinal edges in `M_Edge`.
-  - A **joint** `SM_TailJoint` (octagonal prism, 0.10 m in diameter and 0.04 m high, in `M_Edge`) hides each tip of the zigzag.
+- **Assets**: `SM_ChevronDouble` at the head, `SM_TailZigzag` and `SM_TailJoint` for the tail.
+- **Shape of the head**: two back-to-back chevrons, one towards +Z and the other towards −Z, that almost close into a **diamond** lying on the Wire. Strips 0.075 m wide, all in `M_Core`.
+- **Dimensions of the head**: 0.61 (X) × 1.24 (Z). Placed flat, at Y = 0.045.
+- **Shape of the tail**: `SM_TailZigzag` is a **unit segment** 1 m long in Z, which the code places and orients along the zigzag computed by `note-glyph.ts` (1.25 m between two tips, amplitude 0.2).
+  - Cross-section of 0.06 × 0.04, all in `M_Edge`.
+  - A **joint** `SM_TailJoint` (octagonal prism, 0.065 m in diameter and 0.04 m high, in `M_Edge`) closes each tip of the zigzag.
 - **Materials**: Lane token.
 - **Variants**: a one-off Note (the remaining 2 %) has no tail.
-- **Gap with what exists**:
-  - `SM_ChevronDouble` already exists. It needs the `M_Body` and `M_Edge` slots and the central gap.
-  - The zigzag is made today of generic strokes. The joint is to be created.
 
 ---
 
 ### N5 — Crossfade right-Blue / centre / left-Green (9, 10, 11)
 
 - **Gesture**: move the Crossfader to the target position (Blue on the right, centre, Green on the left) when the Note passes. A direct move from one side to the other is possible.
-- **Asset**: `SM_Chevron` standing upright for the direction of the gesture. The Wire is drawn by code (ADR 0022).
+- **Asset**: `SM_Chevron`, a **double chevron** lying flat. The Wire is drawn by code (ADR 0022).
 - **Shape of the Wire**: a continuous line that moves outwards, or back, in one short step at the time of the Note.
-- **Shape of the chevron**:
-  - The current outline of `SM_Chevron` (1 m square, thickness 0.2), scaled to 0.70 m by the code (`ChevronSize`).
-  - It stands **upright**, tilted by 70° (`ChevronTilt`), and points left or right in the direction of the gesture.
-  - It is placed at Y = 0.35, at the start of the step, on the wire that moves.
-- **Materials**:
-  - Wire: token of its Lane, `Green` or `Blue`.
-  - Chevron: `Crossfade` token. `M_Body` for the solid part, `M_Edge` on the front and back outline.
+- **Shape of the chevrons**: two strips 0.06 m wide, each 0.22 (X) × 0.72 (Z), 0.26 m apart. They point left or right, in the direction of the gesture.
+- **Placement**: at Y = 0.045, in the middle of the step of the Wire that moves.
+- **Materials**: the Wire takes the token of its Lane, `Green` or `Blue`. The chevrons are all in `M_Edge`, `Crossfade` token.
 - **Variants**:
-  - **Crossfade to centre (10)**: the moved-out wire returns to its place, and the chevron points inwards.
-  - **Direct move**: two chevrons at the same Z, one on each wire, in opposite directions. One comes in, the other goes out.
-- **Gap with what exists**:
-  - The Wire is drawn today with `SM_WireSegment` and `SM_WireJoint`, which the code replaces.
-  - `SM_Chevron` must get the `M_Body` and `M_Edge` slots.
+  - **Crossfade to centre (10)**: the moved-out Wire returns to its place, and the chevrons on it point inwards.
+  - **Direct move**: a single double chevron, on the Wire of the target Lane.
 
 ---
 
@@ -295,14 +263,13 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 - **Gesture**: a quick **back-and-forth** of the Crossfader to the target position, in 1/32 to 1/16 of a bar, then back to the starting position.
 - **Asset**: `SM_ChevronSpike`.
 - **Shape of the wire**: a **triangular spike**. The wire leaves its place at a slant, then comes back at a slant, with no plateau. The code draws it, with a bright point at the tip.
-- **Shape of the chevron**: `SM_ChevronSpike` has the outline of `SM_Chevron`, plus, behind the tip, a **return hook**.
-  - The hook is a small 0.25 m arm, folded back at 135°, that says "and come back".
-  - Same placement and size as N5.
+- **Shape of the chevron**: `SM_ChevronSpike` keeps the first chevron of `SM_Chevron`; a **return hook** replaces the second one.
+  - The hook is a 0.36 m arm, folded back at 135°, that says "and come back".
+  - It lies flat, with the same placement and strips as N5, all in `M_Edge`.
 - **Materials**: `Spike` token, for the chevron and for the tip. The wire keeps the colour of its Lane.
 - **Variants**:
   - **Centre spike (29)**: it always starts from one side. The spike forms an **inward notch** and the chevron points towards the centre.
   - **High contrast**: the slanted spike (no plateau) and the return hook are enough to tell a spike from a crossfade, without colour.
-- **Gap with what exists**: today, a spike uses an `SM_Chevron` coloured `Spike`. The hook is new.
 
 ---
 
@@ -316,13 +283,12 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 
 - **Gesture**: a **suggested** moment to switch towards Green or Blue, during an N9 Zone. Timing is scored, but the marker is not mandatory.
 - **Assets**: `SM_ChevronOutline`, and `SM_TailStraight` (N1) if the marker is held.
-- **Shape**: the outline of `SM_Chevron`, **hollowed out**.
-  - Only a frame remains, 0.06 m wide and 0.10 m thick, all in `M_Edge`, with no `M_Body`.
+- **Shape**: a single wide chevron, **hollowed out**, 0.60 (X) × 0.72 (Z).
+  - Only a frame remains, 0.04 m wide, all in `M_Edge`, with no `M_Body`.
   - The empty inside says "optional".
-  - Same placement and size as N5: upright, pointing towards the target Lane.
+  - It lies flat on the target Wire, pointing towards the target Lane.
 - **Materials**: token of the target Lane, `Green` or `Blue`.
 - **Variants**: when the marker is **held**, a straight tail in `M_Fill` starts from the marker and follows the target wire to the end.
-- **Gap with what exists**: nothing exists yet. The `freestyle` Note is in the Chart, but it is not drawn.
 
 ---
 
@@ -334,17 +300,17 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 
 | Asset | Sheets | Status |
 |---|---|---|
-| `SM_NoteTap` (+ `Diamond`, `Tall`) | N1 | Done (#227), replaces `SM_Note` |
+| `SM_NoteTap` (+ `Diamond`, `Tall`) | N1 | Done, shape of the prototype |
 | `SM_TailStraight`, `SM_TailStop` | N1, N2, N16 | Done (#227) |
 | `SM_ChordLink` | N1 | Done (#227) |
-| `SM_NoteScratch` | N2, N3 | Done (#227) |
-| `SM_ChevronDouble` | N4 | Done (#227) |
+| `SM_NoteScratch` | N2, N3 | Done, shape of the prototype |
+| `SM_ChevronDouble` | N4 | Done, shape of the prototype |
 | `SM_TailZigzag`, `SM_TailJoint` | N4 | Done (#227) |
 | `SM_WireSegment`, `SM_WireJoint`, `SM_Lane`, `SM_HitLine` | none | Replaced by code (ADR 0022) |
 | `SM_Booth`, `SM_Turntable` | none | Removed from the game (ADR 0022) |
-| `SM_Chevron` | N5 | To rework (slots) |
-| `SM_ChevronSpike` | N14 | New |
-| `SM_ChevronOutline` | N16 | New |
+| `SM_Chevron` | N5 | Done, shape of the prototype |
+| `SM_ChevronSpike` | N14 | Done, flat like N5 |
+| `SM_ChevronOutline` | N16 | Done, flat like N5 |
 | `SM_ZonePlate`, `SM_ZoneGate` | N6, N8, N9, N10, N11, N12 | New |
 | `SM_ZoneStripe` | N10 | New |
 | `SM_IconDial` | N6, N11 | To rework |

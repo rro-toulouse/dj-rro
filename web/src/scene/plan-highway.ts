@@ -48,7 +48,7 @@ export type Role =
   | "eclat"
   | "crossfader";
 
-/** Un asset posé et peint. Avec `slots`, ses slots M_Body, M_Edge et M_Fill sont peints par
+/** Un asset posé et peint. Avec `slots`, ses slots M_Body, M_Edge, M_Core et M_Fill sont peints par
  * NoteSlots.paint (jeton, aspect, ambiance), et ses autres parties de `legacy` × `legacyGlow` ;
  * sans, tout l'objet est peint de `legacy` × `legacyGlow`. */
 export interface Placement {
@@ -419,8 +419,8 @@ export class PlanHighway {
           0,
           euler(0, 0, 0),
           0.8 * this.config.laneSpacing * (1 + 0.4 * (1 - flash)),
-          0.06,
-          0.35,
+          0.12,
+          0.16,
         );
         sortie.push(this.marqueur("eclat", "SM_NoteTap", p, this.theme.lane(lane), FLASH_GLOW * flash));
       }
