@@ -8,7 +8,7 @@ import { HighwayLayout, type WireSegment } from "../highway/highway-layout";
 import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Tempo } from "../highway/timeline";
 
-export type RoleTrait = "fil" | "ligne" | "anneau" | "temps" | "signal" | "etincelle" | "brin";
+export type RoleTrait = "fil" | "ligne" | "rail" | "anneau" | "temps" | "signal" | "etincelle" | "brin";
 
 /** Ce qui fait bouger les Fils et le Signal à une frame : le niveau et la position, en secondes, de
  * chaque Stem. */
@@ -284,6 +284,15 @@ export function traitsDesBrins(fil: readonly Trait[], couleur: ThemeColor, eupho
 /** La ligne de frappe, d'un bord à l'autre à `demi` du centre. */
 export function traitDeFrappe(demi: number, couleur: ThemeColor, eclat: number): Trait {
   return { role: "ligne", lane: "all", a: { z: 0, x: -demi }, b: { z: 0, x: demi }, y: Y_LIGNE, largeur: 0.035, couleur, eclat, raccord: false };
+}
+
+/** Le rail du marqueur du Crossfader, devant la ligne de frappe : hors des anneaux et des Notes que le
+ * joueur y frappe. */
+export const Z_RAIL = -0.62;
+
+/** Le rail du marqueur, d'une butée du Crossfader à l'autre, à `demi` du centre. */
+export function traitDuRail(demi: number, couleur: ThemeColor, eclat: number): Trait {
+  return { role: "rail", lane: "all", a: { z: Z_RAIL, x: -demi }, b: { z: Z_RAIL, x: demi }, y: Y_LIGNE, largeur: 0.012, couleur, eclat, raccord: false };
 }
 
 /** Les trois anneaux du Fil de `lane` sur la ligne de frappe, centrés en `x`. */

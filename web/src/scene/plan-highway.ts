@@ -26,7 +26,7 @@ import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
-import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, pincer, vibration, vibrationDesCoups, type LectureStems, type Trait } from "./traits";
+import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitDuRail, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, pincer, vibration, vibrationDesCoups, type LectureStems, type Trait, Z_RAIL } from "./traits";
 
 /**
  * Rôle d'un objet du highway :
@@ -95,6 +95,8 @@ const FILS = ["green", "red", "blue"] as const;
 export const FLASH_GLOW = 4;
 /** Éclat des Fils, relatif à noteGlow : au-delà, leur halo voile le noir sur les temps. */
 const PART_FIL = 0.75;
+/** Éclat du rail du Crossfader, relatif à celui de son marqueur. */
+const PART_RAIL = 0.08;
 /** Hauteur du centre d'un segment de traînée et de ses pièces. */
 const TAIL_Y = 0.015;
 const TAIL_PIECE_Y = 0.02;
@@ -245,7 +247,7 @@ export class PlanHighway {
     }
     this.euphoria(affichee, feedback?.phraseRatee ?? -1, ambiance, plan.placements);
     plan.placements.push(
-      this.marqueur("crossfader", "SM_Crossfader", posePoint(this.layout.crossfaderX(crossfaderPosition), 0.15, 0, 0.3), BLANC, this.theme.markerGlow),
+      this.marqueur("crossfader", "SM_Crossfader", posePoint(this.layout.crossfaderX(crossfaderPosition), 0.03, Z_RAIL), BLANC, this.theme.markerGlow),
     );
     this.dessiner(affichee, crossfaderPosition, feedback, timeSeconds, stems, niveaux.euphorie, plan.traits);
     this.eclats(feedback, timeSeconds, affichee, plan.placements);
@@ -406,6 +408,7 @@ export class PlanHighway {
       const frappe = ages.reduce((f, age) => Math.max(f, Math.exp(-6 * age)), 0);
       traitsDesAnneaux(lane, this.layout.laneX(lane, this.track, affichee), couleur, this.theme.noteGlow * (1 + 0.6 * pulsation), BLANC, sortie, frappe);
     }
+    sortie.push(traitDuRail(this.layout.outerX, BLANC, this.theme.markerGlow * PART_RAIL));
     const couleur = feedback?.rewinding ? this.theme.rewindColor : BLANC;
     sortie.push(traitDeFrappe(demi, couleur, this.theme.markerGlow * 0.6 * (1 + 0.6 * pulsation)));
   }

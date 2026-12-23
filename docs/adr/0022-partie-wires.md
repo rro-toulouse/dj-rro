@@ -4,7 +4,7 @@ The menus are "the Signal" (ADR 0021): three waves on black, one per Lane. A Per
 
 **Look**:
 - **Wires**: one luminous line per Lane, Red included. A hit makes its Wire vibrate and sends a flash up it. The Green and Blue Wires still step outwards for the expected Crossfader. The Wire of the Stem the Crossfader cuts is dimmed.
-- **Hit Line**: a white line and the three rings of the logo on each Wire. The Crossfader marker stays.
+- **Hit Line**: a white line and the three rings of the logo on each Wire. The Crossfader marker is a small white bar on its own rail, in front of the Hit Line: on the line, it hid the ring and the Note at the moment to play it (amended on 2026-12-23).
 - **Signal**: its waves stay on the horizon during the Performance.
 - **Beats**: faint lines across the Highway come towards the player.
 - **Start**: the waves align during the 2 s of the Pre-roll, without delaying the Mix, and early enough to read the first Note. There is no alignment on a restart.

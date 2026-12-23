@@ -162,6 +162,15 @@ describe("silhouettes des Notes", () => {
   );
 });
 
+describe("marqueur du Crossfader", () => {
+  it("est une petite barre couchée, plus large que profonde et haute", async () => {
+    const taille = new Box3().setFromObject(await charger("Highway", "SM_Crossfader"), true).getSize(new Vector3());
+    expect(taille.x).toBeCloseTo(0.24, 3);
+    expect(taille.y).toBeLessThan(0.08);
+    expect(taille.z).toBeLessThan(0.08);
+  });
+});
+
 describe("orientation dans Three.js", () => {
   // Repère connu : l'aiguille de SM_IconDial, en relief vers le joueur, pointe vers « 2 h » vue
   // par lui (IconAssetsTests dans Unity). Dans Three.js, le joueur regarde vers −Z : le relief

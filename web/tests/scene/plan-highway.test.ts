@@ -47,6 +47,12 @@ describe("PlanHighway", () => {
     expect(crossfader.asset).toBe("SM_Crossfader");
     // Crossfader en butée Blue : sur le fil Blue écarté.
     expect(crossfader.pose.position.x).toBeCloseTo(1.6, 6);
+    // Sur son rail, devant la ligne de frappe : hors des anneaux (0,36) et des Notes qu'on y frappe.
+    expect(crossfader.pose.position.z).toBeLessThan(-0.45);
+    const [rail] = p.traits.filter((t) => t.role === "rail");
+    expect([rail.a.x, rail.b.x]).toEqual([-1.6, 1.6]);
+    expect(rail.a.z).toBe(crossfader.pose.position.z);
+    expect(rail.eclat).toBeLessThan(crossfader.legacyGlow / 5);
     expect(new Set(p.traits.filter((t) => t.role === "fil").map((t) => t.lane))).toEqual(new Set(["green", "red", "blue"]));
     expect(p.traits.filter((t) => t.role === "ligne")).toHaveLength(1);
   });
