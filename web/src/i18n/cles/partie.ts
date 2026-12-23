@@ -6,15 +6,10 @@ declare module "../types" {
     partie: {
       "euphoria": never;
       "euphoria.active": never;
-      "fin.abandonner": never;
-      "fin.cumul": never;
       "fin.meilleurStreak": never;
       "fin.menu": never;
-      "fin.partie": never;
       "fin.playlists": never;
-      "fin.suivant": never;
       "fin.titre": never;
-      "fin.total": never;
       "jugement.good": never;
       "jugement.holdBroken": never;
       "jugement.holdComplete": never;
@@ -27,9 +22,15 @@ declare module "../types" {
       "pause.recommencer": never;
       "pause.reprendre": never;
       "pause.titre": never;
+      "recapitulatif.precedente": never;
+      "recapitulatif.suivante": never;
+      "recapitulatif.titre": never;
       "rewind": never;
       "score": never;
       "serie": never;
+      "total": never;
+      "transition.dernier": never;
+      "transition.suivant": never;
     };
   }
 }

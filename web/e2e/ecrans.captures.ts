@@ -158,6 +158,25 @@ async function capturerLeJeu(
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("fin")).toBeVisible({ timeout: 60_000 });
   await capturer(page, "fin");
+  await bouton(page, "Menu", "Menu").click();
+
+  // La Playlist : le décompte, la transition, le HUD avec le total, puis le récapitulatif.
+  await bouton(page, "Playlists").click();
+  await bouton(page, "Start", "Lancer").click();
+  await expect(page.getByTestId("decompte")).toBeVisible({ timeout: 30_000 });
+  await capturer(page, "playlist-decompte");
+  expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), TAPS)).toBe(0);
+  await expect(page.getByTestId("transition")).toBeVisible({ timeout: 60_000 });
+  await capturer(page, "playlist-transition");
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(4_000);
+  await capturer(page, "playlist-partie");
+  await expect(page.getByTestId("recapitulatif")).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  await capturer(page, "playlist-recapitulatif");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(1_500);
+  await capturer(page, "playlist-recapitulatif-mix");
   await page.context().close();
 }
 

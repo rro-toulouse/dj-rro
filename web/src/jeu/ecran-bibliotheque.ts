@@ -69,6 +69,7 @@ export interface DemandePartie {
   /** L'Empreinte du Mix : ses fichiers sont dans l'OPFS, sous `mixes/<empreinte>/`. */
   empreinte: string;
   titre: string;
+  artiste: string;
   /** 1 à 5 : Beginner à Expert. */
   difficulte: number;
   /** La clé du score de la Partie. */
@@ -225,7 +226,7 @@ export class EcranBibliotheque {
       return null;
     }
     const chart = choisi.charts.find((c) => c.difficulte === DIFFICULTES[difficulte - 1]);
-    return chart ? { empreinte: choisi.empreinte, titre: choisi.titre, difficulte, empreinteChart: chart.empreinteChart } : null;
+    return chart ? { empreinte: choisi.empreinte, titre: choisi.titre, artiste: choisi.artiste, difficulte, empreinteChart: chart.empreinteChart } : null;
   }
 
   /** Une taille en octets, en mégaoctets dans la langue de l'interface (« 1,3 Mo », « 1.3 MB »). */

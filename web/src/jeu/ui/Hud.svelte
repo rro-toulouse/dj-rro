@@ -14,13 +14,17 @@
   import type { VueHud } from "../hud";
   import "./signal.css";
 
-  const { vue, pause = false }: { vue: VueHud; pause?: boolean } = $props();
+  /** `total` : le total de la Playlist, score de la Partie en cours compris ; `null` hors d'une Playlist. */
+  const { vue, pause = false, total = null }: { vue: VueHud; pause?: boolean; total?: number | null } = $props();
   const n = (x: number) => nombre(langue(), x);
   const RATES: Cle[] = ["partie.jugement.miss", "partie.jugement.stray", "partie.jugement.holdBroken"];
 </script>
 
 <div class="signal hud" class:en-euphoria={vue.euphoriaActive} class:en-pause={pause} data-testid="hud">
   <div class="score"><span>{t("partie.score")}</span><strong data-testid="score">{n(vue.score)}</strong></div>
+  {#if total !== null}
+    <div class="total"><span>{t("partie.total")}</span> <strong data-testid="total">{n(total)}</strong></div>
+  {/if}
   <div class="serie"><span>{t("partie.serie")}</span><strong data-testid="serie">{n(vue.serie)}</strong></div>
   <div class="multiplicateur">
     <span class="visuellement-cache">{t("partie.multiplicateur")}</span>
@@ -93,6 +97,17 @@
   }
   .score strong {
     font-size: 10vh;
+  }
+  /* Sous le score, à côté de son libellé : plus bas, il serait sur les ondes de l'horizon. */
+  .total {
+    display: flex;
+    align-items: baseline;
+    gap: 1vh;
+    left: calc(var(--bord) + 10vh);
+    top: 14.4vh;
+  }
+  .total strong {
+    font-size: 4vh;
   }
   .serie {
     right: var(--bord);

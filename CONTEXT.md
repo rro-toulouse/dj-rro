@@ -180,6 +180,14 @@ _Avoid_: Set, setlist, megamix
 A Playlist played from start to end at one Difficulty: its Performances, all finished, and their total score. Quitting leaves no Playlist Run.
 _Avoid_: Session, Playlist session
 
+**Countdown** — `Decompte`:
+The 3, 2, 1 shown before the first Note of each Performance of a Playlist, one figure per second. It is counted from the first Note, not from the start of the Mix: over a long intro, it shows while the music plays.
+_Avoid_: Pre-roll (the silence before the Mix), count-in
+
+**Recap** — `Recapitulatif`:
+What a Playlist Run ends on: its total score and the score of each Mix, then one page per Performance with its judgements.
+_Avoid_: End screen (that of a single Performance)
+
 ### Appearance
 
 **Theme** — `Theme`:
@@ -214,7 +222,7 @@ _Avoid_: Judgment line, strike line
 - The **Import** of a **Song** goes through a **Separation**, then five **Generated Charts** (one per **Difficulty**), and adds a **Mix** to the **Library**.
 - Regenerating the **Charts** of an imported **Mix** gives a new **Fingerprint**: the scores of the replaced **Charts** no longer show.
 - A **Performance** plays a **Mix** at one **Difficulty**; its score is attached to the **Fingerprint** of the **Mix**, and its **Recording** lets it be replayed.
-- A **Playlist** chains **Performances**, one per **Mix**, with no audio transition between them; a **Playlist Run** groups them with their total score.
+- A **Playlist** chains **Performances**, one per **Mix**, each starting by itself after a **Countdown**, with no audio transition between them; a **Playlist Run** groups them with their total score, and ends on a **Recap**.
 - A **Shipped Mix** has the same **Fingerprint** in the manifest, in the Docker image and in the browser: that of its published Opus Stems.
 - The **Signal** draws one wave per **Lane**, from the **Stem** of the same colour: in the **Preview** of the selected **Mix**, or in the **Mix** being played.
 - When a **Performance** starts, the waves of the **Signal** become the **Wires** of the **Highway**, one per **Lane**.

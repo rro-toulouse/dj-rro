@@ -162,6 +162,11 @@ export class Partie {
     return this.etat_;
   }
 
+  /** La Song Position au dernier tick, en frames ; −∞ avant le premier snapshot. */
+  get position(): number {
+    return this.dernierSnapshot?.songPosition ?? -Infinity;
+  }
+
   /** Engine Events jetés depuis le début : par le moteur, la façade du worklet ou la file. */
   get evenementsJetes(): number {
     return this.dejaJetes;

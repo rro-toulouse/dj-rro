@@ -18,11 +18,12 @@
   "pause.quitter": "Quitter",
   "fin.titre": "Mix terminé",
   "fin.meilleurStreak": "Meilleure série",
-  "fin.partie": "Partie",
-  "fin.cumul": "Cumul :",
-  "fin.total": "Total :",
-  "fin.suivant": "Suivant",
-  "fin.abandonner": "Abandonner",
   "fin.playlists": "Playlists",
-  "fin.menu": "Menu"
+  "fin.menu": "Menu",
+  "total": "Total",
+  "transition.suivant": "Mix suivant",
+  "transition.dernier": "Dernier score",
+  "recapitulatif.titre": "Playlist terminée",
+  "recapitulatif.precedente": "Précédente",
+  "recapitulatif.suivante": "Suivante"
 }

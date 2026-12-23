@@ -104,10 +104,10 @@ describe("EcranPlaylists", () => {
       difficulte: 5,
       nomDifficulte: "expert",
       parties: [
-        { empreinte: "taps", titre: "Judge Taps", difficulte: 5, empreinteChart: "taps-expert" },
-        { empreinte: "livre", titre: "Livré", difficulte: 5, empreinteChart: "livre-expert" },
-        { empreinte: "taps", titre: "Judge Taps", difficulte: 5, empreinteChart: "taps-expert" },
-        { empreinte: "livre", titre: "Livré", difficulte: 5, empreinteChart: "livre-expert" },
+        { empreinte: "taps", titre: "Judge Taps", artiste: TAPS.artiste, difficulte: 5, empreinteChart: "taps-expert" },
+        { empreinte: "livre", titre: "Livré", artiste: livre.artiste, difficulte: 5, empreinteChart: "livre-expert" },
+        { empreinte: "taps", titre: "Judge Taps", artiste: TAPS.artiste, difficulte: 5, empreinteChart: "taps-expert" },
+        { empreinte: "livre", titre: "Livré", artiste: livre.artiste, difficulte: 5, empreinteChart: "livre-expert" },
       ],
       aTelecharger: ["livre"],
     });

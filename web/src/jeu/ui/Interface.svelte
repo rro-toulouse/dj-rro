@@ -9,13 +9,16 @@
   import type { Geste } from "../navigation";
   import "./signal.css";
   import Debug from "./Debug.svelte";
+  import Decompte from "./Decompte.svelte";
   import Fin from "./Fin.svelte";
   import Hud from "./Hud.svelte";
   import Bibliotheque from "./Bibliotheque.svelte";
   import Pause from "./Pause.svelte";
   import Playlists from "./Playlists.svelte";
+  import Recapitulatif from "./Recapitulatif.svelte";
   import Reglages from "./Reglages.svelte";
   import Titre from "./Titre.svelte";
+  import Transition from "./Transition.svelte";
   import { appliquerGeste } from "./gestes";
   import Verification from "./Verification.svelte";
   import MixJson from "./MixJson.svelte";
@@ -46,7 +49,10 @@
 
 <!-- Le HUD vient avant : le voile de la pause est peint par-dessus. -->
 {#if vue.ecran === "partie"}
-  <Hud vue={vue.hud} pause={vue.pause} />
+  <Hud vue={vue.hud} pause={vue.pause} total={vue.enchainement && vue.enchainement.cumul + vue.hud.score} />
+  {#if vue.decompte !== null && !vue.pause}
+    <Decompte chiffre={vue.decompte} />
+  {/if}
 {/if}
 <div class="signal" bind:this={racine}>
   {#if vue.ecran === "titre"}
@@ -67,7 +73,13 @@
       <Attente nom={vue.attente} />
     {/if}
   {:else if vue.ecran === "fin"}
-    <Fin vue={vue.bilan} playlist={vue.enchainement} menu={actions.quitter} suivant={actions.suivant} />
+    {#if vue.enchainement?.recapitulatif}
+      <Recapitulatif vue={vue.enchainement} recapitulatif={vue.enchainement.recapitulatif} tourner={actions.tournerPage} playlists={actions.quitter} />
+    {:else}
+      <Fin vue={vue.bilan} menu={actions.quitter} />
+    {/if}
+  {:else if vue.ecran === "transition" && vue.enchainement}
+    <Transition vue={vue.enchainement} />
   {:else if vue.pause}
     <Pause {actions} />
   {/if}
