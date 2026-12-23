@@ -60,7 +60,7 @@ const SLOTS_HIGHWAY: Record<string, string[]> = {
   SM_ChevronDouble: COEUR,
   SM_ChevronOutline: ARETE,
   SM_ChevronSpike: ARETE,
-  SM_ChordLink: CORPS_ARETE,
+  SM_ChordLink: ARETE,
   SM_Crossfader: ["M_Crossfader"],
   SM_EuphoriaGate: CORPS_ARETE,
   SM_EuphoriaGateLow: CORPS_ARETE,

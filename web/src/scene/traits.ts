@@ -190,6 +190,22 @@ export function vibrationDesCoups(
   return (z) => ampleur * phase * fuseau(z, longueur);
 }
 
+/** Un Fil est immobile à moins de `PINCE_DE` d'une Note, et vibre à plein au-delà de `PINCE_A`. */
+const PINCE_DE = 0.7;
+const PINCE_A = 1.3;
+
+/** La vibration d'un Fil pincé par les Notes posées dessus, aux profondeurs `notes` : sans cela, il
+ * passerait par-dessus leur corps, qui est plat. */
+export function pincer(vibre: Vibration, notes: readonly number[]): Vibration {
+  if (notes.length === 0) {
+    return vibre;
+  }
+  return (z) => {
+    const proche = notes.reduce((d, n) => Math.min(d, Math.abs(z - n)), Infinity);
+    return vibre(z) * Math.min(1, Math.max(0, (proche - PINCE_DE) / (PINCE_A - PINCE_DE)));
+  };
+}
+
 /** La forme d'un Fil qui vibre : des nœuds sur la ligne de frappe et au bout du highway. */
 function fuseau(z: number, longueur: number): number {
   return Math.sin(Math.min(1, Math.max(0, z / longueur)) * 5 * Math.PI) * Math.min(1, Math.max(0, z / 1.5));

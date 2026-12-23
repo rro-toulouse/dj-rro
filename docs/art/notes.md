@@ -92,7 +92,7 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
     - The ribbon ends with a stop: a small bar across, 0.30 × 0.04 × 0.04 m, in `M_Edge`. It is a separate asset, `SM_TailStop`, since the ribbon is stretched by the code (#227).
   - **Chord**: `SM_ChordLink` links the pucks of the same instant.
     - Unit bar 1 m long in X, with a 0.04 (Y) × 0.08 (Z) cross-section, placed at Y = 0.03, below the top of the pucks.
-    - The two long edges are in `M_Edge` with the `Accent` token.
+    - All in `M_Edge` with the `Accent` token, so that it stays visible far away.
 
 ---
 
