@@ -95,6 +95,8 @@ export interface PageJeu {
   /** Une scène neuve sur `timeline`, mise à la place de la précédente ; `enveloppes` fait bouger
    * ses Fils et son Signal. `recommence` : la Partie est relancée, sans l'alignement du départ. */
   scene(timeline: Timeline, enveloppes: Enveloppes | null, recommence: boolean): SceneJeu;
+  /** La Partie de la scène courante est finie, jouée jusqu'au bout. */
+  finie(): void;
   /** Rend la scène courante. */
   rendre(): void;
   /** Rend les ondes du Signal, derrière les menus. */
@@ -832,6 +834,7 @@ export class Jeu {
       }
       if (tick.vientDeFinir) {
         s.debrancher();
+        this.page.finie();
         this.ecran = "fin";
         this.finieA = performance.now();
         const partie = crypto.randomUUID();

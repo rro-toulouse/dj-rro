@@ -1,6 +1,7 @@
 // Ce que le jeu lâche sur une machine lente (ADR 0022) : quand les frames durent trop, il descend d'une
-// étape, dans l'ordre d'ETAPES. Une netteté forcée ne baisse jamais : ses étapes sont sautées. La baisse est
-// définitive jusqu'au rechargement de la page : remonter ferait osciller le rendu.
+// étape, dans l'ordre d'ETAPES. Une netteté forcée ne baisse jamais : ses étapes sont sautées. Après une
+// Partie finie sans baisse, il remonte d'une étape ; s'il la reperd dès la Partie suivante, il ne remonte plus
+// jusqu'au rechargement de la page : pas d'oscillation. L'étape atteinte se garde d'une visite à l'autre.
 //
 // La mesure est la durée des frames, pas le temps du GPU : une carte qui tient 60 images par seconde
 // au ralenti ne fait rien baisser.
@@ -40,16 +41,63 @@ const ETAPES: readonly Partial<Rendu>[] = [
   { signal: false },
 ];
 
+/** Ce que la machine tient à chaque étape, d'en haut (aucune descendue) jusqu'en bas. */
+const RENDUS = ETAPES.reduce<Rendu[]>((rendus, etape) => [...rendus, { ...rendus[rendus.length - 1], ...etape }], [COMPLET]);
+
+/** Où se garde l'étape atteinte : le nombre d'étapes d'ETAPES descendues. */
+export interface MemoireEtape {
+  /** L'étape gardée ; 0, tout en haut, s'il n'y en a pas de lisible. */
+  lire(): number;
+  garder(etape: number): void;
+}
+
+const CLE_ETAPE = "dj-rro.etapeQualite";
+
+/** Dans `localStorage`, hors de l'export de la sauvegarde : l'étape décrit la machine, pas une préférence
+ * (ADR 0017). Un `localStorage` absent ou refusé ne garde rien. */
+export const etapeDuNavigateur: MemoireEtape = {
+  lire() {
+    try {
+      const etape = Number(localStorage.getItem(CLE_ETAPE));
+      return Number.isInteger(etape) && etape >= 0 && etape <= ETAPES.length ? etape : 0;
+    } catch {
+      return 0;
+    }
+  },
+  garder(etape) {
+    try {
+      localStorage.setItem(CLE_ETAPE, String(etape));
+    } catch {
+      // La prochaine visite repartira d'en haut.
+    }
+  },
+};
+
 export class Qualite {
-  /** Ce que la machine tient, netteté forcée ou non. */
-  private rendu = COMPLET;
-  /** Le rang de la prochaine étape d'ETAPES. */
-  private rang = 0;
+  /** Le rang de la prochaine étape d'ETAPES : celles d'avant sont descendues. */
+  private rang: number;
   private frames = 0;
   private lentes = 0;
+  /** Une fenêtre de la Partie en cours a été trop lente. */
+  private ralentie = false;
+  /** L'étape vient d'être regagnée : aucune Partie finie ne l'a encore tenue. */
+  private essai = false;
+  /** Une étape regagnée s'est aussitôt reperdue : plus de remontée. */
+  private bloquee = false;
 
-  /** `forcee` : la netteté imposée ; `null` : la meilleure que la machine tient. */
-  constructor(private forcee: Nettete | null = null) {}
+  /** `forcee` : la netteté imposée ; `null` : la meilleure que la machine tient. Sans `memoire`, l'étape
+   * atteinte ne se lit ni ne se garde. */
+  constructor(
+    private forcee: Nettete | null = null,
+    private readonly memoire: MemoireEtape | null = null,
+  ) {
+    this.rang = memoire?.lire() ?? 0;
+  }
+
+  /** Ce que la machine tient, netteté forcée ou non. */
+  private get rendu(): Rendu {
+    return RENDUS[this.rang];
+  }
 
   /** Impose une netteté, ou la rend au jeu (`null`). Les étapes déjà descendues le restent. */
   forcer(forcee: Nettete | null): void {
@@ -57,8 +105,28 @@ export class Qualite {
       return;
     }
     this.forcee = forcee;
-    this.frames = 0;
-    this.lentes = 0;
+    this.viderMesure();
+  }
+
+  /** Une Partie commence. */
+  commencer(): void {
+    this.viderMesure();
+    this.ralentie = false;
+  }
+
+  /** La Partie est finie, jouée jusqu'au bout ; vrai quand le jeu vient de remonter d'une étape. */
+  finir(): boolean {
+    if (this.ralentie) {
+      return false;
+    }
+    this.essai = false;
+    const rang = this.bloquee ? -1 : this.derniere();
+    if (rang < 0) {
+      return false;
+    }
+    this.essai = true;
+    this.aller(rang);
+    return true;
   }
 
   get nettete(): Nettete {
@@ -90,27 +158,51 @@ export class Qualite {
 
   /** Une frame de `ms` millisecondes ; vrai quand le jeu vient de descendre d'une étape. */
   mesurer(ms: number): boolean {
-    if (ms >= HORS_JEU_MS || this.prochaine() === ETAPES.length) {
+    if (ms >= HORS_JEU_MS) {
       return false;
     }
     this.lentes += ms > LENTE_MS ? 1 : 0;
     if (++this.frames < FENETRE) {
       return false;
     }
-    const baisse = this.lentes >= TROP;
+    const lente = this.lentes >= TROP;
+    this.viderMesure();
+    if (!lente) {
+      return false;
+    }
+    // Même tout en bas, où plus rien ne se lâche : la Partie n'est pas de celles qui font remonter.
+    this.ralentie = true;
+    const rang = this.prochaine();
+    if (rang === ETAPES.length) {
+      return false;
+    }
+    this.bloquee ||= this.essai;
+    this.aller(rang + 1);
+    return true;
+  }
+
+  private viderMesure(): void {
     this.frames = 0;
     this.lentes = 0;
-    if (baisse) {
-      const rang = this.prochaine();
-      this.rendu = { ...this.rendu, ...ETAPES[rang] };
-      this.rang = rang + 1;
-    }
-    return baisse;
+  }
+
+  private aller(rang: number): void {
+    this.rang = rang;
+    this.memoire?.garder(rang);
   }
 
   /** Une étape de netteté est sans effet quand le joueur l'a forcée. */
   private possible(rang: number): boolean {
     return this.forcee === null || ETAPES[rang].nettete === undefined;
+  }
+
+  /** Le rang de la dernière étape descendue, à regagner ; −1 s'il n'y en a pas. */
+  private derniere(): number {
+    let rang = this.rang - 1;
+    while (rang >= 0 && !this.possible(rang)) {
+      rang--;
+    }
+    return rang;
   }
 
   /** Le rang de la prochaine étape à descendre ; après la dernière, ETAPES.length. */
