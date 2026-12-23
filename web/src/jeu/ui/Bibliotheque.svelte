@@ -124,15 +124,8 @@
         {#if telechargement}
           <p>{t("bibliotheque.telechargement", { pourcent: telechargement.pourcent })}</p>
           <progress data-testid="progression" max="100" value={telechargement.pourcent}></progress>
-        {:else if mix.livre}
-          <p data-testid="livre">
-            {mix.telecharge ? t("bibliotheque.livre") : t("bibliotheque.livreATelecharger", { taille: mix.taille })}
-          </p>
         {:else}
-          <p data-testid="importe-le">{t("bibliotheque.importeLe", { date: mix.importeLe })}</p>
-        {/if}
-        {#if mix.licence}
-          <p data-testid="licence" title={mix.licence.source}>{mix.licence.auteur} · {mix.licence.spdx}</p>
+          <p class="duree" data-testid="duree">{mix.duree}</p>
         {/if}
       </div>
       <Difficultes
@@ -144,7 +137,7 @@
         choisir={actions.choisirDifficulte}
         {occupe}
       />
-      <p class="rang">{rang + 1} / {vue.mixes.length}</p>
+      <div class="contrepoids"></div>
     </section>
   {/if}
 
@@ -192,6 +185,9 @@
         <button type="button" disabled={occupe} onclick={lancer(() => actions.supprimerMix(mix.empreinte))}>{t("bibliotheque.supprimer")}</button>
       {/if}
       <a href="calibration.html">{t("bibliotheque.calibrer")}</a>
+      {#if mix.licence}
+        <p class="licence" data-testid="licence" title={mix.licence.source}>{mix.licence.auteur} · {mix.licence.spdx}</p>
+      {/if}
       <button type="button" data-bouton="rouge" data-retour onclick={() => (actionsOuvertes = false)}>{t("bibliotheque.retour")}</button>
     </div>
   {/if}
@@ -304,6 +300,11 @@
   .panneau.mots > * {
     width: auto;
   }
+  .licence {
+    order: 1;
+    margin: 2vh 0 0;
+    color: var(--retrait);
+  }
   .fiche {
     position: absolute;
     left: var(--bord);
@@ -324,11 +325,12 @@
     line-height: 1.1;
     color: #fff;
   }
-  .rang {
-    min-width: 4em;
-    font-size: 1.5em;
-    line-height: 1.1;
-    text-align: right;
+  .duree {
+    min-height: 1.25em;
     font-variant-numeric: tabular-nums;
+  }
+  /* Garde les Difficultés au centre, sans rien montrer à droite. */
+  .contrepoids {
+    width: 6em;
   }
 </style>

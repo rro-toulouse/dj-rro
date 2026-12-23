@@ -147,7 +147,7 @@ test("le contrôle et l'ajout d'un mix.json passent par l'écran d'attente, en p
   ]);
 });
 
-test("PRD M17 : l'auteur et la licence de mix.json s'affichent dans la Bibliothèque", async ({ page }, info) => {
+test("PRD M17 : l'auteur et la licence de mix.json s'affichent dans les actions du Mix", async ({ page }, info) => {
   await ouvrir(page);
   const dossier = info.outputPath("taps");
   // Fichier par fichier : `cpSync` se trompe de chemin sous Windows quand il a des accents.
@@ -157,7 +157,11 @@ test("PRD M17 : l'auteur et la licence de mix.json s'affichent dans la Biblioth�
   writeFileSync(join(dossier, "mix.json"), JSON.stringify({ format: 1, title: "Avec licence", artist: "A", licence }));
   await importerDossier(page, dossier);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Avec licence", { timeout: 30_000 });
-  await expect(page.getByTestId("fiche").getByTestId("licence")).toHaveText("Une Artiste · CC-BY-SA-4.0");
+  // Elle est dans « Actions » : la fiche ne montre que l'artiste et la durée.
+  await expect(page.getByTestId("fiche").getByTestId("duree")).toHaveText("0:16");
+  await expect(page.getByTestId("licence")).toHaveCount(0);
+  await page.getByRole("button", { name: "Actions" }).click();
+  await expect(page.getByTestId("actions").getByTestId("licence")).toHaveText("Une Artiste · CC-BY-SA-4.0");
 });
 
 for (const etape of ["ecrit", "valide", "deplace"]) {
@@ -244,7 +248,7 @@ test("CA-2 : après un rechargement, on retrouve les Mix, les scores et les rég
   const fiche = page.getByTestId("fiche");
   await expect(fiche.getByTestId("meilleur-expert")).toHaveText("12 345");
   await expect(fiche.getByTestId("meilleur-easy")).toHaveText("–");
-  await expect(fiche.getByTestId("importe-le")).toContainText("importé le");
+  await expect(fiche.getByTestId("duree")).toHaveText("0:16");
   // Medium par défaut, que ce Mix n'a pas : la plus proche en dessous.
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
   await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();

@@ -45,7 +45,7 @@ beforeEach(async () => {
 });
 
 async function ecran(): Promise<EcranBibliotheque> {
-  const e = new EcranBibliotheque({ fuseau: "UTC" });
+  const e = new EcranBibliotheque();
   e.charger(await stockage.mixes(), await stockage.tousLesScores());
   return e;
 }

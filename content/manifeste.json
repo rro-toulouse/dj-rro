@@ -38,7 +38,8 @@
         "blue.opus",
         "red.opus"
       ],
-      "taille": 11838931
+      "taille": 11838931,
+      "duree": 226.764
     },
     {
       "slug": "lost-utopia",
@@ -77,7 +78,8 @@
         "blue.opus",
         "red.opus"
       ],
-      "taille": 9944748
+      "taille": 9944748,
+      "duree": 187.092
     },
     {
       "slug": "starting-over",
@@ -116,7 +118,8 @@
         "blue.opus",
         "red.opus"
       ],
-      "taille": 14714582
+      "taille": 14714582,
+      "duree": 289.405
     }
   ]
 }

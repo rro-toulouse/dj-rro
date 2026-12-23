@@ -1,7 +1,7 @@
 // Le dossier `content/` et son manifeste (PRD M17 ; ADR 0019 amendé), lus par les outils du contenu.
 //
 //   content/manifeste.json   { "format": 1, "mixes": [ { slug, empreinte, titre, artiste, licence,
-//                               charts: [{ difficulte, empreinteChart }], audio: [...], taille } ] }
+//                               charts: [{ difficulte, empreinteChart }], audio: [...], taille, duree } ] }
 //   content/<slug>/          mix.json et Charts (chart_<difficulte>.json) de chaque Mix livré
 //
 // Le format du manifeste est celui que lit le jeu (web/src/distribution/manifeste.ts).
@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { calculerEmpreintes, DIFFICULTES, fichierDuChart } from "./empreintes.mjs";
+import { dureeDuStem } from "./duree.mjs";
 
 export const FORMAT_MANIFESTE = 1;
 
@@ -54,6 +55,7 @@ export function entreeDuManifeste(slug, meta, charts, audio) {
     charts: Object.entries(parDifficulte).map(([difficulte, empreinteChart]) => ({ difficulte, empreinteChart })),
     audio: [...audio.keys()],
     taille: [...audio.values()].reduce((n, o) => n + o.length, 0),
+    duree: dureeDuStem(audio.get("red.opus") ?? audio.get("red.flac") ?? Buffer.alloc(0)),
   };
 }
 
@@ -66,7 +68,7 @@ export function ecarts(publiee, attendue) {
   if (publiee.empreinte !== attendue.empreinte) {
     e.push(`Empreinte ${attendue.empreinte} au lieu de ${publiee.empreinte} (un Chart ou l'audio a changé : relancer tools/publish-content)`);
   }
-  for (const champ of ["titre", "artiste", "taille"]) {
+  for (const champ of ["titre", "artiste", "taille", "duree"]) {
     if (publiee[champ] !== attendue[champ]) e.push(`${champ} ${JSON.stringify(attendue[champ])} au lieu de ${JSON.stringify(publiee[champ])}`);
   }
   for (const champ of ["licence", "charts"]) {
