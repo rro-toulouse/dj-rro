@@ -24,11 +24,13 @@ Without a PR, the workflow can be run by hand (`gh workflow run images-de-refere
 
 Redo them when the rendering changes on purpose: the test fails, and the Playwright report (`web/test-results/`, uploaded as the `playwright-test-results` artifact of the CI) shows the expected image, the actual one and their difference.
 
-### Planned with the new look (ADR 0022)
+### Keeping a frozen instant stable
 
-The three images are redone, and a fourth shows Euphoria. To keep a frozen instant stable:
-- the particles use a seeded random generator;
-- the afterglow, which depends on the previous frames, is off when the `instant` setting is used.
+Four images: three instants of the demonstration, and a fourth in Euphoria (`/?instant=8.25&euphorie`: the `euphorie` setting plays the demonstration in Euphoria). For the same instant to give the same image:
+
+- the sparks are drawn from a seed;
+- the afterglow, which depends on the previous frames, is off when the `instant` setting is used;
+- the Euphoria filter and the Rewind tint take their state on the first frame as it is, so the filter is fully open, with no ring.
 
 The feel of the effects cannot be measured: it is checked by the author, under the `manuel` label.
 
@@ -38,9 +40,9 @@ The feel of the effects cannot be measured: it is checked by the author, under t
 
 1. generates the 64 s Mix used for the measurement in `target/mix-perf` (`gen-test-mix perf`, never committed);
 2. opens the installed Chrome, with a display and the machine's GPU (`web/playwright.perf.config.ts`);
-3. plays a scripted 60 s Game in 1080p, then in 4K, and reads the debug overlay (`?debug`): p50, p99, frames over 16.7 ms and dropped Engine Events;
+3. plays a scripted 60 s Performance in 1080p, then in 4K, with Euphoria turned on in every 8 s block, and reads the debug overlay (`?debug`): p50, p99, frames over 16.7 ms and dropped Engine Events;
 4. prints a table to copy into the PR, and writes `web/test-results/perf.json`.
 
-Do not hide or minimise Chrome during the measurement: a hidden tab slows down `requestAnimationFrame`. The 1080p target (60 frames per second, p99 under 16.7 ms) is checked without stopping the run; 4K is only recorded. If the target is missed, look first at what the game drops on a slow machine (ADR 0022): the afterglow, then the bloom resolution. The measurement must include Euphoria, the most expensive moment. The screen's refresh rate caps the frame rate: on a 144 Hz screen, `requestAnimationFrame` gives 144.
+Do not hide or minimise Chrome during the measurement: a hidden tab slows down `requestAnimationFrame`. The 1080p target (60 frames per second, p99 under 16.7 ms) is checked without stopping the run; 4K is only recorded. If the target is missed, look first at what the game drops on a slow machine (ADR 0022): the afterglow, then the bloom resolution. The script turns Euphoria on after each Euphoria Phrase, since it is the most expensive moment. The screen's refresh rate caps the frame rate: on a 144 Hz screen, `requestAnimationFrame` gives 144.
 
 The CI measures no performance: its runners have no GPU.

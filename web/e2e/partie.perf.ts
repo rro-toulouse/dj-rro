@@ -46,7 +46,10 @@ for (const { nom, width, height, cible } of RESOLUTIONS) {
     const entrees = entreesDuScript(module, readFileSync(`${MIX}/script.json`, "utf8"));
     expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), entrees)).toBe(0);
 
-    await page.waitForTimeout(MESURE_MS);
+    // La mesure comprend l'Euphoria, le moment le plus cher : le multiplicateur x8 la dit active.
+    const debut = Date.now();
+    await expect(page.getByTestId("multiplicateur"), "Euphoria").toHaveText("x8", { timeout: 30_000 });
+    await page.waitForTimeout(MESURE_MS - (Date.now() - debut));
     const overlay = lireOverlay((await page.getByTestId("debug").textContent()) ?? "");
     const mesure: Mesure = {
       resolution: `${nom} (${width} × ${height})`,

@@ -26,7 +26,7 @@ import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
-import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, vibration, vibrationDesCoups, type LectureStems, type Trait } from "./traits";
+import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, vibration, vibrationDesCoups, type LectureStems, type Trait } from "./traits";
 
 /**
  * Rôle d'un objet du highway :
@@ -72,6 +72,14 @@ export interface Plan {
   notes: number[];
   effets: EffetsEcran;
 }
+
+/** L'ouverture du filtre de l'Euphoria et la teinte du Rewind à une frame, de 0 à 1 (euphorie.ts). */
+export interface Niveaux {
+  euphorie: number;
+  rembobinage: number;
+}
+
+const SANS_NIVEAUX: Niveaux = { euphorie: 0, rembobinage: 0 };
 
 const BLANC = new ThemeColor(1, 1, 1);
 /** Un Fil terni par une Note ratée tire vers ce gris et perd cette part de son éclat. */
@@ -181,7 +189,8 @@ export class PlanHighway {
 
   /** Le plan pour une Song Position, un offset vidéo et une position du Crossfader. Avec
    * `feedback`, le retour visuel des jugements à l'instant `timeSeconds` ; avec `stems`, les Fils et le
-   * Signal bougent ; avec `alignement`, le départ d'une Partie. */
+   * Signal bougent ; avec `alignement`, le départ d'une Partie ; `niveaux`, l'Euphoria et le
+   * Rewind. */
   composer(
     songPositionFrames: number,
     videoOffsetUs: number,
@@ -190,13 +199,14 @@ export class PlanHighway {
     timeSeconds: number,
     stems: LectureStems | null = null,
     alignement: Alignement | null = null,
+    niveaux: Niveaux = SANS_NIVEAUX,
   ): Plan {
     const affichee = HighwayLayout.displayPosition(songPositionFrames, videoOffsetUs);
     if (alignement) {
       return this.aligner(affichee, alignement, stems);
     }
     const plan: Plan = { placements: [], traits: [], notes: [], effets: SANS_EFFETS };
-    const ambiance = NoteSlots.mood(feedback?.euphoria ?? false, feedback?.rewinding ?? false);
+    const ambiance = NoteSlots.mood(feedback?.rewinding ?? false);
     this.items.length = 0;
     this.layout.visible(this.notes, this.zones, affichee, this.items, this.track);
     const zonesHabillees = new Set<number>();
@@ -237,18 +247,18 @@ export class PlanHighway {
     plan.placements.push(
       this.marqueur("crossfader", "SM_Crossfader", posePoint(this.layout.crossfaderX(crossfaderPosition), 0.15, 0, 0.3), BLANC, this.theme.markerGlow),
     );
-    this.dessiner(affichee, crossfaderPosition, feedback, timeSeconds, stems, plan.traits);
+    this.dessiner(affichee, crossfaderPosition, feedback, timeSeconds, stems, niveaux.euphorie, plan.traits);
     this.eclats(feedback, timeSeconds, affichee, plan.placements);
     if (feedback) {
-      plan.effets = this.effets(feedback, timeSeconds, affichee, stems?.calme ?? false, plan.traits);
+      plan.effets = this.effets(feedback, timeSeconds, affichee, stems?.calme ?? false, niveaux, plan.traits);
     }
     return plan;
   }
 
   /** Les étincelles des coups récents, et ce qu'ils font à l'image : ondes de choc et glitch, qu'un
    * mouvement réduit supprime. */
-  private effets(feedback: HighwayFeedback, t: number, affichee: number, calme: boolean, sortie: Trait[]): EffetsEcran {
-    const effets: EffetsEcran = { ondes: [], glitch: calme ? 0 : feedback.glitch(t) };
+  private effets(feedback: HighwayFeedback, t: number, affichee: number, calme: boolean, niveaux: Niveaux, sortie: Trait[]): EffetsEcran {
+    const effets: EffetsEcran = { ondes: [], glitch: calme ? 0 : feedback.glitch(t), ...niveaux, pulsation: feedback.beatPulse(t), calme };
     for (const coup of feedback.coups(t)) {
       const lane = FILS.find((l) => l === coup.lane);
       if (!lane) {
@@ -362,6 +372,7 @@ export class PlanHighway {
     feedback: HighwayFeedback | null,
     t: number,
     stems: LectureStems | null,
+    euphorie: number,
     sortie: Trait[],
   ): void {
     const pulsation = feedback?.beatPulse(t) ?? 0;
@@ -372,10 +383,7 @@ export class PlanHighway {
     for (const lane of FILS) {
       const ages = coups.filter((c) => c.lane === lane).map((c) => c.age);
       const terne = feedback?.terne(lane, t) ?? 0;
-      let couleur = this.theme.lane(lane);
-      if (feedback?.euphoria) {
-        couleur = melanger(couleur, this.theme.euphoriaColor, 0.5);
-      }
+      const couleur = this.theme.lane(lane);
       const part = PART_COUPEE + (1 - PART_COUPEE) * gainDeCoupe(lane, crossfader);
       this.layout.wire(lane, this.track, affichee, this.trace);
       this.layout.wireSegments(this.trace, lane === "red" ? [] : this.zones, affichee, this.segmentsFil);
@@ -384,7 +392,12 @@ export class PlanHighway {
       const desCoups = vibrationDesCoups(lane, ages, feedback?.tenue(lane) ?? false, t, stems?.calme ?? false, this.config.length);
       const vibre = duStem && desCoups ? (z: number) => duStem(z) + desCoups(z) : (duStem ?? desCoups);
       const teinte = terne > 0 ? melanger(couleur, GRIS, terne) : couleur;
+      const debut = sortie.length;
       traitsDuFil(lane, this.segmentsFil, arriere, teinte, eclat * part * (1 - PART_TERNIE * terne), this.theme, sortie, vibre, eclair(ages));
+      if (euphorie > 0) {
+        const brins = { ouverture: euphorie, pulsation, secondes: t, calme: stems?.calme ?? false };
+        traitsDesBrins(sortie.slice(debut), couleur, this.theme.euphoriaColor, brins, sortie);
+      }
       if (stems?.signal) {
         traitsDuSignal(lane, stems, this.config.length, this.theme.lane(lane), sortie);
       }
@@ -438,7 +451,7 @@ export class PlanHighway {
 function eclatDesPistes(feedback: HighwayFeedback | null, t: number): number {
   const eclat = 1 + 1.5 * (feedback?.beatPulse(t) ?? 0);
   if (feedback?.euphoria) {
-    return eclat * 4;
+    return eclat * 1.5;
   }
   return feedback?.rewinding ? eclat * 0.3 : eclat;
 }

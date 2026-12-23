@@ -11,6 +11,7 @@ describe("reglagesDeLaPage", () => {
       demo: false,
       timeline: null,
       instant: null,
+      euphorie: false,
       theme: "neon",
       debug: false,
       test: false,
@@ -25,6 +26,7 @@ describe("reglagesDeLaPage", () => {
       demo: true,
       timeline: null,
       instant: null,
+      euphorie: false,
       theme: "sober",
       debug: true,
       test: true,
@@ -49,6 +51,10 @@ describe("reglagesDeLaPage", () => {
 
   it("un instant fige la démonstration à ce temps depuis le début de la lecture (images de référence)", () => {
     expect(reglagesDeLaPage("?instant=2.5")).toMatchObject({ demo: true, instant: 2.5 });
+  });
+
+  it("euphorie met la démonstration en Euphoria (image de référence)", () => {
+    expect(reglagesDeLaPage("?instant=8.25&euphorie")).toMatchObject({ demo: true, instant: 8.25, euphorie: true });
   });
 
   it("un instant illisible est ignoré", () => {

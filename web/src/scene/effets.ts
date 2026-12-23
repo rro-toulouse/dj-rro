@@ -15,14 +15,22 @@ export interface Onde {
   force: number;
 }
 
-/** Ce qu'un coup ou un raté fait à l'image entière : la page l'applique après le rendu. */
+/** Ce que les coups, les ratés, l'Euphoria et le Rewind font à l'image entière : la page
+ * l'applique après le rendu. */
 export interface EffetsEcran {
   ondes: Onde[];
   /** De 0 à 1. */
   glitch: number;
+  /** L'ouverture du filtre de l'Euphoria et la teinte du Rewind, de 0 à 1. */
+  euphorie: number;
+  rembobinage: number;
+  /** La pulsation du dernier temps, de 0 à 1 : la lueur de l'horizon respire avec elle. */
+  pulsation: number;
+  /** Le joueur préfère moins d'animations : le filtre apparaît en fondu, sans anneau. */
+  calme: boolean;
 }
 
-export const SANS_EFFETS: EffetsEcran = { ondes: [], glitch: 0 };
+export const SANS_EFFETS: EffetsEcran = { ondes: [], glitch: 0, euphorie: 0, rembobinage: 0, pulsation: 0, calme: false };
 
 /** Étincelles d'un coup : autour de la ligne de frappe, puis le long du Fil. */
 const RADIALES = 24;
