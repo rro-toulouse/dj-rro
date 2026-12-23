@@ -816,7 +816,7 @@ export class Jeu {
         this.jouer(s);
       }
       const tick = s.partie.tick();
-      s.hud.maj(tick.resultats, s.partie.etat);
+      s.hud.maj(tick.resultats, s.partie.etat, { dt, temps: tick.temps, pause: s.partie.enPause });
       s.bilan.maj(tick.resultats, s.partie.etat);
       s.lumiere.maj(this.appareils.actif, s.partie.etat);
       const etat = s.pilote.etat(tick, s.partie.etat);

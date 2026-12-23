@@ -33,6 +33,8 @@ describe("Hud", () => {
       multiplicateur: 1,
       rewind: 0,
       rewindMax: REWIND_MAX_CHARGES,
+      crans: 0,
+      rappel: false,
       euphoria: 0,
       jauge: 0,
       euphoriaMax: EUPHORIA_MAX_SEGMENTS,
@@ -76,6 +78,89 @@ describe("Hud", () => {
     expect(hud.vue().jugement).toBe("partie.jugement.perfect");
     hud.maj([r(P.RESULT_HOLD_BROKEN)], etat());
     expect(hud.vue().jugement).toBe("partie.jugement.holdBroken");
+  });
+});
+
+describe("Rewind Charge dans le HUD", () => {
+  const PRETE = { rewindCharges: 1 };
+  /** Un HUD dont la série vaut 5, avec une Rewind Charge prête. */
+  const enSerie = () => {
+    const hud = new Hud();
+    hud.maj([r(P.RESULT_PERFECT)], etat({ ...PRETE, streak: 5 }));
+    return hud;
+  };
+
+  it.each([
+    ["Miss", P.RESULT_MISS],
+    ["Stray", P.RESULT_STRAY],
+  ])("rappelle la charge pendant 3 s quand un %s casse la série", (_, kind) => {
+    const hud = enSerie();
+    expect(hud.vue().rappel).toBe(false);
+    hud.maj([r(kind)], etat(PRETE));
+    expect(hud.vue().rappel).toBe(true);
+    hud.maj([], etat(PRETE), { dt: 2_900 });
+    expect(hud.vue().rappel).toBe(true);
+    hud.maj([], etat(PRETE), { dt: 100 });
+    expect(hud.vue().rappel).toBe(false);
+  });
+
+  it("ne rappelle rien sans charge, ni après une Note tenue rompue", () => {
+    const sans = new Hud();
+    sans.maj([], etat({ streak: 5 }));
+    sans.maj([r(P.RESULT_MISS)], etat());
+    expect(sans.vue().rappel).toBe(false);
+    const rompue = enSerie();
+    rompue.maj([r(P.RESULT_HOLD_BROKEN)], etat({ ...PRETE, streak: 5 }));
+    expect(rompue.vue().rappel).toBe(false);
+  });
+
+  it("attend une nouvelle Note réussie avant un autre rappel", () => {
+    const hud = enSerie();
+    hud.maj([r(P.RESULT_MISS)], etat(PRETE));
+    // Un raté de plus ne prolonge pas le rappel, et n'en refait pas un.
+    hud.maj([r(P.RESULT_MISS)], etat(PRETE), { dt: 2_000 });
+    hud.maj([r(P.RESULT_STRAY)], etat(PRETE), { dt: 1_000 });
+    expect(hud.vue().rappel).toBe(false);
+    hud.maj([r(P.RESULT_GOOD)], etat({ ...PRETE, streak: 1 }));
+    hud.maj([r(P.RESULT_MISS)], etat(PRETE));
+    expect(hud.vue().rappel).toBe(true);
+  });
+
+  it("voit une série qui commence, casse et reprend dans le même tick", () => {
+    const hud = new Hud();
+    hud.maj([], etat(PRETE));
+    hud.maj([r(P.RESULT_PERFECT), r(P.RESULT_MISS), r(P.RESULT_PERFECT)], etat({ ...PRETE, streak: 1 }));
+    expect(hud.vue().rappel).toBe(true);
+  });
+
+  it("retire le rappel dès que le Rewind part, et n'en montre aucun dans le passage rejoué", () => {
+    const hud = enSerie();
+    hud.maj([r(P.RESULT_MISS)], etat(PRETE));
+    hud.maj([], etat());
+    expect(hud.vue()).toMatchObject({ rappel: false, rewind: 0 });
+    // Le Miss d'un passage rejoué ne touche pas à la série.
+    const rejoue = enSerie();
+    rejoue.maj([r(P.RESULT_MISS)], etat({ ...PRETE, streak: 5, replaying: true }));
+    expect(rejoue.vue().rappel).toBe(false);
+  });
+
+  it("oublie le rappel à la pause : il ne revient pas à la reprise", () => {
+    const hud = enSerie();
+    hud.maj([r(P.RESULT_MISS)], etat(PRETE));
+    hud.maj([], etat(PRETE), { pause: true });
+    hud.maj([], etat(PRETE));
+    expect(hud.vue().rappel).toBe(false);
+  });
+
+  it("le disque avance d'un cran par temps, tant que la charge est prête", () => {
+    const hud = new Hud();
+    hud.maj([], etat(), { temps: 4 });
+    expect(hud.vue().crans).toBe(0);
+    hud.maj([], etat(PRETE), { temps: 1 });
+    hud.maj([], etat({ ...PRETE, euphoriaActive: true }), { temps: 2 });
+    expect(hud.vue().crans).toBe(3);
+    hud.maj([], etat(), { temps: 1 });
+    expect(hud.vue().crans).toBe(3);
   });
 });
 
