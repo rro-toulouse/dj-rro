@@ -1,13 +1,14 @@
 // Retour visuel du jeu (PRD M8, #191) : ce
 // que le highway montre selon les jugements de chaque frame, sur la Note qu'ils désignent. Une Note
 // réussie disparaît dans un éclat sur sa Lane ; une Note tenue brille jusqu'à sa fin ; une Note
-// manquée ou cassée s'éteint en continuant de défiler. Chaque temps (Beat) donne une pulsation ;
+// manquée ou cassée s'éteint en continuant de défiler. Un geste du Crossfader n'a pas de Lane : il ne
+// donne ni coup, ni éclat, ni Fil terni. Chaque temps (Beat) donne une pulsation ;
 // l'Euphoria et le Rewind sont relayés. Les temps sont en secondes, d'une horloge quelconque qui ne
 // recule pas. Une Euphoria Phrase que le Judge dit ratée est retenue par son index de Zone (N7, #364).
 
 import { CrossfadeTrack } from "./crossfade-track";
 import * as EuphoriaGlyph from "./euphoria-glyph";
-import { isHeld, type Lane, type Note, type Zone } from "./timeline";
+import { isHeld, surUneLane, type Lane, type Note, type Zone } from "./timeline";
 
 /** Type d'un jugement. `stray` : appui sur un bouton de Lane sans Note à jouer. */
 export type JudgeResultKind = "perfect" | "good" | "miss" | "stray" | "hold-complete" | "hold-broken";
@@ -116,7 +117,7 @@ export class HighwayFeedback {
             break;
           }
           this.frapper(i, timeSeconds);
-          if (isHeld(this.notes[i])) {
+          if (surUneLane(this.notes[i]) && isHeld(this.notes[i])) {
             this.etats[i] = "tenue";
           } else {
             this.reussir(i, timeSeconds);
@@ -129,7 +130,9 @@ export class HighwayFeedback {
         case "miss":
         case "hold-broken":
           this.etats[i] = "eteinte";
-          this.rates.set(this.notes[i].lane, timeSeconds);
+          if (surUneLane(this.notes[i])) {
+            this.rates.set(this.notes[i].lane, timeSeconds);
+          }
           this.rate = timeSeconds;
           break;
       }
@@ -143,6 +146,9 @@ export class HighwayFeedback {
   }
 
   private frapper(i: number, timeSeconds: number): void {
+    if (!surUneLane(this.notes[i])) {
+      return;
+    }
     const { lane } = this.notes[i];
     this.frappes.push({ lane, note: i, t: timeSeconds });
     this.rates.delete(lane);
@@ -174,7 +180,9 @@ export class HighwayFeedback {
 
   private reussir(i: number, timeSeconds: number): void {
     this.etats[i] = "reussie";
-    this.eclats.set(this.notes[i].lane, timeSeconds);
+    if (surUneLane(this.notes[i])) {
+      this.eclats.set(this.notes[i].lane, timeSeconds);
+    }
   }
 
   /** Aspect de la Note `noteIndex`. */
