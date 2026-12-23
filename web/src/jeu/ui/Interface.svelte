@@ -44,6 +44,10 @@
   }
 </script>
 
+<!-- Le HUD vient avant : le voile de la pause est peint par-dessus. -->
+{#if vue.ecran === "partie"}
+  <Hud vue={vue.hud} pause={vue.pause} />
+{/if}
 <div class="signal" bind:this={racine}>
   {#if vue.ecran === "titre"}
     <Titre entrer={actions.entrer} />
@@ -68,9 +72,6 @@
     <Pause {actions} />
   {/if}
 </div>
-{#if vue.ecran === "partie"}
-  <Hud vue={vue.hud} />
-{/if}
 {#if vue.debug}
   <Debug vue={vue.debug} />
 {/if}
