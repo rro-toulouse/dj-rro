@@ -168,7 +168,7 @@ describe("EcranReglages", () => {
     const vue = e.vue();
     expect(ecrite(vue.touches[0])).toEqual({ action: "green", nom: "Bouton Green", touche: "Q", enCapture: false });
     expect(vue.touches.find((t) => t.action === "scratchAvant")?.touche).toBe("ArrowUp");
-    expect(vue.touches).toHaveLength(8);
+    expect(vue.touches).toHaveLength(9);
   });
 
   it("remappe par capture, échange en cas de conflit et garde le mapping dans les réglages", async () => {

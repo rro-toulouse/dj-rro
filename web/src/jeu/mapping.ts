@@ -15,6 +15,7 @@ export const ACTIONS = [
   "crossfaderDroite",
   "scratchAvant",
   "scratchArriere",
+  "rewind",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
@@ -26,7 +27,7 @@ export type Mapping = Readonly<Record<Action, string>>;
 export const TOUCHE_PAUSE = "Escape";
 
 /** Le mapping de M7b : A S D pour les boutons de Lane, Espace pour l'Euphoria, ← → pour le
- * Crossfader, ↑ ↓ pour la platine. */
+ * Crossfader, ↑ ↓ pour la platine ; et R pour le Rewind (#71). */
 export const MAPPING_PAR_DEFAUT: Mapping = Object.freeze({
   green: "KeyA",
   red: "KeyS",
@@ -36,6 +37,7 @@ export const MAPPING_PAR_DEFAUT: Mapping = Object.freeze({
   crossfaderDroite: "ArrowRight",
   scratchAvant: "ArrowUp",
   scratchArriere: "ArrowDown",
+  rewind: "KeyR",
 });
 
 /** Le nom de chaque action à l'écran. */
@@ -48,6 +50,7 @@ export const NOMS_ACTIONS = {
   crossfaderDroite: "reglages.action.crossfaderDroite",
   scratchAvant: "reglages.action.scratchAvant",
   scratchArriere: "reglages.action.scratchArriere",
+  rewind: "reglages.action.rewind",
 } as const satisfies Record<Action, Cle>;
 
 /** Donne `code` à `action`. L'action qui l'avait prend l'ancienne touche de `action` : les deux
@@ -66,8 +69,9 @@ export function remapper(mapping: Mapping, action: Action, code: string): Mappin
 }
 
 /** Le mapping gardé, relu : une action absente prend sa touche par défaut, une action inconnue est
- * ignorée. Une valeur illisible, Échap ou deux actions sur la même touche rendent le mapping par
- * défaut. */
+ * ignorée. Dans un mapping d'avant la touche Rewind, le joueur garde ses touches : si R est prise, le
+ * Rewind a Retour arrière. Une valeur illisible, Échap ou deux actions sur la même touche rendent le
+ * mapping par défaut. */
 export function mappingLu(brut: unknown): Mapping {
   if (typeof brut !== "object" || brut === null || Array.isArray(brut)) {
     return MAPPING_PAR_DEFAUT;
@@ -81,6 +85,9 @@ export function mappingLu(brut: unknown): Mapping {
       }
       lu[action] = code;
     }
+  }
+  if (!("rewind" in brut) && ACTIONS.some((a) => a !== "rewind" && lu[a] === lu.rewind)) {
+    lu.rewind = "Backspace";
   }
   return new Set(Object.values(lu)).size === ACTIONS.length ? lu : MAPPING_PAR_DEFAUT;
 }

@@ -23,6 +23,10 @@ export type { CiblePlatine } from "./input-devices";
  * normale, au-delà du seuil de ScratchMotion (0,15) et loin du geste de Rewind (−1). */
 export const VITESSE_SCRATCH = 0.4;
 
+/** Vitesse de la touche Rewind, en tours/s : sous le seuil du geste (−1), que le moteur reconnaît au
+ * bout de 100 ms, comme à la platine. */
+export const VITESSE_REWIND = -1.5;
+
 /** Bits des boutons du Turntable State (EtatPlatine). */
 const BOUTONS: Partial<Record<Action, number>> = { green: 1, red: 2, blue: 4, euphoria: 8 };
 
@@ -115,7 +119,8 @@ export class Clavier {
     }
     const etat: EtatPlatine = {
       buttons,
-      platterSpeed: (a("scratchAvant") - a("scratchArriere")) * this.vitesse,
+      // Tenue, la touche Rewind l'emporte sur ↑ et ↓.
+      platterSpeed: a("rewind") ? VITESSE_REWIND : (a("scratchAvant") - a("scratchArriere")) * this.vitesse,
       crossfader: a("crossfaderDroite") - a("crossfaderGauche"),
       effectsDial: 0,
     };
