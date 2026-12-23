@@ -7,7 +7,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { IDBFactory } from "fake-indexeddb";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Bibliotheque } from "../../src/bibliotheque/bibliotheque";
 import { validerMix } from "../../src/bibliotheque/validation";
 import {
@@ -25,6 +25,7 @@ import {
   type PassagePlaylist,
   type Score,
 } from "../../src/sauvegarde/stockage";
+import { etapeDuNavigateur, Qualite } from "../../src/art/qualite";
 import { REGLAGES, ReglagesJoueur } from "../../src/reglages/reglages";
 import { Disque } from "../bibliotheque/opfs-memoire";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
@@ -145,6 +146,29 @@ describe("exporterSauvegarde", () => {
     const b = await profil();
     await appliquerSauvegarde(b.stockage, b.bibliotheque, await lireSauvegarde(zip, lecture), "fusion");
     expect((await ReglagesJoueur.charger(b.stockage)).nettete).toBe("moyenne");
+  });
+
+  it("n'emporte pas l'étape de qualité : elle décrit la machine (ADR 0017)", async () => {
+    const valeurs = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (cle: string) => valeurs.get(cle) ?? null,
+      setItem: (cle: string, valeur: string) => valeurs.set(cle, valeur),
+    });
+    try {
+      const avant = contenu(await exporterSauvegarde(a.stockage, null));
+      const qualite = new Qualite(null, etapeDuNavigateur);
+      for (let i = 0; i < 60; i++) {
+        qualite.mesurer(30);
+      }
+      expect(valeurs.size).toBe(1);
+
+      const zip = contenu(await exporterSauvegarde(a.stockage, null));
+
+      expect(Object.keys(zip)).toEqual(Object.keys(avant));
+      expect(zip["reglages.json"]).toEqual(avant["reglages.json"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("écrit les Playlists et leurs Passages dans playlists.json", async () => {

@@ -114,6 +114,34 @@ test("une Partie commence en netteté haute, puis baisse sur une machine lente",
   expect(demandes).toEqual([4, 2]);
 });
 
+test("l'étape atteinte survit au rechargement, et la netteté de l'URL l'ignore", async ({ page }) => {
+  await jouerAuRalenti(page, "");
+  await expect(page.getByTestId("debug")).toContainText(/Qualité lâchée : [1-6] \/ 6/, { timeout: 30_000 });
+  const lireAuto = async (adresse: string) => {
+    await page.goto(adresse);
+    await page.getByRole("button", { name: "Réglages" }).click();
+    await page.getByRole("button", { name: "Image", exact: true }).click();
+    return page.getByTestId("nettete").locator("option").first().textContent();
+  };
+  expect(await lireAuto("/?test&debug")).toMatch(/^Auto \((Moyenne|Basse)\)$/);
+  expect(await lireAuto("/?test&debug&nettete=haute")).toBe("Auto (Haute)");
+});
+
+test("une Partie finie sans baisse fait remonter d'une étape", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("dj-rro.etapeQualite", "6"));
+  await page.goto("/?test&debug");
+  await importerDossier(page, MIX);
+  await page.getByRole("button", { name: "Jouer" }).click();
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  // Des frames de plus d'une seconde, que la mesure ignore : aucune baisse, quelle que soit la machine du test.
+  await page.evaluate(() => {
+    const suivante = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => window.setTimeout(() => suivante(f), 1_100);
+  });
+  await expect(page.getByTestId("fin")).toBeVisible({ timeout: 60_000 });
+  expect(await page.evaluate(() => localStorage.getItem("dj-rro.etapeQualite"))).toBe("5");
+});
+
 test("une netteté forcée ne baisse pas sur une machine lente, les effets si", async ({ page }) => {
   await jouerAuRalenti(page, "&nettete=haute");
   // La première baisse suffit : en Auto, c'est celle de la netteté.

@@ -35,3 +35,5 @@ Source: grill of the web port and publication (2026-12-07).
 - **Playlists.** The `playlists` store and the Playlist Runs store (`passagesPlaylist`) arrive through the v1 → v2 migration. A Playlist references Mix Fingerprints, not Chart Fingerprints, because its Difficulty is chosen at launch. A Playlist Run references its Performances by their identifier: the scores stay in `scores`, and each Performance keeps its Recording.
 
 **Amendment of 2026-12-22 (ADR 0022)**: there are no skin packs to store, since Skins are given up.
+
+**Amendment of 2026-12-23 (ADR 0022)**: one exception to the rejection of `localStorage`. The step reached on the scale of slow machines is kept there: a single number, read synchronously before the first frame. It describes the machine, not a preference of the player, so it stays out of IndexedDB and of the zip export: a save imported on another machine must not bring it along.

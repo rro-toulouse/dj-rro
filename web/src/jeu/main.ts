@@ -8,7 +8,7 @@ import { mount } from "svelte";
 import { AmbientLight, Color, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Object3D } from "three";
 import { chargerAsset } from "../art/assets";
 import { creerPostTraitement } from "../art/bloom";
-import { Qualite } from "../art/qualite";
+import { etapeDuNavigateur, Qualite } from "../art/qualite";
 import { HighwayFraming } from "../highway/highway-framing";
 import { Theme } from "../highway/theme";
 import { lireTimeline, type Timeline } from "../highway/timeline";
@@ -92,7 +92,8 @@ async function lancer(): Promise<void> {
     return jeu;
   }
 
-  const qualite = new Qualite(reglages.nettete);
+  // La démonstration et la netteté de l'URL ne disent rien de la machine : l'étape gardée ne les concerne pas.
+  const qualite = new Qualite(reglages.nettete, reglages.demo || reglages.nettete !== null ? null : etapeDuNavigateur);
   nettete(qualite.nettete);
   /** Le bloom à la résolution que la machine tient ; `composer.setSize` le remet à la pleine. */
   function reduireBloom(): void {
@@ -104,6 +105,12 @@ async function lancer(): Promise<void> {
     // Le repère de Unity du plan : Z retourné (repere.ts).
     const p = new Vector3(x, 0, -z).project(camera);
     return { u: (p.x + 1) / 2, v: (p.y + 1) / 2 };
+  }
+  /** Applique l'étape de qualité où le jeu vient d'arriver. */
+  function changerEtape(): void {
+    nettete(qualite.nettete);
+    reduireBloom();
+    jeu.signal = qualite.signal;
   }
   let rendu: number | null = null;
   /** Le rendu d'une frame de la scène, `secondes` après la précédente (`null` : image figée, sans
@@ -126,9 +133,7 @@ async function lancer(): Promise<void> {
   function rendrePartie(): void {
     const maintenant = performance.now();
     if (rendu !== null && qualite.mesurer(maintenant - rendu)) {
-      nettete(qualite.nettete);
-      reduireBloom();
-      jeu.signal = qualite.signal;
+      changerEtape();
     }
     // Bornée : après un menu, l'ancienne traînée s'est éteinte.
     rendreScene(rendu === null ? null : Math.min(0.25, (maintenant - rendu) / 1000), maintenant / 1000);
@@ -181,8 +186,15 @@ async function lancer(): Promise<void> {
   let ui: InterfaceMontee | null = null;
   const partie = new Jeu(
     {
-      scene: (timeline, enveloppes, recommence) =>
-        nouvelleScene(timeline, enveloppes, { ondes: signal.instantane(), aspect: () => camera.aspect, recommence }),
+      scene: (timeline, enveloppes, recommence) => {
+        qualite.commencer();
+        return nouvelleScene(timeline, enveloppes, { ondes: signal.instantane(), aspect: () => camera.aspect, recommence });
+      },
+      finie: () => {
+        if (qualite.finir()) {
+          changerEtape();
+        }
+      },
       rendre: () => {
         signal.interrompre();
         rendrePartie();

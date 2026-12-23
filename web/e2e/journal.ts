@@ -56,7 +56,22 @@ export async function journalHorsLigne(suspendu: number): Promise<Releve> {
   return releve;
 }
 
-const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** 0,2 s d'Output Clock, en frames. */
+const DUREE = 9_600;
+
+/** Le premier snapshot dont l'Output Clock atteint `horloge`. Sur une machine chargée, le rendu peut tarder à
+ * démarrer, et une lecture tomber pendant une publication : elle est alors à refaire. */
+async function snapshotA(moteur: MoteurWeb, horloge: number): Promise<Snapshot> {
+  const limite = performance.now() + 20_000;
+  while (performance.now() < limite) {
+    const snap = moteur.snapshot();
+    if (snap !== null && snap.outputClock >= horloge) {
+      return snap;
+    }
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  throw new Error(`Output Clock ${horloge} jamais atteinte`);
+}
 
 /** AudioContext temps réel : Play, 0,2 s de jeu, un Input à `at` = 0, puis 0,2 s encore. */
 export async function journalTempsReel(): Promise<Releve> {
@@ -64,13 +79,12 @@ export async function journalTempsReel(): Promise<Releve> {
   await moteur.loadMix(await fichiersDuMix(MIX), 0);
   await moteur.play();
   const journal: Commande[] = [];
-  await attendre(200);
+  const avant = (await snapshotA(moteur, DUREE)).outputClock;
   vider(moteur, journal);
-  const avant = snapshot(moteur).outputClock;
   moteur.input(ETAT);
-  await attendre(200);
+  const fin = await snapshotA(moteur, avant + DUREE);
   vider(moteur, journal);
-  const releve = { avant, journal, snapshot: snapshot(moteur), perdues: moteur.journalPerdus() };
+  const releve = { avant, journal, snapshot: fin, perdues: moteur.journalPerdus() };
   moteur.fermer();
   await (moteur.contexte as AudioContext).close();
   return releve;
