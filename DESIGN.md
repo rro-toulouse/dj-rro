@@ -100,9 +100,9 @@ In the menus, a dot in a Lane colour shows which turntable button triggers a com
 
 | Token | Neon hex | Means |
 |---|---|---|
-| Crossfade | `#f9f395` | Move the Crossfader |
-| Spike | `#ffcb59` | Move the Crossfader there and back |
-| Accent | `#e189ff` | Several Lanes at once: chord link, effects Zone on all Lanes |
+| Crossfade | `#f9f395` | Everything about the Crossfader: moves, Freestyle Crossfade Zones, Forced Center Zones |
+| Spike | `#ffcb59` | Move the Crossfader there and back: the peak of the Wire |
+| Accent | `#e189ff` | Several Lanes at once: chord link, FX Zone on all Lanes |
 | Euphoria | `#ad6fff` | Euphoria Phrases, the Euphoria filter, the gauge and multiplier while it is on |
 | Rewind | `#ffa0cb` | Tint of the image during a Rewind |
 
@@ -220,29 +220,44 @@ What the player sees during a Performance, drawn with Three.js.
 - **Camera**: fixed, slightly above and behind the Hit Line, tilted down by 20°, 52° of vertical field of view. Notes take 2 s from the horizon to the Hit Line.
 - **Wires**: one luminous line per Lane. A hit makes its Wire vibrate and sends a flash up it. The Green or Blue Wire steps outwards when the Crossfader is expected on its side, and dims when the Crossfader cuts it.
 - **Hit Line**: a white line, with the three rings of the logo on each Wire, in the Lane colour lightened with white.
-- **Crossfader marker**: a small white block sliding along the Hit Line.
-- **Notes and Zones**: 24 glTF assets modelled in Blender. Nearly black solids (about `#06080c`) outlined by glowing edges, with 45° chamfers, painted from the Theme.
+- **Crossfader marker**: a small white bar sliding on its own faint rail, in front of the Hit Line.
+- **Notes**: glTF assets modelled in Blender. Pucks are nearly black solids (about `#06080c`) with a raised glowing frame and a bright bar that marks the instant to hit. Chevrons are bare strips of light lying flat on the Wires.
+- **Zones**: drawn by code, between two thin rails. Only their entry and exit bars are assets, like the gates and rails of the Euphoria Phrases. There are 16 assets in all, painted from the Theme.
 
-Shape tells the gesture, colour tells the Lane:
+Shape tells the gesture, colour tells the Lane.
 
-| Shape | Gesture |
+| Note | Gesture |
 |---|---|
-| Flat puck | Press the Lane's button |
+| Flat puck with a bright bar | Press the Lane's button |
 | Puck with a straight tail | Press and hold |
-| Chevron lying on the Wire | Scratch, away from or towards the player |
-| Double chevron with a zigzag tail | Scratch both ways, without stopping |
-| Yellow upright chevron | Move the Crossfader |
-| Orange chevron with a hook | Move the Crossfader there and back |
-| Hollow chevron | Suggested crossfade, optional |
-| Striped plate | Scratch Zone |
-| Plate with an icon | Effects dial, sample, free crossfade or centred Crossfader |
-| Violet gate and rails | Euphoria Phrase |
+| Pucks linked by a bar in the accent colour | Press together |
+| Three chevrons in a row along the Wire, the first one bright | Scratch, away from or towards the player |
+| Bright diamond with a zigzag tail | Scratch both ways, without stopping |
+| Yellow double chevron, on a sideways step of the Wire | Move the Crossfader that way |
+| Orange peak of the Wire, with no chevron | Move the Crossfader there and back |
+
+A Zone shows the control to use. Its drawing arrives with the Zone, stays on the Hit Line until the end, and most of them **follow what the player does**:
+
+| Zone | Drawing | Follows |
+|---|---|---|
+| FX Zone | Half dial with ticks, on one Lane or across the whole Hit Line | A white needle points at the value of the effects dial |
+| Sample Zone | Round button, with rings spreading from it as it arrives | The cap sinks and lights up while the button is held |
+| Scratch Zone | Record seen from above, with its grooves | A white mark turns with the Deck; the centre lights up while the button is held |
+| Freestyle Crossfade Zone | Dashed yellow line and dashed double chevrons, between wide rails; the Green and Blue Wires turn dotted | Nothing: the line suggests where to keep the Crossfader marker |
+| Forced Center Zone | A clamp: two yellow rails that close in on the centre, then open again | Two jaws hold the Crossfader marker |
+| Euphoria Phrase | Violet gate and rails | The rails and the end gate go grey when a Note is missed |
+
+So a **dashed** line always means "free" or "optional", and inside a Zone **white** marks what the player controls.
+
+![A Scratch Zone: the record on the Hit Line, and a held scratch](web/e2e/__images__/rendu-reference.e2e.ts/zone-scratch-linux.png)
+
+![An FX Zone on all Lanes: the dial and its needle](web/e2e/__images__/rendu-reference.e2e.ts/zones-effets-sample-linux.png)
 
 **Euphoria** covers the image with a light violet filter that opens as a ring from the Hit Line. It tints blacks and greys and leaves the Lane colours alone. Three strands coil around each Wire.
 
 ![A Performance in Euphoria](web/e2e/__images__/rendu-reference.e2e.ts/euphorie-linux.png)
 
-**Light**: bloom on the glowing edges only, neutral tone mapping that keeps the hues, and a short afterglow on the Wires and waves. If the machine is slow, the afterglow goes first, then the bloom resolution, then the waves.
+**Light**: bloom on the luminous lines only, neutral tone mapping that keeps the hues, and a short afterglow on the Wires and waves. If the machine is slow, the afterglow goes first, then the bloom resolution, then the waves.
 
 ## Motion
 
@@ -258,7 +273,7 @@ Movement comes from the music or from the player. Nothing moves to attract atten
 | Menu waves becoming the Wires | 1.2 s |
 | Euphoria filter | opens in 0.75 s, closes in 0.55 s |
 
-With `prefers-reduced-motion`, the waves calm down, and the shockwaves, the glitch and the animated alignment disappear. The hit flashes stay, because they inform the player.
+With `prefers-reduced-motion`, the waves calm down, and the shockwaves, the glitch, the animated alignment, the rings of the sample button and the sweep of the suggested chevrons disappear. The hit flashes stay, because they inform the player.
 
 ## Words
 
@@ -357,7 +372,7 @@ One page, dark only. A possible order:
 
 1. **Opening**: the white wordmark, one sentence, "Play" linking to <https://dj-rro.party>. The waves run across the screen.
 2. **A Performance**: a full-width video or capture of the Highway, with no frame around it.
-3. **How it plays**: three giant words, one per section: Scratch, Crossfade, Euphoria. Each has one sentence and one close-up.
+3. **How it plays**: three giant words, one per section: Scratch, Crossfade, Euphoria. Each has one sentence and one close-up: the record of a Scratch Zone, the yellow double chevron, the violet filter.
 4. **Your music**: importing a Song splits it into three Stems, in the browser. The three lines separate here.
 5. **Controllers**: keyboard, Xbox 360 turntable, Wii turntable.
 6. **Open source**: Rust, WebAssembly, no server; links to the repo and the licences.
@@ -409,12 +424,12 @@ The identity is made for black. On white, the Lane colours have a contrast of 1.
 
 | Source | Content |
 |---|---|
-| [Reference images](web/e2e/__images__/rendu-reference.e2e.ts/) | Four frozen instants of the Highway, 1280 × 720, with the HUD in French. Checked against the code by the CI |
+| [Reference images](web/e2e/__images__/rendu-reference.e2e.ts/) | Eight frozen views of the Highway, 1280 × 720, with the HUD in French: Notes, each kind of Zone, Euphoria. Checked against the code by the CI |
 | `npm run captures`, in `web/` | Every screen, in English and French, 1920 × 1080 and 3840 × 1080 |
 | `/?demo` on the dev server | A demonstration that plays by itself, handy for filming |
-| `/?instant=8.25`, with `&euphorie` or `&theme=sober` | A frozen instant, in Euphoria or in another Theme |
+| `/?instant=8.25`, with `&euphorie` or `&theme=sober` | A frozen instant, in Euphoria or in another Theme. Other good ones: 3 (Notes), 12.2 (Freestyle Crossfade Zone), 17.6 (FX Zone), 20.3 (Scratch Zone), 22.7 (Forced Center Zone) |
 
-- Captures in `web/captures/` are not in Git and go stale. **Run them again before publishing**: a purple grid or a 3D turntable means an image from before ADR 0022.
+- Captures in `web/captures/` are not in Git and go stale. **Run them again before publishing**: a purple grid or a 3D turntable means an image from before ADR 0022; striped plates or icons on the Highway mean one from before 23 December 2026.
 - Captures use test Mixes ("Judge Taps"). For a public image, prefer a Shipped Mix.
 - Keep images whole and unfiltered: no tilt, no device frame, no added glow.
 - When a Mix is heard or named, credit it as in [content/CREDITS.md](content/CREDITS.md).
