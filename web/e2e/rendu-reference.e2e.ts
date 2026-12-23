@@ -1,4 +1,4 @@
-// Images de référence du rendu (PRD M14, CA-4, ticket 6) : la démonstration figée à sept instants
+// Images de référence du rendu (PRD M14, CA-4, ticket 6) : la démonstration figée à huit instants
 // de la Timeline de démonstration, un en Euphoria (réglage `instant`), caméra fixe de M8, fenêtre de 1280 × 720 à
 // une densité de 1. Le rendu WebGL est forcé en logiciel (SwiftShader) : il ne dépend pas du GPU du
 // poste, et la tolérance couvre les écarts d'arrondi du rendu logiciel.
@@ -23,6 +23,7 @@ const INSTANTS = [
   { instant: 14, nom: "freestyle-euphoria-effet" },
   { instant: 17.6, nom: "zones-effets-sample" },
   { instant: 20.3, nom: "zone-scratch" },
+  { instant: 22.7, nom: "zone-centre-force" },
   { instant: 8.25, nom: "euphorie", reglage: "&euphorie" },
 ];
 

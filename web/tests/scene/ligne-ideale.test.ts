@@ -46,7 +46,7 @@ describe("position idéale du Crossfader", () => {
 describe("Zone de crossfade freestyle", () => {
   it("a deux rails au-delà des butées du Crossfader et ses barres, sans plaque ni icône", () => {
     const p = plan([], 9 * T);
-    expect(p.placements.filter((q) => ["zone", "icone"].includes(q.role))).toEqual([]);
+    expect(p.placements.filter((q) => q.role !== "barre" && q.role !== "crossfader")).toEqual([]);
     expect(p.placements.filter((q) => q.role === "barre")).toHaveLength(1);
     const rails = role(p.traits, "zone");
     expect(rails.map((r) => r.a.x)).toEqual([-1.85, 1.85]);

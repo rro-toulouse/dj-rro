@@ -58,13 +58,11 @@ const COEUR_ARETE = ["M_Core", "M_Edge"];
 const SLOTS_HIGHWAY: Record<string, string[]> = {
   SM_Chevron: ARETE,
   SM_ChevronDouble: COEUR,
-  SM_ChevronSpike: ARETE,
   SM_ChordLink: ARETE,
   SM_Crossfader: ["M_Crossfader"],
   SM_EuphoriaGate: CORPS_ARETE,
   SM_EuphoriaGateLow: CORPS_ARETE,
   SM_EuphoriaRail: ARETE,
-  SM_IconCentre: CORPS_ARETE,
   SM_NoteScratch: COEUR_ARETE,
   SM_NoteTap: CORPS_COEUR_ARETE,
   SM_NoteTapDiamond: CORPS_COEUR_ARETE,
@@ -74,7 +72,6 @@ const SLOTS_HIGHWAY: Record<string, string[]> = {
   SM_TailStraight: CORPS_ARETE_FOND,
   SM_TailZigzag: ARETE,
   SM_ZoneGate: ARETE,
-  SM_ZonePlate: CORPS_ARETE_FOND,
 };
 
 describe("assets exportés vers public/art", () => {
@@ -147,7 +144,7 @@ describe("silhouettes des Notes", () => {
     expect(tete.max.z).toBeGreaterThan(0);
   });
 
-  it.each(["SM_NoteScratch", "SM_ChevronDouble", "SM_Chevron", "SM_ChevronSpike"])(
+  it.each(["SM_NoteScratch", "SM_ChevronDouble", "SM_Chevron"])(
     "%s est couché : bien plus long que haut",
     async (nom) => {
       const { x, y, z } = (await boite(nom)).getSize(new Vector3());

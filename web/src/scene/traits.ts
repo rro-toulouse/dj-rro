@@ -8,7 +8,7 @@ import { HighwayLayout, type WireSegment } from "../highway/highway-layout";
 import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Tempo } from "../highway/timeline";
 
-export type RoleTrait = "fil" | "ligne" | "rail" | "anneau" | "temps" | "signal" | "etincelle" | "brin" | "zone" | "bouton" | "disque" | "cadran" | "aiguille" | "ideal" | "suggestion" | "fond";
+export type RoleTrait = "fil" | "ligne" | "rail" | "anneau" | "temps" | "signal" | "etincelle" | "brin" | "zone" | "bouton" | "disque" | "cadran" | "aiguille" | "ideal" | "suggestion" | "fond" | "mors";
 
 /** Ce qui fait bouger les Fils et le Signal à une frame : le niveau et la position, en secondes, de
  * chaque Stem. */
@@ -100,7 +100,8 @@ export function gainDeCoupe(lane: Lane, crossfader: number): number {
 }
 
 /** Les traits du Fil de `lane` : ses segments (`wireSegments`), à partir de `arriere` derrière la
- * ligne de frappe. */
+ * ligne de frappe. La pointe d'un spike a son propre éclat, `eclatSpike` : elle seule l'annonce, et
+ * doit se lire sur un Fil coupé. */
 export function traitsDuFil(
   lane: Lane,
   segments: readonly WireSegment[],
@@ -111,8 +112,9 @@ export function traitsDuFil(
   sortie: Trait[],
   vibration: Vibration | null = null,
   eclair: Eclair | null = null,
+  eclatSpike = eclat,
 ): void {
-  const poser = (a: WirePoint, b: WirePoint, teinte: ThemeColor, raccord: boolean) => {
+  const poser = (a: WirePoint, b: WirePoint, teinte: ThemeColor, raccord: boolean, vif = eclat) => {
     const morceaux = vibration || eclair ? Math.max(1, Math.ceil((b.z - a.z) / MORCEAU)) : 1;
     let depuis = a;
     for (let i = 1; i <= morceaux; i++) {
@@ -120,7 +122,7 @@ export function traitsDuFil(
       const vers = i === morceaux ? b : { z: a.z + (b.z - a.z) * t, x: a.x + (b.x - a.x) * t };
       const y = Y_FIL + (vibration?.(depuis.z) ?? 0);
       const yb = Y_FIL + (vibration?.(vers.z) ?? 0);
-      sortie.push({ role: "fil", lane, a: depuis, b: vers, y, yb, largeur: LARGEUR_FIL, couleur: teinte, eclat: eclat * (eclair?.((depuis.z + vers.z) / 2) ?? 1), raccord });
+      sortie.push({ role: "fil", lane, a: depuis, b: vers, y, yb, largeur: LARGEUR_FIL, couleur: teinte, eclat: vif * (eclair?.((depuis.z + vers.z) / 2) ?? 1), raccord });
       depuis = vers;
     }
   };
@@ -134,7 +136,7 @@ export function traitsDuFil(
     }
     // Seul un spike va en biais : ses deux flancs prennent le jeton Spike.
     const biais = Math.abs(s.b.z - s.a.z) > 1e-4 && Math.abs(s.b.x - s.a.x) > 1e-4;
-    poser(s.a, s.b, biais ? theme.spike : couleur, !s.dashed);
+    poser(s.a, s.b, biais ? theme.spike : couleur, !s.dashed, biais ? eclatSpike : eclat);
   }
 }
 

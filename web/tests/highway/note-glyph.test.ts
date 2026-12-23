@@ -23,9 +23,10 @@ describe("NoteGlyph", () => {
     expect(NoteGlyph.shape(item("scratch", 3, 3, "down"))).toBe("chevron-back");
     expect(NoteGlyph.shape(item("scratch", 3, 3, "any"))).toBe("chevron-both");
     expect(NoteGlyph.shape(item("crossfade", 3, 3))).toBe("chevron-side");
-    expect(NoteGlyph.shape(item("spike", 3, 3))).toBe("chevron-spike");
+    // Le code dessine un spike (la pointe des Fils) et une Zone.
+    expect(NoteGlyph.shape(item("spike", 3, 3))).toBeNull();
     expect(NoteGlyph.shape(item("chord", 3, 3))).toBe("link");
-    expect(NoteGlyph.shape(item("zone", 3, 8))).toBe("plate");
+    expect(NoteGlyph.shape(item("zone", 3, 8))).toBeNull();
   });
 
   it("une Note tenue a une traînée, en zigzag pour un scratch toutes directions", () => {

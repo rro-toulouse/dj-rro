@@ -10,9 +10,7 @@ import type { NoteShape } from "./theme";
  *   haut / vers le bas ;
  * - `chevron-both` : deux chevrons dos à dos en losange, scratch dans les deux sens ;
  * - `chevron-side` : double chevron couché, pointé à gauche ou à droite, crossfade ;
- * - `chevron-spike` : chevron couché à crochet de retour, spike, un aller-retour (N14) ;
- * - `link` : barre de liaison entre les Notes d'un accord ;
- * - `plate` : bande à plat, une Zone.
+ * - `link` : barre de liaison entre les Notes d'un accord.
  */
 export type GlyphShape =
   | "puck"
@@ -20,9 +18,7 @@ export type GlyphShape =
   | "chevron-back"
   | "chevron-both"
   | "chevron-side"
-  | "chevron-spike"
-  | "link"
-  | "plate";
+  | "link";
 
 /** Traînée d'une Note tenue, de sa tête à sa fin : trait droit (garder le bouton appuyé) ou zigzag
  * (scratcher sans s'arrêter). */
@@ -32,18 +28,18 @@ export type TailShape = "none" | "straight" | "zigzag";
 export const ZIGZAG_PERIOD = 1.25;
 export const ZIGZAG_AMPLITUDE = 0.2;
 
-export function shape(item: HighwayItem): GlyphShape {
+/** `null` pour ce que le code dessine : une Zone, et un spike, que la pointe des Fils annonce (N14). */
+export function shape(item: HighwayItem): GlyphShape | null {
   switch (item.kind) {
     case "scratch":
       return item.direction === "up" ? "chevron-forward" : item.direction === "down" ? "chevron-back" : "chevron-both";
     case "crossfade":
       return "chevron-side";
-    case "spike":
-      return "chevron-spike";
     case "chord":
       return "link";
+    case "spike":
     case "zone":
-      return "plate";
+      return null;
     default:
       return "puck";
   }
@@ -60,12 +56,8 @@ export function asset(glyph: GlyphShape, noteShape: NoteShape): string {
       return "SM_ChevronDouble";
     case "chevron-side":
       return "SM_Chevron";
-    case "chevron-spike":
-      return "SM_ChevronSpike";
     case "link":
       return "SM_ChordLink";
-    case "plate":
-      return "SM_ZonePlate";
     default:
       return noteShape === "diamond" ? "SM_NoteTapDiamond" : noteShape === "tall" ? "SM_NoteTapTall" : "SM_NoteTap";
   }

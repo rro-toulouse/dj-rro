@@ -39,7 +39,7 @@ The tokens are those of `Theme`: `Green`, `Red`, `Blue`, `Crossfade`, `Spike`, `
   - Width: 0.025 m, or 0.015 m on parts smaller than 0.3 m.
   - They are flush with the surface, raised slightly by 0.003 m to avoid z-fighting.
 - Only **silhouette** edges light up: the outline seen from above and the top outline. Inner edges stay in `M_Body`, otherwise the bloom crushes the shape.
-- **Notes** (N1 to N5, N14, N16) follow the chosen prototype instead: raised strips, 0.035 to 0.075 m wide and 0.04 to 0.05 m high (0.03 m on the upright pucks). The height matters as much as the width: far away, a strip lying across is only seen by its side.
+- **Notes** (N1 to N5) follow the chosen prototype instead: raised strips, 0.035 to 0.075 m wide and 0.04 to 0.05 m high (0.03 m on the upright pucks). The height matters as much as the width: far away, a strip lying across is only seen by its side.
 - **Chamfers** at 45°, single segment. No rounding.
 
 ### 1.4 Budgets
@@ -222,14 +222,12 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 
 ### N12 — Crossfader forced to centre (23)
 
-- **Gesture**: keep the Crossfader **in the centre** for the whole Zone.
-- **Assets**: `SM_ZonePlate` (N6) on the Red Lane, `SM_IconCentre`.
-- **Shape of the icon**: `SM_IconCentre` has the same placement and scale as the other icons.
-  - A central vertical 0.08 × 0.70 m bar in `M_Edge`.
-  - Two small 0.30 m chevrons, one on each side, that **point towards the bar** ("> | <"). They are in `M_Body`, with their edges in `M_Edge`.
+- **Gesture**: none. The engine holds the Crossfader in the centre for the whole Zone (`docs/engine.md` §3.2). At the exit the player's own position applies again, so it is better to have it back in the centre.
+- **Drawn by code** (`web/src/scene/etau.ts`), with no plate, no icon and no bars.
+- **Shape**: a **clamp**. Two rails start 0.25 m outside the stops of the Crossfader (X = ±1.85), close in to X = ±0.36 over the 1.8 m before the entry, stay tight during the Zone, and open again over the 1.8 m after the exit.
+- **Behaviour**: during the Zone, two jaws hold the Crossfader marker on its rail.
 - **Materials**: `Crossfade` token.
-- **Variants**: the Wires stay straight during the Zone (PRD M9 §2.1). The code handles this, with no extra asset.
-- **Gap with what exists**: the icon is new. Today, the Zone is only a plate.
+- **Variants**: the Wires stay straight during the Zone (PRD M9 §2.1).
 
 ---
 
@@ -242,15 +240,12 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 ### N14 — Crossfade spike Green / Blue / centre (27, 28, 29)
 
 - **Gesture**: a quick **back-and-forth** of the Crossfader to the target position, in 1/32 to 1/16 of a bar, then back to the starting position.
-- **Asset**: `SM_ChevronSpike`.
-- **Shape of the wire**: a **triangular spike**. The wire leaves its place at a slant, then comes back at a slant, with no plateau. The code draws it, with a bright point at the tip.
-- **Shape of the chevron**: `SM_ChevronSpike` keeps the first chevron of `SM_Chevron`; a **return hook** replaces the second one.
-  - The hook is a 0.36 m arm, folded back at 135°, that says "and come back".
-  - It lies flat, with the same placement and strips as N5, all in `M_Edge`.
-- **Materials**: `Spike` token, for the chevron and for the tip. The wire keeps the colour of its Lane.
+- **Drawn by code**, with no asset and no chevron: the peak of the Wires announces the spike alone.
+- **Shape**: a **triangular spike**. The Wire leaves its place at a slant, then comes back at a slant, with no plateau. Green and Blue both make it when both have to move.
+- **Materials**: `Spike` token on the two slants. They keep their full glow on a Wire dimmed by the Crossfader.
 - **Variants**:
-  - **Centre spike (29)**: it always starts from one side. The spike forms an **inward notch** and the chevron points towards the centre.
-  - **High contrast**: the slanted spike (no plateau) and the return hook are enough to tell a spike from a crossfade, without colour.
+  - **Centre spike (29)**: it always starts from one side. The spike forms an **inward notch**.
+  - **High contrast**: the slant (no plateau) is enough to tell a spike from a crossfade, without colour.
 
 ---
 
@@ -288,11 +283,8 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 | `SM_WireSegment`, `SM_WireJoint`, `SM_Lane`, `SM_HitLine` | none | Replaced by code (ADR 0022) |
 | `SM_Booth`, `SM_Turntable` | none | Removed from the game (ADR 0022) |
 | `SM_Chevron` | N5 | Done, shape of the prototype |
-| `SM_ChevronSpike` | N14 | Done, flat like N5 |
-| `SM_ZonePlate` | N12 | New |
-| `SM_ZoneGate` | N6, N8, N9, N10, N11, N12 | New |
-| `SM_ZoneStripe`, `SM_IconDial`, `SM_IconPad`, `SM_IconFader`, `SM_ChevronOutline` | none | Replaced by code (ADR 0022) |
-| `SM_IconCentre` | N12 | New |
+| `SM_ZoneGate` | N6, N8, N9, N10, N11 | New |
+| `SM_ZoneStripe`, `SM_IconDial`, `SM_IconPad`, `SM_IconFader`, `SM_IconCentre`, `SM_ZonePlate`, `SM_ChevronOutline`, `SM_ChevronSpike` | none | Replaced by code (ADR 0022) |
 | `SM_EuphoriaRail`, `SM_EuphoriaGate` | N7 | New |
 
 Reworking these assets will be done in separate tickets: one ticket per family (Notes, Zones, icons, Euphoria). Each ticket will produce validation captures labelled `manuel`, as in M8.

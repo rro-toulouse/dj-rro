@@ -109,8 +109,7 @@ describe("NoteSlots", () => {
     expect(NoteGlyph.asset("chevron-both", "bar")).toBe("SM_ChevronDouble");
     expect(NoteGlyph.asset("chevron-side", "bar")).toBe("SM_Chevron");
     expect(NoteGlyph.asset("link", "bar")).toBe("SM_ChordLink");
-    // Les plaques de Zone et leurs barres (N6, #229).
-    expect(NoteGlyph.asset("plate", "bar")).toBe("SM_ZonePlate");
+    // Les barres des Zones (N6, #229).
     expect(ZonePlate.GATE_ASSET).toBe("SM_ZoneGate");
   });
 
