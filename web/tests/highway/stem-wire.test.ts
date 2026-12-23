@@ -115,6 +115,34 @@ describe("StemWire", () => {
     expect(layout.laneX("green", piste, 12 * T)).toBeCloseTo(-1.6, 5);
   });
 
+  it("un crossfade vers le centre, déjà attendu au centre, n'est pas dessiné", () => {
+    const notes = [
+      crossfade(10 * T + T / 4, "centre"),
+      crossfade(10 * T + T / 2, "blue"),
+      // Une répétition côté Blue garde son chevron, sur le fil Blue.
+      crossfade(11 * T, "blue"),
+      crossfade(11 * T + T / 4, "centre"),
+      crossfade(11 * T + T / 2, "centre"),
+    ];
+    const items: HighwayItem[] = [];
+
+    layout.visible(notes, [], AFFICHEE, items, new CrossfadeTrack(notes, []));
+
+    expect(items.map((i) => i.index)).toEqual([1, 2, 3]);
+  });
+
+  it("à la sortie d'un centre forcé, le crossfade vers le centre n'est pas dessiné", () => {
+    // Le début d'un Chart généré facile : le centre forcé couvre la sortie vers Blue, que le Judge
+    // ne donne pas parmi les Notes jouables.
+    const notes = [crossfade(11 * T, "centre")];
+    const zones = [zone("forced-centre", 10 * T + T / 2, 11 * T, "red")];
+    const items: HighwayItem[] = [];
+
+    layout.visible(notes, zones, AFFICHEE, items, new CrossfadeTrack(notes, zones));
+
+    expect(items.filter((i) => i.kind === "crossfade")).toEqual([]);
+  });
+
   it("un crossfade et un spike disent d'où part le geste", () => {
     const notes = [crossfade(10 * T + T / 2, "green"), spike(11 * T, 11 * T + T / 10, "blue")];
     const piste = new CrossfadeTrack(notes, []);
