@@ -1,7 +1,7 @@
-"""Marqueur du Crossfader sur la ligne de frappe (PRD M8, #187).
+"""Marqueur du Crossfader (docs/art/notes.md §1.7) : la position du Crossfader du joueur.
 
-Une gemme low-poly (icosphère sans subdivision) de 1 m de diamètre, centrée : les dimensions de la
-sphère de M7b.
+La petite barre de la maquette « Cordes », de 0,24 × 0,05 × 0,06 m, qui glisse sur son rail devant la
+ligne de frappe. Un matériau repère, peint d'un bloc. Pivot au centre.
 """
 
 import bpy
@@ -11,9 +11,13 @@ import rro_bpy
 CATEGORY = "Highway"
 NAME = "SM_Crossfader"
 
+LARGEUR, HAUTEUR, PROFONDEUR = 0.24, 0.05, 0.06
+
 
 def build():
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.5)
-    gemme = bpy.context.active_object
-    rro_bpy.nommer(gemme, NAME)
-    rro_bpy.materiau_repere(gemme, "M_Crossfader")
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    barre = bpy.context.active_object
+    barre.scale = (LARGEUR, PROFONDEUR, HAUTEUR)
+    bpy.ops.object.transform_apply(scale=True)
+    rro_bpy.nommer(barre, NAME)
+    rro_bpy.materiau_repere(barre, "M_Crossfader")

@@ -69,7 +69,7 @@ In this Theme, Lanes are also told apart by shape (`Theme.Shape`). Pucks therefo
 
 - The **Wires**, the **Hit Line** and its rings, the beat lines and the effects are drawn by code (ADR 0022). `SM_Lane`, `SM_HitLine`, `SM_WireSegment` and `SM_WireJoint` are removed.
 - The Green and Blue Wires carry the crossfades and spikes (PRD M9 §2.1): sheets N5 and N14 give the path to draw.
-- `SM_Crossfader` stays as the Crossfader marker.
+- `SM_Crossfader` is the Crossfader marker: a white bar of 0.24 × 0.05 × 0.06 m. It slides on a faint rail drawn by code, 0.62 m in front of the Hit Line (Z = −0.62), from X = −1.6 to +1.6.
 
 ## 2. Sheets
 
