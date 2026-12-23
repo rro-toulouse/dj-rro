@@ -59,6 +59,26 @@ export class HighwayFraming {
     };
   }
 
+  /** Distance du point `world` à la caméra, le long de son axe. */
+  static depth(pose: CameraPose, world: Vec3): number {
+    const t = pose.pitchDegrees * RADIANS;
+    return -(world.y - pose.position.y) * Math.sin(t) + (world.z - pose.position.z) * Math.cos(t);
+  }
+
+  /** Le point à la distance `depth` de la caméra qui se voit en `viewport` : l'inverse de
+   * {@link project}. */
+  static unproject(pose: CameraPose, aspect: number, viewport: Vec2, depth: number): Vec3 {
+    const t = pose.pitchDegrees * RADIANS;
+    const tanV = Math.tan((pose.verticalFovDegrees * RADIANS) / 2);
+    const x = (viewport.x - 0.5) * 2 * depth * tanV * aspect;
+    const y = (viewport.y - 0.5) * 2 * depth * tanV;
+    return {
+      x: pose.position.x + x,
+      y: pose.position.y + y * Math.cos(t) - depth * Math.sin(t),
+      z: pose.position.z + y * Math.sin(t) + depth * Math.cos(t),
+    };
+  }
+
   /** Position à l'écran du point `world` vu par `pose`, en coordonnées de viewport : (0, 0) en bas à
    * gauche, (1, 1) en haut à droite, comme Unity. */
   static project(pose: CameraPose, aspect: number, world: Vec3): Vec2 {

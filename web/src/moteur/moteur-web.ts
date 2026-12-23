@@ -215,9 +215,11 @@ export class MoteurWeb implements MoteurDePartie, CiblePlatine {
     return reponse.octets;
   }
 
-  /** Le dernier snapshot publié, ou `null` sans Mix ou pendant une écriture du worklet. */
+  /** Le dernier snapshot publié, ou `null` sans Mix, avant la première publication ou pendant une
+   * écriture du worklet. */
   snapshot(): Snapshot | null {
-    return this.files?.snapshot.lire(this.mots) ? lireSnapshot(this.mots) : null;
+    const snapshot = this.files?.snapshot;
+    return snapshot && !snapshot.vierge() && snapshot.lire(this.mots) ? lireSnapshot(this.mots) : null;
   }
 
   /** Détruit le nœud du Mix courant et son instance WASM. */

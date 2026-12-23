@@ -87,8 +87,8 @@ import type { ReglagesJoueur } from "../reglages/reglages";
 /** Ce que le jeu demande à la page. */
 export interface PageJeu {
   /** Une scène neuve sur `timeline`, mise à la place de la précédente ; `enveloppes` fait bouger
-   * ses Fils et son Signal. */
-  scene(timeline: Timeline, enveloppes: Enveloppes | null): SceneJeu;
+   * ses Fils et son Signal. `recommence` : la Partie est relancée, sans l'alignement du départ. */
+  scene(timeline: Timeline, enveloppes: Enveloppes | null, recommence: boolean): SceneJeu;
   /** Rend la scène courante. */
   rendre(): void;
   /** Rend les ondes du Signal, derrière les menus. */
@@ -296,7 +296,7 @@ export class Jeu {
       const demande = this.session?.demande;
       this.fermer();
       if (demande) {
-        void this.demarrer(demande);
+        void this.demarrer(demande, true);
       }
     },
     quitter: () => {
@@ -882,7 +882,7 @@ export class Jeu {
     return this.session ? encoderEnregistrement(this.session.partie.enregistrement()) : null;
   }
 
-  private async demarrer(demande: DemandePartie): Promise<void> {
+  private async demarrer(demande: DemandePartie, recommence = false): Promise<void> {
     clearTimeout(this.poseTelechargement);
     this.ecran = "chargement";
     this.erreur = null;
@@ -900,7 +900,7 @@ export class Jeu {
       const framesMix = await moteur.loadMix(fichiers, demande.difficulte);
       const chart = new Uint8Array(await fichierChart.arrayBuffer());
       const juge = JugePage.creer(await this.modulePage, chart, demande.difficulte, framesMix);
-      const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones(), juge.markers()), moteur.enveloppes);
+      const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones(), juge.markers()), moteur.enveloppes, recommence);
       const partie = new Partie(moteur, juge);
       const aiguillage = new AiguillagePlatine(moteur, this.navigation);
       const debrancherAppareil = this.appareils.brancher(aiguillage);

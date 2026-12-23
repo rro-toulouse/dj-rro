@@ -3,6 +3,7 @@
 // (VueTraits, vues.ts) les dessine.
 
 import type { WirePoint } from "../highway/crossfade-track";
+import type { Vec3 } from "../highway/highway-framing";
 import { HighwayLayout, type WireSegment } from "../highway/highway-layout";
 import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Tempo } from "../highway/timeline";
@@ -38,10 +39,15 @@ export interface Trait {
   /** Le trait est dressé face à la caméra, et non couché sur le highway : au loin, vu à ras, un
    * trait en travers couché n'aurait plus d'épaisseur. */
   debout?: boolean;
+  /** La demi-épaisseur du trait à chaque bout, à la place de `largeur` : pour un Fil encore en
+   * chemin depuis les ondes des menus (alignement.ts). */
+  travers?: { a: Vec3; b: Vec3 };
 }
 
 export const LARGEUR_FIL = 0.05;
 export const Y_FIL = 0;
+/** Élargissement d'un trait par unité de profondeur : un Fil ne disparaît pas au loin. */
+export const ELARGI = 0.002;
 const Y_TEMPS = -0.04;
 const Y_LIGNE = 0.005;
 const Y_ANNEAU = 0.006;
@@ -142,6 +148,7 @@ export function traitsDuSignal(
   longueur: number,
   couleur: ThemeColor,
   sortie: Trait[],
+  part = 1,
 ): void {
   const i = RANG[lane];
   const t = stems.calme ? 0 : stems.secondes[lane];
@@ -159,7 +166,7 @@ export function traitsDuSignal(
       // Elle naît au point de fuite et s'éteint vers les bords.
       const milieu = (j - 0.5) / COTES_SIGNAL;
       const fondu = Math.min(1, 0.35 + 0.65 * (milieu / 0.2)) * Math.min(1, (1 - milieu) / 0.4);
-      sortie.push({ role: "signal", lane, a: { x: a.x, z }, b: { x: b.x, z }, y: a.y, yb: b.y, largeur: 0.03, couleur, eclat: ECLAT_SIGNAL * fondu, raccord: false, debout: true });
+      sortie.push({ role: "signal", lane, a: { x: a.x, z }, b: { x: b.x, z }, y: a.y, yb: b.y, largeur: 0.03, couleur, eclat: ECLAT_SIGNAL * fondu * part, raccord: false, debout: true });
       a = b;
     }
   }

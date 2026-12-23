@@ -15,7 +15,7 @@ import { lireTimeline, type Timeline } from "../highway/timeline";
 import { PartieSimulee } from "../scene/pilotage";
 import { ASSETS_HIGHWAY } from "../scene/plan-highway";
 import { poserCamera } from "../scene/repere";
-import { SceneJeu } from "../scene/scene-jeu";
+import { SceneJeu, type Ouverture } from "../scene/scene-jeu";
 import demo from "../scene/timelines/demo.json";
 import { Enveloppe, type Enveloppes } from "../signal/enveloppe";
 import { SceneSignal } from "../signal/scene-signal";
@@ -78,9 +78,9 @@ async function lancer(): Promise<void> {
   const cadrage = new HighwayFraming(jeu.config);
   const calme = matchMedia("(prefers-reduced-motion: reduce)");
   /** Une scène neuve sur `timeline`, à la place de la précédente. */
-  function nouvelleScene(timeline: Timeline, enveloppes: Enveloppes | null): SceneJeu {
+  function nouvelleScene(timeline: Timeline, enveloppes: Enveloppes | null, ouverture: Ouverture | null = null): SceneJeu {
     scene.remove(jeu.racine);
-    jeu = new SceneJeu(timeline, theme, assets, {}, enveloppes && { enveloppes, calme: () => calme.matches });
+    jeu = new SceneJeu(timeline, theme, assets, {}, enveloppes && { enveloppes, calme: () => calme.matches, ouverture });
     jeu.signal = qualite.signal;
     scene.add(jeu.racine);
     return jeu;
@@ -138,7 +138,8 @@ async function lancer(): Promise<void> {
   let ui: InterfaceMontee | null = null;
   const partie = new Jeu(
     {
-      scene: nouvelleScene,
+      scene: (timeline, enveloppes, recommence) =>
+        nouvelleScene(timeline, enveloppes, { ondes: signal.instantane(), aspect: () => camera.aspect, recommence }),
       rendre: () => {
         signal.interrompre();
         rendrePartie();

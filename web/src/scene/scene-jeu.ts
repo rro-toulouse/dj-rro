@@ -8,7 +8,9 @@ import { HighwayFeedback } from "../highway/highway-feedback";
 import type { Theme } from "../highway/theme";
 import type { Timeline } from "../highway/timeline";
 import type { Enveloppes } from "../signal/enveloppe";
+import type { EtatOndes } from "../signal/ondes";
 import { HighwayLayout, type HighwayConfig } from "../highway/highway-layout";
+import { avanceAlignement, PREROLL, type Alignement } from "./alignement";
 import type { EtatScene } from "./pilotage";
 import { PlanHighway, type Plan } from "./plan-highway";
 import type { LectureStems } from "./traits";
@@ -24,6 +26,16 @@ export interface AssetsScene {
 export interface Animation {
   enveloppes: Enveloppes;
   calme: () => boolean;
+  /** Ce dont les ondes partent pour devenir les Fils ; absent : le highway est en place d'emblée. */
+  ouverture?: Ouverture | null;
+}
+
+/** Le départ d'une Partie : les ondes telles que les menus les ont laissées, le rapport largeur /
+ * hauteur de l'écran, et si la Partie est relancée. */
+export interface Ouverture {
+  ondes: EtatOndes;
+  aspect: () => number;
+  recommence: boolean;
 }
 
 export class SceneJeu {
@@ -36,6 +48,8 @@ export class SceneJeu {
   private readonly compteur = new CompteurNotes();
   private feedback: HighwayFeedback;
   private _dernierPlan: Plan = { placements: [], traits: [], notes: [] };
+  /** Les Fils sont en place : un Rewind ne rejoue pas l'alignement. */
+  private alignee = false;
 
   constructor(
     private readonly timeline: Timeline,
@@ -48,6 +62,23 @@ export class SceneJeu {
     this.highway = new VueHighway(assets.highway, theme);
     this.feedback = new HighwayFeedback(timeline.notes, timeline.zones);
     this.racine.add(this.highway.racine, this.traits.maillage);
+    // La première image montre les ondes avant le premier snapshot du moteur.
+    const alignement = this.alignement(-PREROLL);
+    if (alignement) {
+      this._dernierPlan = this.plan.composer(-PREROLL, 0, 0, null, 0, null, alignement);
+      this.traits.appliquer(this._dernierPlan.traits);
+    }
+  }
+
+  /** L'alignement en cours à la position affichée, `null` une fois les Fils en place. */
+  private alignement(affichee: number): Alignement | null {
+    const ouverture = this.animation?.ouverture;
+    if (!this.animation || !ouverture || this.alignee) {
+      return null;
+    }
+    const k = avanceAlignement(affichee, { recommence: ouverture.recommence, calme: this.animation.calme() });
+    this.alignee = k === 1;
+    return this.alignee ? null : { k, ondes: ouverture.ondes, aspect: ouverture.aspect() };
   }
 
   get config(): Readonly<HighwayConfig> {
@@ -87,7 +118,7 @@ export class SceneJeu {
     }
     this.feedback.update(etat.results, etat.beats, etat.euphoria, etat.rewinding, timeSeconds);
     this.feedback.phrase(etat.phraseRatee, etat.songPosition);
-    this._dernierPlan = this.plan.composer(etat.songPosition, etat.videoOffsetUs, etat.crossfaderPosition, this.feedback, timeSeconds, this.lire(etat));
+    this._dernierPlan = this.plan.composer(etat.songPosition, etat.videoOffsetUs, etat.crossfaderPosition, this.feedback, timeSeconds, this.lire(etat), this.alignement(HighwayLayout.displayPosition(etat.songPosition, etat.videoOffsetUs)));
     this.highway.appliquer(this._dernierPlan.placements);
     this.traits.appliquer(this._dernierPlan.traits);
     this.compteur.frame(this._dernierPlan.notes);

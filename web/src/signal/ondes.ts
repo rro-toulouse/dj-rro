@@ -46,6 +46,31 @@ export class OndesDuSignal {
   }
 }
 
+/** Ce que les menus dessinent à un instant (scene-signal.ts) : l'horloge des ondes au repos, leur
+ * place, leur ampleur, la part du son et les {@link POINTS} points de chaque Stem. */
+export interface EtatOndes {
+  temps: number;
+  centre: number;
+  amplitude: number;
+  son: number;
+  points: Float32Array;
+}
+
+/** La hauteur, en part de l'écran depuis le bas, de l'onde de rang `rang` (Green, Blue, Red) à
+ * l'abscisse `u` de 0 à 1 : la formule du shader des menus. */
+export function hauteurDeLOnde({ temps, centre, amplitude, son, points }: EtatOndes, rang: number, u: number, aspect: number): number {
+  const x = u * aspect;
+  const f = 2.6 + rang * 1.7;
+  const repos =
+    (Math.sin(x * f + rang * 2.1 + temps * 0.7) * 0.7 + Math.sin(x * f * 2.3 - temps * 1.1 + rang) * 0.2) *
+    (0.4 + 0.6 * (0.5 + 0.5 * Math.sin(x * 0.9 + rang * 1.7 - temps * 0.3)) ** 2);
+  const i = Math.min(1, Math.max(0, u)) * (POINTS - 1);
+  const a = points[rang * POINTS + Math.floor(i)];
+  const v = (a + (points[rang * POINTS + Math.ceil(i)] - a) * (i % 1)) * 2.6;
+  const joue = (1.35 * v) / (1 + 0.35 * Math.abs(v));
+  return centre + (1 - rang) * 0.03 + (repos + (joue - repos) * son) * amplitude;
+}
+
 /** Le premier passage par zéro montant avant `limite`, 0 s'il n'y en a pas. */
 function passageParZero(s: Float32Array, limite: number): number {
   for (let i = 1; i < limite; i++) {

@@ -8,7 +8,7 @@ import * as NoteSlots from "../highway/note-slots";
 import type { Theme } from "../highway/theme";
 import type { Placement } from "./plan-highway";
 import { appliquerPose } from "./repere";
-import type { Trait } from "./traits";
+import { ELARGI, type Trait } from "./traits";
 
 /** Une copie neuve de l'asset `nom` (SM_NoteTap...), ses maillages gardant leurs matériaux repères. */
 export type FournirAsset = (nom: string) => Object3D;
@@ -93,9 +93,6 @@ export class CompteurNotes {
 
 /** Sommets d'un trait : deux triangles. */
 const SOMMETS = 6;
-/** Élargissement d'un trait par unité de profondeur : un Fil ne disparaît pas au loin. */
-const ELARGI = 0.002;
-
 /** Les traits du highway (Fils, ligne de frappe, anneaux, lignes de temps), en un seul maillage de
  * bandes, leur couleur multipliée par leur éclat : au-delà du seuil du bloom, elles
  * brillent. */
@@ -125,7 +122,7 @@ export class VueTraits {
     const positions = geometrie.getAttribute("position") as BufferAttribute;
     const couleurs = geometrie.getAttribute("color") as BufferAttribute;
     let sommet = 0;
-    for (const { a, b, y, yb = y, largeur, couleur, eclat, raccord, debout } of traits) {
+    for (const { a, b, y, yb = y, largeur, couleur, eclat, raccord, debout, travers } of traits) {
       const longueur = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       const [ux, uz] = [(b.x - a.x) / longueur, (b.z - a.z) / longueur];
       const bout = raccord ? largeur / 2 : 0;
@@ -133,7 +130,14 @@ export class VueTraits {
       const da = (largeur + ELARGI * Math.max(0, a.z)) / 2;
       const db = (largeur + ELARGI * Math.max(0, b.z)) / 2;
       // Repère de Unity vers celui de Three.js : Z retourné (repere.ts).
-      const coins = debout
+      const coins = travers
+        ? [
+            [a.x - travers.a.x, y - travers.a.y, a.z - travers.a.z],
+            [a.x + travers.a.x, y + travers.a.y, a.z + travers.a.z],
+            [b.x + travers.b.x, yb + travers.b.y, b.z + travers.b.z],
+            [b.x - travers.b.x, yb - travers.b.y, b.z - travers.b.z],
+          ]
+        : debout
         ? [
             [ax, y - da, az],
             [ax, y + da, az],

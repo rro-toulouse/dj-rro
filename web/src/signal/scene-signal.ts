@@ -6,7 +6,7 @@
 import { DataTexture, FloatType, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, Vector2, Vector3, type WebGLRenderer } from "three";
 import type { Theme, ThemeColor } from "../highway/theme";
 import { Cadence } from "./cadence";
-import { OndesDuSignal, POINTS } from "./ondes";
+import { OndesDuSignal, POINTS, type EtatOndes } from "./ondes";
 
 /** Ce que les menus montrent : la place et l'ampleur des ondes. */
 export type ModeSignal = "titre" | "liste" | "reglages" | "fin";
@@ -145,6 +145,12 @@ export class SceneSignal {
     u.son.value = amortir(u.son.value, etat.son && !calme ? 1 : 0, 5, dt);
     u.courbe.value = amortir(u.courbe.value, etat.mode === "fin" ? 1 : 0, 3, dt);
     this.dessiner(renderer, performance.now());
+  }
+
+  /** Les ondes telles qu'elles sont à l'écran : la Partie qui commence en repart. */
+  instantane(): EtatOndes {
+    const { temps, centre, amplitude, son } = this.uniforms;
+    return { temps: temps.value, centre: centre.value, amplitude: amplitude.value, son: son.value, points: this.donnees.slice(0, 3 * POINTS) };
   }
 
   /** Les menus laissent l'écran à la Partie. */
