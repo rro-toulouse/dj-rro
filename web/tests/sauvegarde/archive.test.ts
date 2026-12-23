@@ -137,6 +137,16 @@ describe("exporterSauvegarde", () => {
     expect(JSON.parse(strFromU8(zip["reglages.json"]))).toEqual({ [REGLAGES.langue]: "fr" });
   });
 
+  it("garde la netteté choisie de l'export à l'import", async () => {
+    await (await ReglagesJoueur.charger(a.stockage)).changerNettete("moyenne");
+
+    const zip = await exporterSauvegarde(a.stockage, null);
+
+    const b = await profil();
+    await appliquerSauvegarde(b.stockage, b.bibliotheque, await lireSauvegarde(zip, lecture), "fusion");
+    expect((await ReglagesJoueur.charger(b.stockage)).nettete).toBe("moyenne");
+  });
+
   it("écrit les Playlists et leurs Passages dans playlists.json", async () => {
     const liste = await a.stockage.creerPlaylist("Soirée", ["aaa", "bbb", "aaa"], { id: "l1", maintenant: 5 });
     await a.stockage.enregistrerPassage(passage("q1", "l1", 300));

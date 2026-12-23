@@ -130,6 +130,8 @@ export interface ActionsJeu {
   changerVolume(volume: number): void;
   /** « auto », « en » ou « fr » (PRD M18) : l'interface change de langue à chaud. */
   choisirLangue(langue: string): void;
+  /** « auto », ou un niveau de netteté, pour la prochaine Partie. */
+  choisirNettete(nettete: string): void;
   /** L'Input Device à rendre actif, par son id ; vide : automatique. */
   choisirInputDevice(valeur: string): void;
   /** Déclare (ou non) la manette `index` de l'API Gamepad comme platine Xbox 360. */

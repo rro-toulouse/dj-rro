@@ -6,6 +6,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { importerDossier } from "./dossier";
+import { attendreReglage } from "./reglage-garde";
 
 const MIX = fileURLToPath(new URL("../../engine/tests/golden/mixes/judge/taps", import.meta.url));
 
@@ -43,6 +44,11 @@ async function jouerAuRalenti(page: Page, reglage: string): Promise<void> {
   await espionner(page);
   await page.goto(`/?test&debug${reglage}`);
   await importerDossier(page, MIX);
+  await jouer(page);
+}
+
+/** Joue le Mix choisi dans la Bibliothèque, au ralenti. */
+async function jouer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
   // Une petite image : sans carte graphique, une grande ne laisserait pas à la Partie le temps de baisser.
@@ -112,4 +118,28 @@ test("une netteté forcée ne baisse pas sur une machine lente, les effets si", 
   await jouerAuRalenti(page, "&nettete=haute");
   await expect(page.getByTestId("debug")).toContainText(/Qualité lâchée : [2-4] \/ 4/, { timeout: 30_000 });
   expect(await page.evaluate(() => [...new Set(window.echantillons)])).toEqual([4]);
+});
+
+test("la netteté choisie dans les Réglages survit au rechargement et vaut pour la Partie suivante", async ({ page }) => {
+  await espionner(page);
+  await page.goto("/?test&debug");
+  await importerDossier(page, MIX);
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Image", exact: true }).click();
+  const choix = page.getByTestId("nettete");
+  await expect(choix).toHaveValue("auto");
+  await expect(choix.locator("option")).toHaveText(["Auto (Haute)", "Haute", "Moyenne", "Basse"]);
+  await choix.selectOption("moyenne");
+  await attendreReglage(page, "nettete", "moyenne");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Image", exact: true }).click();
+  await expect(choix).toHaveValue("moyenne");
+  await page.getByRole("button", { name: "Retour" }).click();
+  // Après le rechargement, la Bibliothèque s'ouvre sur un Mix livré.
+  await page.getByRole("button", { name: "Judge Taps" }).click();
+  await jouer(page);
+  await expect(page.getByTestId("debug")).toContainText(/Qualité lâchée : [1-4] \/ 4/, { timeout: 30_000 });
+  expect(await page.evaluate(() => [...new Set(window.echantillons)])).toEqual([2]);
 });

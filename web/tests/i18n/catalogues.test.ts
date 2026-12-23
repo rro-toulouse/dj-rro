@@ -26,6 +26,9 @@ const estPluriel = (texte: unknown): texte is Record<string, string> =>
 
 const textes = (texte: unknown): string[] => (estPluriel(texte) ? Object.values(texte) : [String(texte)]);
 
+/** Les textes qui portent un terme invariant dans un autre sens : « Medium » y est un niveau de netteté, pas la Difficulté. */
+const HOMONYMES: readonly string[] = ["reglages.image.moyenne"];
+
 describe("catalogues (CA-1)", () => {
   it("il y a un dossier par langue, et rien d'autre", () => {
     expect([...catalogues.keys()].sort()).toEqual([...LANGUES].sort());
@@ -68,6 +71,9 @@ describe("catalogues (CA-1)", () => {
     );
     for (const [ecran, reference] of anglais) {
       for (const [cle, texte] of Object.entries(reference)) {
+        if (HOMONYMES.includes(`${ecran}.${cle}`)) {
+          continue;
+        }
         const presents = invariants.filter((terme) => textes(texte).some((t) => new RegExp(`\\b${terme}\\b`).test(t)));
         for (const langue of LANGUES) {
           const traduit = textes(catalogues.get(langue)?.get(ecran)?.[cle]).join(" ");

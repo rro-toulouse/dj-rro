@@ -90,7 +90,8 @@ async function capturerLeJeu(
 
   // Bibliothèque avec les Mix livrés de la fixture et un Mix importé.
   const page = await nouvellePage(browser, locale, format);
-  await page.goto("/?test&contenu=/content-test/");
+  // Sans carte graphique, une Partie en netteté haute est trop lente pour ce script en 32:9.
+  await page.goto("/?test&contenu=/content-test/&nettete=basse");
   await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
   await expect(page.getByTestId("mix")).toHaveCount(2, { timeout: 30_000 });
   await importerDossier(page, golden("mixes/judge/euphoria"));
@@ -120,6 +121,8 @@ async function capturerLeJeu(
   await bouton(page, "Settings", "Réglages").click();
   await expect(page.getByTestId("reglages")).toBeVisible();
   await capturer(page, "reglages-son");
+  await bouton(page, "Image", "Image").click();
+  await capturer(page, "reglages-image");
   await bouton(page, "Language", "Langue").click();
   await capturer(page, "reglages-langue");
   await bouton(page, "Save", "Sauvegarde").click();

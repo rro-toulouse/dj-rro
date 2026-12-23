@@ -19,6 +19,14 @@ declare module "../types" {
       "clavier.pause": never;
       "clavier.titre": never;
       "commandes.titre": never;
+      "image.auto": "niveau";
+      "image.basse": never;
+      "image.haute": never;
+      "image.moyenne": never;
+      "image.nettete": never;
+      "image.prochaine": never;
+      "image.saccade": never;
+      "image.titre": never;
       "latence.calibrer": never;
       "latence.titre": never;
       "platines.absent": "appareil";

@@ -167,6 +167,15 @@ async function lancer(): Promise<void> {
     return;
   }
 
+  // Les Réglages ne s'ouvrent pas pendant une Partie : le choix vaut pour la suivante. L'URL passe devant.
+  function choisirNettete(): void {
+    const { nettete: choix } = reglagesJoueur;
+    qualite.forcer(reglages.nettete ?? (choix === "auto" ? null : choix));
+    nettete(qualite.nettete);
+  }
+  choisirNettete();
+  reglagesJoueur.abonner(choisirNettete);
+
   const signal = new SceneSignal(theme);
 
   let ui: InterfaceMontee | null = null;
@@ -185,6 +194,7 @@ async function lancer(): Promise<void> {
       afficher: (vue) => ui?.afficher(vue),
       debug: reglages.debug,
       baisses: () => qualite.baisses,
+      netteteAuto: () => qualite.netteteAuto,
       reglages: reglagesJoueur,
       contenu: reglages.contenu,
     },

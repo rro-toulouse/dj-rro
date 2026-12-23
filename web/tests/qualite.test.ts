@@ -60,6 +60,25 @@ describe("Qualite", () => {
     expect(q.nettete).toBe("moyenne");
   });
 
+  it("passe d'Auto à un niveau forcé, et retrouve en revenant le niveau que la machine tient", () => {
+    const q = new Qualite();
+    jouer(q, 60, 30);
+    q.forcer("haute");
+    expect(etat(q)).toEqual({ nettete: "haute", remanence: true, echelle: 1, signal: true });
+    expect(q.netteteAuto).toBe("moyenne");
+    jouer(q, 60, 30);
+    expect(etat(q)).toEqual({ nettete: "haute", remanence: false, echelle: 1, signal: true });
+    q.forcer(null);
+    expect(etat(q)).toEqual({ nettete: "moyenne", remanence: false, echelle: 1, signal: true });
+  });
+
+  it("garde sa mesure en cours quand le même choix est répété", () => {
+    const q = new Qualite();
+    jouer(q, 59, 30);
+    q.forcer(null);
+    expect(jouer(q, 1, 30)).toBe(1);
+  });
+
   it("ne remonte pas quand les frames redeviennent rapides", () => {
     const q = new Qualite();
     jouer(q, 120, 30);

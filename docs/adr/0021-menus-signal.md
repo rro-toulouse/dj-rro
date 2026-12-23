@@ -21,7 +21,7 @@ The menus were plain HTML forms over the game scene. Five neon directions were p
 
 **Navigation**: the same gestures from the turntable and the keyboard, in every screen. The platter scrolls, the Crossfader changes the Difficulty (or the focused field), Green confirms, Red goes back, Blue opens the actions. They move the focus of the DOM, so the mouse, Tab and screen readers keep working.
 
-**Settings**: four words (Sound, Controls, Language, Save) and only the section of the current word, where eight words used to index one long scroll. Browsing the words shows each section without a press; Green enters it, Red goes back to its word, then leaves the Settings. Controls shows what applies now: the Turntable Calibration of the active Input Device only, and the keyboard keys folded. The storage warning is in Save, which always stays in the menu. The version is a muted line at the bottom.
+**Settings**: five words (Sound, Image, Controls, Language, Save; Image added on 2026-12-23 for the Sharpness, ADR 0022) and only the section of the current word, where eight words used to index one long scroll. Browsing the words shows each section without a press; Green enters it, Red goes back to its word, then leaves the Settings. Controls shows what applies now: the Turntable Calibration of the active Input Device only, and the keyboard keys folded. The storage warning is in Save, which always stays in the menu. The version is a muted line at the bottom.
 
 **Rejected alternatives**:
 - **Concepts A to D**: the author picked E after trying the five prototypes.

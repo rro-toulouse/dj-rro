@@ -85,6 +85,21 @@ describe("ReglagesJoueur", () => {
     expect((await ReglagesJoueur.charger(m)).langue).toBe("auto");
   });
 
+  it("garde la netteté choisie, « auto » par défaut et pour une valeur illisible", async () => {
+    const m = magasin();
+    const r = await ReglagesJoueur.charger(m);
+    expect(r.nettete).toBe("auto");
+    expect((await ReglagesJoueur.charger(null)).nettete).toBe("auto");
+    await r.changerNettete("moyenne");
+    expect(m.valeurs.get(REGLAGES.nettete)).toBe("moyenne");
+    expect((await ReglagesJoueur.charger(m)).nettete).toBe("moyenne");
+    for (const illisible of ["ultra", 4, null, {}]) {
+      m.valeurs.set(REGLAGES.nettete, illisible);
+      await r.recharger();
+      expect(r.nettete).toBe("auto");
+    }
+  });
+
   it("garde les manettes déclarées platines Xbox 360 (PRD M15, ticket 1), aucune par défaut", async () => {
     const m = magasin();
     const r = await ReglagesJoueur.charger(m);

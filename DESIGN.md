@@ -182,7 +182,7 @@ The game's own favicon is [web/public/favicon.svg](web/public/favicon.svg): the 
 |---|---|---|
 | Title | The white logo and "Press a key or click" | Wide, across the middle |
 | Library | Title of the selected Mix | Under the title, moved by its Preview |
-| Settings | The four section words | Flat, at the very bottom |
+| Settings | The five section words | Flat, at the very bottom |
 | Performance | The Highway | On the horizon |
 | Pause | Resume, Restart, Quit | The frozen Performance, dimmed |
 | End | The score | They draw the rise of the score |

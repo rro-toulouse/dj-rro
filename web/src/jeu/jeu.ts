@@ -86,6 +86,7 @@ import { Partie } from "../partie/partie";
 import { timelineDePage } from "../partie/timeline-page";
 import type { SceneJeu } from "../scene/scene-jeu";
 import { PiloteDePartie } from "../scene/pilotage";
+import type { Nettete } from "../art/nettete";
 import type { ReglagesJoueur } from "../reglages/reglages";
 
 /** Ce que le jeu demande à la page. */
@@ -109,6 +110,8 @@ export interface PageJeu {
   debug: boolean;
   /** Les étapes de qualité que la page a lâchées, sur celles qui peuvent l'être. */
   baisses(): { faites: number; total: number };
+  /** La netteté que la machine tient, celle d'Auto. */
+  netteteAuto(): Nettete;
   /** Les réglages du joueur, déjà lus. */
   reglages: ReglagesJoueur;
   /** La base des Mix livrés de test (réglage `contenu`), à la place de `content/` et de config.json. */
@@ -383,6 +386,7 @@ export class Jeu {
     toucheParDefaut: () => this.ecranReglages?.parDefaut(),
     changerVolume: (volume) => this.ecranReglages?.changerVolume(volume),
     choisirLangue: (langue) => this.ecranReglages?.changerLangue(langue),
+    choisirNettete: (nettete) => this.ecranReglages?.changerNettete(nettete),
     choisirInputDevice: (valeur) => this.ecranReglages?.choisirInputDevice(valeur),
     declarerPlatineXbox: (index, platine) => this.ecranReglages?.declarerPlatineXbox(index, platine),
     choisirPlatineWii: () => this.ecranReglages?.choisirPlatineWii(),
@@ -1021,6 +1025,7 @@ export class Jeu {
       this.appareils,
       this.xbox,
       this.wii,
+      () => this.page.netteteAuto(),
     );
     this.ecranReglages = ecran;
     this.ecran = "reglages";

@@ -1,11 +1,12 @@
 <!--
-  L'écran des réglages (PRD M16, ticket 4), en style Signal (ADR 0021) : quatre mots géants à gauche, et à droite la seule section du
-  mot courant. Son : volume et latence ; Commandes : Input Device actif et sa calibration (PRD M15), touches du clavier, repliées ;
+  L'écran des réglages (PRD M16, ticket 4), en style Signal (ADR 0021) : cinq mots géants à gauche, et à droite la seule section du
+  mot courant. Son : volume et latence ; Image : netteté du Highway (ADR 0022) ; Commandes : Input Device actif et sa calibration (PRD M15), touches du clavier, repliées ;
   Langue (PRD M18) ; Sauvegarde : export et import (ticket 6), espace occupé et état de la persistance. La version est en pied d'écran.
   Fine couche : la vue vient d'EcranReglages.
 -->
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import { ECHANTILLONS, type Nettete } from "../../art/nettete";
   import { t } from "../../i18n/i18n.svelte";
   import { LANGUES, langueResolue } from "../../i18n/langues";
   import { tm } from "../../i18n/message";
@@ -22,10 +23,13 @@
 
   const SECTIONS = [
     { id: "son", cle: "reglages.son.titre" },
+    { id: "image", cle: "reglages.image.titre" },
     { id: "commandes", cle: "reglages.commandes.titre" },
     { id: "langue", cle: "langue.titre" },
     { id: "sauvegarde", cle: "reglages.sauvegarde.titre" },
   ] as const;
+  /** Les niveaux de netteté, du plus lissé au moins lissé. */
+  const NIVEAUX = (Object.keys(ECHANTILLONS) as Nettete[]).reverse();
   type Section = (typeof SECTIONS)[number]["id"];
   let courante = $state<Section>("son");
   let clavierDeplie = $state(false);
@@ -130,6 +134,20 @@
       <h4>{t("reglages.latence.titre")}</h4>
       <p data-testid="reglages-offsets">{tm(vue.offsets)}</p>
       <a href="calibration.html">{t("reglages.latence.calibrer")}</a>
+    </section>
+  {:else if courante === "image"}
+    <section aria-label={t("reglages.image.titre")}>
+      <label>
+        {t("reglages.image.nettete")}
+        <select value={vue.nettete.choix} data-testid="nettete" onchange={(e) => actions.choisirNettete(e.currentTarget.value)}>
+          <option value="auto">{t("reglages.image.auto", { niveau: t(`reglages.image.${vue.nettete.auto}`) })}</option>
+          {#each NIVEAUX as n (n)}
+            <option value={n}>{t(`reglages.image.${n}`)}</option>
+          {/each}
+        </select>
+      </label>
+      <p>{t("reglages.image.prochaine")}</p>
+      <p>{t("reglages.image.saccade")}</p>
     </section>
   {:else if courante === "commandes"}
     <section aria-label={t("reglages.commandes.titre")}>
