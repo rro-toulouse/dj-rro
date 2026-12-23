@@ -19,8 +19,7 @@ export interface ZonePlateShape {
 /** Largeur d'une Zone d'une Lane, en part de `laneSpacing` (N6). */
 export const LANE_WIDTH = 0.8;
 
-/** Des butées du Crossfader aux rails d'une Zone de crossfade freestyle (N9), ou à l'étau ouvert d'une
- * Zone de centre forcé (N12) : la ligne idéale reste
+/** Des butées du Crossfader aux rails d'une Zone de crossfade freestyle (N9) : la ligne idéale reste
  * lisible quand elle est en butée. */
 const MARGE_LIBRE = 0.25;
 
@@ -34,8 +33,8 @@ export function shape(kind: ZoneKind, lane: Lane, config: Readonly<HighwayConfig
       // Le Crossfader est libre d'une butée à l'autre : ses rails sont juste au-delà.
       return { lane: "red", width: 2 * (config.laneSpacing + config.crossfadeShift + MARGE_LIBRE), token: "crossfade", gates: true };
     case "forced-centre":
-      // Le Crossfader n'a pas de Lane : son étau, ouvert de cette largeur, se serre au centre. Son
-      // entonnoir marque l'entrée et la sortie, sans barres.
+      // Le Crossfader n'a pas de Lane : sa Zone couvre toute sa course. L'étau (etau.ts) a ses
+      // propres dimensions, et ses crochets marquent l'entrée et la sortie, sans barres.
       return { lane: "red", width: 2 * (config.laneSpacing + config.crossfadeShift + MARGE_LIBRE), token: "crossfade", gates: false };
     case "euphoria":
       // Son habillage propre (N7) est dans EuphoriaGlyph : pas de barres.

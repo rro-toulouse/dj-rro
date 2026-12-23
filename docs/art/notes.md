@@ -224,7 +224,8 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 
 - **Gesture**: none. The engine holds the Crossfader in the centre for the whole Zone (`docs/engine.md` §3.2). At the exit the player's own position applies again, so it is better to have it back in the centre.
 - **Drawn by code** (`web/src/scene/etau.ts`), with no plate, no icon and no bars.
-- **Shape**: a **clamp**. Two rails start 0.25 m outside the stops of the Crossfader (X = ±1.85), close in to X = ±0.36 over the 1.8 m before the entry, stay tight during the Zone, and open again over the 1.8 m after the exit.
+- **Shape**: a **clamp**. Two rails at X = ±0.36, 0.02 m wide, run from the entry to the exit. A small hook, 0.15 m outwards and 0.15 m past the Zone, marks each end. They never cross the Green and Blue Wires.
+- **Glow**: the player has nothing to do, so the clamp stays behind the Notes: 30 % of a Note's glow for the rails, 60 % for the hooks. Only the jaws are bright (110 %).
 - **Behaviour**: during the Zone, two jaws hold the Crossfader marker on its rail.
 - **Materials**: `Crossfade` token.
 - **Variants**: the Wires stay straight during the Zone (PRD M9 §2.1).
