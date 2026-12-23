@@ -72,9 +72,9 @@ describe("VueHighway", () => {
   it("peint d'un bloc un objet sans slots", () => {
     const vue = new VueHighway(asset, neon);
     const blanc = new ThemeColor(1, 1, 1);
-    vue.appliquer([placement("SM_IconFader", 0, 0, { slots: false, legacy: blanc, legacyGlow: 2 })]);
+    vue.appliquer([placement("SM_IconCentre", 0, 0, { slots: false, legacy: blanc, legacyGlow: 2 })]);
 
-    const m = arete(vue.visibles("SM_IconFader")[0]);
+    const m = arete(vue.visibles("SM_IconCentre")[0]);
     expect(m.emissive.g).toBe(1);
     expect(m.emissiveIntensity).toBe(2);
   });

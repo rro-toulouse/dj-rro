@@ -25,6 +25,7 @@ import * as ZonePlate from "../highway/zone-plate";
 import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
 import { aSonGeste, AU_REPOS, traitsDesRails, traitsDuGeste, type Gestes } from "./gestes-de-zone";
+import { repereVisible, traitsDeLaLigne, traitsDuRepereIsole, type VueDeLaLigne } from "./ligne-ideale";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
 import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitDuRail, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, pincer, vibration, vibrationDesCoups, type LectureStems, type Trait, Z_RAIL } from "./traits";
@@ -111,7 +112,6 @@ const ICON_TILT = 20;
 export const ASSETS_HIGHWAY: readonly string[] = [
   "SM_Chevron",
   "SM_ChevronDouble",
-  "SM_ChevronOutline",
   "SM_ChevronSpike",
   "SM_ChordLink",
   "SM_Crossfader",
@@ -119,7 +119,6 @@ export const ASSETS_HIGHWAY: readonly string[] = [
   "SM_EuphoriaGateLow",
   "SM_EuphoriaRail",
   "SM_IconCentre",
-  "SM_IconFader",
   "SM_NoteScratch",
   "SM_NoteTap",
   "SM_NoteTapDiamond",
@@ -246,6 +245,12 @@ export class PlanHighway {
         this.barres(item, affichee, ambiance, plan.placements);
       }
     }
+    // La ligne idéale dessine les repères freestyle (gestesDesZones) : ce sont aussi des Notes rendues.
+    this.notes.forEach((n, i) => {
+      if (n.kind === "freestyle" && repereVisible(this.layout, n.startFrames, affichee)) {
+        plan.notes.push(i);
+      }
+    });
     this.euphoria(affichee, feedback?.phraseRatee ?? -1, ambiance, plan.placements);
     plan.placements.push(
       this.marqueur("crossfader", "SM_Crossfader", posePoint(this.layout.crossfaderX(crossfaderPosition), 0.03, Z_RAIL), BLANC, this.theme.markerGlow),
@@ -304,8 +309,7 @@ export class PlanHighway {
       for (let i = 1; i + 1 < points.length; i++) {
         poser(piece, posePoint(points[i].x, TAIL_PIECE_Y, points[i].z));
       }
-    } else if (item.kind !== "freestyle") {
-      // Un repère freestyle tenu n'a que sa traînée (N16).
+    } else {
       poser(piece, posePoint(item.x, TAIL_PIECE_Y, item.zEnd));
     }
   }
@@ -316,7 +320,20 @@ export class PlanHighway {
     const eclat = this.theme.noteGlow * (feedback?.rewinding ? PART_REWIND : 1);
     const largeur = (item: HighwayItem) => ZonePlate.shape(item.zoneKind, item.lane, this.config).width;
     const posees = new Set<number>();
+    const ligne: VueDeLaLigne = { layout: this.layout, track: this.track, notes: this.notes, affichee, couleur: this.theme.crossfade, eclat, t, calme };
+    for (const n of this.notes) {
+      if (n.kind === "freestyle" && repereVisible(this.layout, n.startFrames, affichee) && !this.zones.some((z) => z.kind === "freestyle-crossfade" && z.startFrames <= n.startFrames && n.startFrames < z.endFrames)) {
+        traitsDuRepereIsole(n, ligne, sortie);
+      }
+    }
     for (const item of this.items) {
+      if (item.kind === "zone" && item.zoneKind === "freestyle-crossfade") {
+        const zone = this.zones[item.index];
+        const debut = zone.startFrames <= affichee ? Z_RAIL : item.zStart;
+        traitsDesRails("all", item.x, debut, item.zEnd, largeur(item), ligne.couleur, eclat, sortie);
+        traitsDeLaLigne(zone, ligne, sortie);
+        continue;
+      }
       if (item.kind !== "zone" || !aSonGeste(item.zoneKind)) {
         continue;
       }
@@ -334,8 +351,7 @@ export class PlanHighway {
     }
   }
 
-  /** Icône à l'entrée d'une Zone de crossfade freestyle ou de centre forcé, sur son premier morceau
-   * visible. */
+  /** Icône à l'entrée d'une Zone de centre forcé, sur son premier morceau visible. */
   private habillerZone(
     item: HighwayItem,
     ambiance: NoteSlots.NoteMood,
@@ -409,7 +425,10 @@ export class PlanHighway {
       const desCoups = vibrationDesCoups(lane, ages, feedback?.tenue(lane) ?? false, t, stems?.calme ?? false, this.config.length);
       const libre = duStem && desCoups ? (z: number) => duStem(z) + desCoups(z) : (duStem ?? desCoups);
       const posees = this.items.filter((i) => i.lane === lane && (i.kind === "tap" || i.kind === "scratch") && (feedback?.look(i.index).visible ?? true));
-      const vibre = libre && pincer(libre, posees.map((i) => i.zStart));
+      const pince = libre && pincer(libre, posees.map((i) => i.zStart));
+      // Sous la ligne idéale d'une Zone freestyle, le Fil Red reste immobile : il passerait par-dessus.
+      const calmes = lane === "red" ? this.items.filter((i) => i.kind === "zone" && i.zoneKind === "freestyle-crossfade") : [];
+      const vibre = pince && ((z: number) => (calmes.some((i) => z >= i.zStart && z <= i.zEnd) ? 0 : pince(z)));
       const teinte = terne > 0 ? melanger(couleur, GRIS, terne) : couleur;
       const debut = sortie.length;
       traitsDuFil(lane, this.segmentsFil, arriere, teinte, eclat * part * (1 - PART_TERNIE * terne), this.theme, sortie, vibre, eclair(ages));

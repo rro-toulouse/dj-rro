@@ -68,7 +68,7 @@ describe("slot d'un nom de matériau", () => {
     ["M_Edge.001", "edge"],
     ["M_Fill (Instance)", "fill"],
     ["M_Lane", null],
-    ["M_IconFader.012", null],
+    ["M_IconCentre.012", null],
     ["", null],
   ])("%s → %s", (nom, slot) => {
     expect(slotDuMateriau(nom)).toBe(slot);

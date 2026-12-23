@@ -189,17 +189,14 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 
 ### N9 — Freestyle crossfade Zone (17)
 
-- **Gesture**: mix freely with the Crossfader for the whole Zone. The N16 markers suggest moments to switch.
-- **Assets**: `SM_ZonePlate` (N6) on the Red Lane, `SM_IconFader`.
-- **Shape of the icon**: `SM_IconFader` has the same placement and scale as the other icons.
-  - A horizontal 0.80 × 0.10 m slot in `M_Body`, with an outline in `M_Edge`.
-  - Three 0.04 × 0.12 m notches, in `M_Edge`, on the left, in the centre and on the right.
-  - A 0.16 × 0.30 × 0.12 m slider on the central notch, with its edges in `M_Edge`.
+- **Gesture**: mix freely with the Crossfader for the whole Zone. A dashed line shows the ideal position; following it is optional.
+- **Drawn by code** (`web/src/scene/ligne-ideale.ts`), with no plate and no icon. Only the entry and exit bars are an asset, `SM_ZoneGate`, widened to the rails.
+- **Shape of the Zone**: two thin rails, 0.25 m outside the stops of the Crossfader (X = ±1.85), like those of an Euphoria phrase. During the Zone they come down to the rail of the Crossfader marker.
+- **Ideal line**: strokes 0.26 m long, spaced 0.16 m apart, at the abscissa of the Crossfader marker: keeping the marker on the line is following it.
+  - It starts at the expected Crossfader and steps across at each N16 cue.
+  - At the end of a held cue, it goes back to the expected Crossfader. A cue that is not held keeps its side until the next one.
 - **Materials**: `Crossfade` token.
 - **Variants**: during the Zone, the Green and Blue Wires turn **dotted**: 0.3 m strokes spaced 0.2 m apart, to say "free".
-- **Gap with what exists**:
-  - Nothing exists yet: the `freestyle-crossfade` type is in the Chart, but it is not drawn.
-  - The dots need a change in `HighwayLayout`.
 
 ---
 
@@ -265,14 +262,12 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 
 ### N16 — Freestyle crossfade markers Green / Blue (31, 32)
 
-- **Gesture**: a **suggested** moment to switch towards Green or Blue, during an N9 Zone. Timing is scored, but the marker is not mandatory.
-- **Assets**: `SM_ChevronOutline`, and `SM_TailStraight` (N1) if the marker is held.
-- **Shape**: a single wide chevron, **hollowed out**, 0.60 (X) × 0.72 (Z).
-  - Only a frame remains, 0.04 m wide, all in `M_Edge`, with no `M_Body`.
-  - The empty inside says "optional".
-  - It lies flat on the target Wire, pointing towards the target Lane.
-- **Materials**: token of the target Lane, `Green` or `Blue`.
-- **Variants**: when the marker is **held**, a straight tail in `M_Fill` starts from the marker and follows the target wire to the end.
+- **Gesture**: a **suggested** moment to switch towards Green or Blue, during an N9 Zone. The Judge does not judge it (`docs/engine.md` §10.2).
+- **Drawn by code**, with the ideal line of N9.
+- **Shape**: the double chevron of a crossfade (N5), lying flat, in **dashes**: the same gesture, but optional. It lies in the middle of the step of the ideal line and points the way it goes. The end of a held cue has one too, pointing back.
+- **Behaviour**: its two chevrons light up one after the other, in the direction of the gesture, except with `prefers-reduced-motion`.
+- **Materials**: `Crossfade` token.
+- **Variants**: a cue that asks for the side the line is already on lies on the line. A cue outside any N9 Zone, which the format allows, has its chevron and no line.
 
 ---
 
@@ -285,7 +280,7 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 | Asset | Sheets | Status |
 |---|---|---|
 | `SM_NoteTap` (+ `Diamond`, `Tall`) | N1 | Done, shape of the prototype |
-| `SM_TailStraight`, `SM_TailStop` | N1, N2, N16 | Done (#227) |
+| `SM_TailStraight`, `SM_TailStop` | N1, N2 | Done (#227) |
 | `SM_ChordLink` | N1 | Done (#227) |
 | `SM_NoteScratch` | N2, N3 | Done, shape of the prototype |
 | `SM_ChevronDouble` | N4 | Done, shape of the prototype |
@@ -294,11 +289,10 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 | `SM_Booth`, `SM_Turntable` | none | Removed from the game (ADR 0022) |
 | `SM_Chevron` | N5 | Done, shape of the prototype |
 | `SM_ChevronSpike` | N14 | Done, flat like N5 |
-| `SM_ChevronOutline` | N16 | Done, flat like N5 |
-| `SM_ZonePlate` | N9, N12 | New |
+| `SM_ZonePlate` | N12 | New |
 | `SM_ZoneGate` | N6, N8, N9, N10, N11, N12 | New |
-| `SM_ZoneStripe`, `SM_IconDial`, `SM_IconPad` | none | Replaced by code (ADR 0022) |
-| `SM_IconFader`, `SM_IconCentre` | N9, N12 | New |
+| `SM_ZoneStripe`, `SM_IconDial`, `SM_IconPad`, `SM_IconFader`, `SM_ChevronOutline` | none | Replaced by code (ADR 0022) |
+| `SM_IconCentre` | N12 | New |
 | `SM_EuphoriaRail`, `SM_EuphoriaGate` | N7 | New |
 
 Reworking these assets will be done in separate tickets: one ticket per family (Notes, Zones, icons, Euphoria). Each ticket will produce validation captures labelled `manuel`, as in M8.

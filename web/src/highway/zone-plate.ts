@@ -21,6 +21,10 @@ export interface ZonePlateShape {
 /** Largeur de SM_ZonePlate, en part de `laneSpacing` (N6). */
 export const LANE_WIDTH = 0.8;
 
+/** Des butées du Crossfader aux rails d'une Zone de crossfade freestyle (N9) : la ligne idéale reste
+ * lisible quand elle est en butée. */
+const MARGE_LIBRE = 0.25;
+
 /** Barre d'entrée et de sortie (N6). */
 export const GATE_ASSET = "SM_ZoneGate";
 
@@ -28,6 +32,8 @@ export function shape(kind: ZoneKind, lane: Lane, config: Readonly<HighwayConfig
   const seule = LANE_WIDTH * config.laneSpacing;
   switch (kind) {
     case "freestyle-crossfade":
+      // Le Crossfader est libre d'une butée à l'autre : ses rails sont juste au-delà.
+      return { lane: "red", width: 2 * (config.laneSpacing + config.crossfadeShift + MARGE_LIBRE), token: "crossfade", gates: true, plate: false };
     case "forced-centre":
       // Le Crossfader n'a pas de Lane : sa plaque est au centre, sur la Lane Red.
       return { lane: "red", width: seule, token: "crossfade", gates: true, plate: true };

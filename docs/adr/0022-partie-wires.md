@@ -16,7 +16,7 @@ The menus are "the Signal" (ADR 0021): three waves on black, one per Lane. A Per
 - Three strands coil around each Wire, and a glow breathes on the horizon.
 - The colour becomes violet in the Neon Theme and soft violet in Sober. High contrast keeps yellow. The rails and gates of the Euphoria Phrases use the same colour.
 
-**Who draws what**: the Wires, the Hit Line, its rings and the effects are drawn by code. Notes, the plates and icons of the Crossfader Zones, and Euphoria gates stay `.glb` assets (ADR 0011), painted from the Theme. The effects, sample and Scratch Zones are drawn by code: their dial, button and record follow what the player does, which a fixed mesh cannot (amended on 2026-12-23). The Notes take the shapes of the prototype A: flat pucks with a bright bar, chevrons lying on the Wires (`docs/art/notes.md`).
+**Who draws what**: the Wires, the Hit Line, its rings and the effects are drawn by code. Notes, the plate and icon of the Forced Center Zone, and Euphoria gates stay `.glb` assets (ADR 0011), painted from the Theme. The other Zones are drawn by code: the dial, the button and the record follow what the player does, and the ideal line of a Freestyle Crossfade Zone follows its cues, which a fixed mesh cannot (amended on 2026-12-23). The Notes take the shapes of the prototype A: flat pucks with a bright bar, chevrons lying on the Wires (`docs/art/notes.md`).
 
 **The booth and the 3D turntable are removed**, and nothing replaces them.
 

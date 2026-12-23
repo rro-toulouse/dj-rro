@@ -36,15 +36,13 @@ export function poseElement(item: HighwayItem, forme: GlyphShape, theme: Theme, 
       // Couché sur le Fil, pointé vers l'horizon (+Z), ou d'un demi-tour vers le joueur.
       return pose(item.x, CHEVRON_Y, z, euler(0, forme === "chevron-back" ? 180 : 0, 0), ecart, 1, ecart);
     case "crossfade":
-    case "spike":
-    case "freestyle": {
+    case "spike": {
       // Couché, pointé dans le sens du geste. Les chevrons pointent vers leur −X local.
       let sens = item.x - item.fromX;
       if (Math.abs(sens) < 1e-4) {
         sens = item.x;
       }
-      const x = item.kind === "freestyle" ? item.x : xDeLaMarche(item, config);
-      return pose(x, CHEVRON_Y, z, euler(0, sens < 0 ? 0 : 180, 0), ecart, 1, ecart);
+      return pose(xDeLaMarche(item, config), CHEVRON_Y, z, euler(0, sens < 0 ? 0 : 180, 0), ecart, 1, ecart);
     }
     default:
       return pose(item.x, HAUTEUR_PALET[theme.shape(item.lane)] / 2, z, identite(), ecart, 1, 1);
@@ -113,7 +111,7 @@ export function jetonElement(item: HighwayItem, theme: Theme, config: Readonly<H
     case "zone":
       return { token: jetonZone(item, theme, config), eclat: theme.zoneGlow };
     default:
-      // Une Note de Lane, et un repère freestyle : la Lane visée (N16).
+      // Une Note de Lane.
       return { token: theme.lane(item.lane), eclat: theme.noteGlow };
   }
 }

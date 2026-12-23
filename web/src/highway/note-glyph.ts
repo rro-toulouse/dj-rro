@@ -11,7 +11,6 @@ import type { NoteShape } from "./theme";
  * - `chevron-both` : deux chevrons dos à dos en losange, scratch dans les deux sens ;
  * - `chevron-side` : double chevron couché, pointé à gauche ou à droite, crossfade ;
  * - `chevron-spike` : chevron couché à crochet de retour, spike, un aller-retour (N14) ;
- * - `chevron-outline` : chevron couché évidé, repère de crossfade freestyle, facultatif (N16) ;
  * - `link` : barre de liaison entre les Notes d'un accord ;
  * - `plate` : bande à plat, une Zone.
  */
@@ -22,7 +21,6 @@ export type GlyphShape =
   | "chevron-both"
   | "chevron-side"
   | "chevron-spike"
-  | "chevron-outline"
   | "link"
   | "plate";
 
@@ -42,8 +40,6 @@ export function shape(item: HighwayItem): GlyphShape {
       return "chevron-side";
     case "spike":
       return "chevron-spike";
-    case "freestyle":
-      return "chevron-outline";
     case "chord":
       return "link";
     case "zone":
@@ -66,8 +62,6 @@ export function asset(glyph: GlyphShape, noteShape: NoteShape): string {
       return "SM_Chevron";
     case "chevron-spike":
       return "SM_ChevronSpike";
-    case "chevron-outline":
-      return "SM_ChevronOutline";
     case "link":
       return "SM_ChordLink";
     case "plate":
@@ -92,7 +86,6 @@ export function tail(item: HighwayItem): TailShape {
   }
   switch (item.kind) {
     case "tap":
-    case "freestyle":
       return "straight";
     case "scratch":
       return item.direction === "any" ? "zigzag" : "straight";

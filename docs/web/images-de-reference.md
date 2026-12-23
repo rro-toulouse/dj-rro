@@ -27,7 +27,7 @@ Redo them when the rendering changes on purpose: the test fails, and the Playwri
 
 ### Keeping a frozen instant stable
 
-Six images: five instants of the demonstration, and a sixth in Euphoria (`/?instant=8.25&euphorie`: the `euphorie` setting plays the demonstration in Euphoria). For the same instant to give the same image:
+Seven images: six instants of the demonstration, and a seventh in Euphoria (`/?instant=8.25&euphorie`: the `euphorie` setting plays the demonstration in Euphoria). For the same instant to give the same image:
 
 - the sparks are drawn from a seed;
 - the afterglow, which depends on the previous frames, is off when the `instant` setting is used;
