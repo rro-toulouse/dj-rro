@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Snapshot } from "../../src/moteur/etat";
 import { etatDuSnapshot, PartieSimulee } from "../../src/scene/pilotage";
-import type { Timeline } from "../../src/highway/timeline";
+import type { Timeline, Zone } from "../../src/highway/timeline";
 import { crossfade, note, T, zone } from "../highway/aide";
 
 const timeline: Timeline = {
@@ -51,6 +51,22 @@ describe("PartieSimulee", () => {
     expect(partie.etat(1.25).beats).toBe(2);
   });
 
+  it("fait les gestes des Zones : le bouton des effets tourne, un sample se rejoue, le plateau va et vient", () => {
+    const zones = [zone("effect", 10 * T, 14 * T, "all"), zone("sample", 14 * T, 16 * T, "blue"), zone("scratch", 16 * T, 18 * T, "green")];
+    const partie = new PartieSimulee({ notes: [], zones, tempos: [] });
+    const etats = Array.from({ length: 100 }, (_, i) => partie.etat(2 + i * 0.08));
+    const pendant = (z: Zone) => etats.filter((e) => e.songPosition >= z.startFrames && e.songPosition < z.endFrames);
+    const effets = pendant(zones[0]).map((e) => e.effet);
+    expect(Math.min(...effets)).toBeLessThan(0.1);
+    expect(Math.max(...effets)).toBeGreaterThan(0.9);
+    expect(new Set(pendant(zones[1]).map((e) => e.boutons))).toEqual(new Set([0, 4]));
+    const deck = pendant(zones[2]).map((e) => e.positions.green - e.songPosition);
+    expect(Math.min(...deck)).toBeLessThan(0);
+    expect(Math.max(...deck)).toBeGreaterThan(0);
+    expect(pendant(zones[2]).every((e) => e.boutons === 1 && e.positions.blue === e.songPosition)).toBe(true);
+    expect(pendant(zones[0]).every((e) => e.boutons === 0 && e.positions.green === e.songPosition)).toBe(true);
+  });
+
   it("fait suivre au Crossfader le Crossfader attendu", () => {
     const partie = new PartieSimulee(timeline);
     expect(partie.etat(4).crossfaderPosition).toBe(0);
@@ -75,6 +91,8 @@ describe("etatDuSnapshot", () => {
     expect(etat.videoOffsetUs).toBe(10_000);
     expect(etat.crossfaderPosition).toBe(-0.5);
     expect(etat.rewinding).toBe(true);
+    expect(etat.boutons).toBe(5);
+    expect(etat.effet).toBe(0.7);
     expect(etat.results).toEqual([]);
     expect(etat.recommence).toBe(false);
   });

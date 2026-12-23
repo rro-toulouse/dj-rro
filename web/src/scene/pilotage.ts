@@ -23,6 +23,9 @@ export interface EtatScene {
   /** La position lue de chaque Stem, en frames : celle du Deck pour Green et Blue, la Song
    * Position pour Red. */
   positions: Positions;
+  /** Les boutons tenus, un bit par bouton, et la valeur des effets, [0 ; 1]. */
+  boutons: number;
+  effet: number;
   /** Jugements et temps (Beat) depuis la frame précédente. */
   results: JudgeResult[];
   beats: number;
@@ -44,6 +47,8 @@ export function etatDuSnapshot(snap: Snapshot): EtatScene {
     songPosition: snap.songPosition,
     videoOffsetUs: Math.round((snap.videoOffset * 1_000_000) / FRAMES_PAR_SECONDE),
     crossfaderPosition: snap.crossfaderPosition,
+    boutons: snap.buttons,
+    effet: snap.effectsParam,
     results: [],
     beats: 0,
     euphoria: false,
@@ -92,6 +97,9 @@ export class PiloteDePartie {
 /** Avance avant la première Note, et marge après la fin de la Timeline, en secondes. */
 const AVANCE = 2;
 const MARGE = 1;
+/** Course d'un scratch simulé autour de la lecture, en frames. */
+const SCRATCH = 24_000;
+const BITS = { green: 1, red: 2, blue: 4 } as const;
 const CROSSFADER = { green: -1, centre: 0, blue: 1 } as const;
 
 /**
@@ -133,7 +141,7 @@ export class PartieSimulee {
       songPosition: position,
       videoOffsetUs: 0,
       crossfaderPosition: crossfader,
-      positions: { green: position, blue: position, red: position },
+      ...this.gestes(position),
       results: this.jugements(depuis, position),
       beats: Math.floor(position / this.framesParTemps) - Math.floor(depuis / this.framesParTemps),
       euphoria: this.euphorie,
@@ -141,6 +149,27 @@ export class PartieSimulee {
       phraseRatee: false,
       recommence,
     };
+  }
+
+  /** Les gestes des Zones en cours : le bouton des effets va d'une butée à l'autre en 4 s, celui d'une
+   * Zone de sample est frappé à chaque temps, et le plateau d'une Scratch Zone, bouton tenu, fait un
+   * aller-retour par temps. */
+  private gestes(position: number): Pick<EtatScene, "boutons" | "effet" | "positions"> {
+    const positions = { green: position, blue: position, red: position };
+    const temps = position / this.framesParTemps;
+    let boutons = 0;
+    for (const { kind, lane, startFrames, endFrames } of this.timeline.zones) {
+      if (position < startFrames || position >= endFrames || lane === "all") {
+        continue;
+      }
+      if (kind === "scratch") {
+        boutons |= BITS[lane];
+        positions[lane] += Math.sin(temps * 2 * Math.PI) * SCRATCH;
+      } else if (kind === "sample" && temps % 1 < 0.4) {
+        boutons |= BITS[lane];
+      }
+    }
+    return { boutons, effet: 0.5 + 0.5 * Math.sin((position / FRAMES_PAR_SECONDE) * (Math.PI / 2)), positions };
   }
 
   /** Perfect sur chaque Note commencée dans ]depuis ; jusqua], Hold Complete sur chaque Note tenue

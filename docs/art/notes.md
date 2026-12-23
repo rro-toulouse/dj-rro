@@ -148,22 +148,13 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 ### N6 — Effects Zone Green / Blue / Red (12, 13, 14)
 
 - **Gesture**: turn the effects knob for the whole Zone. The effect type (Filter, BeatRoll…, `docs/engine.md` §5) **is not shown**.
-- **Assets**: `SM_ZonePlate`, `SM_ZoneGate`, `SM_IconDial`.
-- **Shape of the plate**: `SM_ZonePlate` is a unit plate 1 m long in Z, 0.80 (X) × 0.02 (Y), placed at Y = −0.02 on the Lane.
-  - Top in `M_Fill`.
-  - Two side rails in `M_Edge`, 0.03 × 0.03, along the whole length.
-- **Shape of the entry**: `SM_ZoneGate` is a bar across, 0.80 × 0.04 × 0.04 m, in `M_Edge`, placed on the plate at the start of the Zone, with an identical bar at the end. These bars clearly mark the start and the end.
-- **Shape of the icon**: `SM_IconDial` stands facing the player, inscribed in a 1 m square and scaled to 0.60 m by the code (`IconSize`). It is tilted back by 20° and placed above the entry.
-  - A solid disc 0.72 m in diameter and 0.08 m thick, 16-sided, in `M_Body`.
-  - A ring open over 270°, 0.06 m wide, in `M_Edge` around the rim, opening at the bottom.
-  - A raised 0.07 × 0.30 m needle, from the centre towards "2 o'clock", in `M_Edge`.
-  - Three 0.05 × 0.10 m ticks at −60°, 0° and +60°, in `M_Edge`.
-- **Materials**: Lane token for the plate, the entry and the icon's edges.
+- **Drawn by code** (`web/src/scene/gestes-de-zone.ts`), with no plate and no icon. Only the entry and exit bars are an asset, `SM_ZoneGate`: 0.80 × 0.04 × 0.04 m, in `M_Edge`.
+- **Shape of the Zone**: two thin rails, 0.80 m apart, like those of an Euphoria phrase.
+- **Shape of the gesture**: a half dial lying on the highway, 0.60 m in radius, with nine ticks. It arrives with the entry of the Zone, then stays on the Hit Line until the exit.
+- **Behaviour**: on the Hit Line, a white needle points at the real effect parameter (`effects_param` in the snapshot, `docs/engine.md` §5.1): 0 on the left, 0.5 towards the horizon, 1 on the right. The arc is lit from 0 to the needle.
+- **Materials**: Lane token.
 - **Variants**:
   - **Red (14)**: the same Zone on the Red Lane. It exists in no Wii Chart, but must be displayed.
-- **Gap with what exists**:
-  - The plate is today a scaled `SM_Lane`, with no rails and no entry.
-  - `SM_IconDial` exists, but with a 24-sided disc and no ring or slots.
 
 ---
 
@@ -187,15 +178,12 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 
 ### N8 — Sample / freestyle scratch (16)
 
-- **Gesture**: hold the Lane's button to scratch the sample, release to let it play, press again to restart it. The sample number is **not shown**.
-- **Assets**: `SM_ZonePlate` and `SM_ZoneGate` (N6), `SM_IconPad`.
-- **Shape of the icon**: `SM_IconPad` stands facing the player, with the same placement and scale as `SM_IconDial`.
-  - A 0.90 m square frame, made of 0.10 m bars, in `M_Body`, with the outer and inner outlines in `M_Edge`.
-  - A 0.45 m square button in the centre, raised by 0.12 m. Its front face is in `M_Fill`, its edges in `M_Edge`.
-  - A small wave above the button, made of three zigzag segments 0.03 m wide, in `M_Edge`. It tells "sample" apart from "tap".
+- **Gesture**: press the Lane's button as often as you like, each press plays the sample (`docs/engine.md` §6). The sample number is **not shown**.
+- **Drawn by code**, like N6: two rails and the entry and exit bars.
+- **Shape of the gesture**: a round button lying on the Wire, 0.42 m in radius: a ring around a bright cap. Rings spread from it while it arrives, except with `prefers-reduced-motion`. It then stays on the Hit Line until the exit.
+- **Behaviour**: while the player holds the Lane's button, the cap sinks and lights up.
 - **Materials**: token of the sample's Lane, given by the sample Zone.
 - **Variants**: none, since sample Zones never overlap.
-- **Gap with what exists**: `SM_IconPad` exists with no wave or slots, and the plate is the same as N6.
 
 ---
 
@@ -217,25 +205,21 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 
 ### N10 — Scratch Zone Green / Blue (20, 21)
 
-- **Gesture**: a zone where the player scratches, with taps allowed. It announces the scratches it contains.
-- **Assets**: `SM_ZonePlate` and `SM_ZoneGate` (N6), `SM_ZoneStripe`.
-- **Shape of the stripes**: `SM_ZoneStripe` is a flat parallelogram 0.08 m wide (`StripeWidth`), 0.60 m long along the diagonal, at 45° to the right, and 0.012 m thick.
-  - It is all in `M_Edge`, with no chamfer.
-  - The stripes are placed every 0.6 m (`ZoneGlyph.StripePeriod`), 0.3 m from the edges.
-- **Materials**: Lane token. The plate is at `M_Fill`, the stripes at `StripeGlow`.
-- **Variants**: no icon. The stripes are enough, and the chevrons of the scratches laid on them give the detail.
-- **Gap with what exists**: the stripes are today scaled cubes, and the entry is missing.
+- **Gesture**: hold the Lane's button and move the platter. The Zone announces the scratches it contains; taps are allowed.
+- **Drawn by code**, like N6: two rails and the entry and exit bars.
+- **Shape of the gesture**: a record seen from above, 0.62 m in radius, with three grooves, a central button and a white mark. It arrives with the entry of the Zone, then stays on the Hit Line, over the rings, until the exit.
+- **Behaviour**: the mark turns with the Deck, as the platter does: 0.4 turn per second at normal speed (`docs/engine.md` §3.3), clockwise when it plays forwards. The central button lights up while the Lane's button is held.
+- **Materials**: Lane token.
+- **Variants**: none. The chevrons of the scratches pass over the record.
 
 ---
 
 ### N11 — Effects on all Lanes (22)
 
 - **Gesture**: turn the effects knob, which acts on all Lanes at once.
-- **Assets**: `SM_ZonePlate` (N6) scaled to 2.80 m wide (the three Lanes), `SM_ZoneGate` widened likewise, `SM_IconDial` (N6) centred on the Red Lane.
-- **Shape**: as N6, but a **single** plate covers the whole highway. The side rails stay on the outer edges.
+- **Shape**: as N6, but a **single** Zone covers the whole highway. Its rails stand at the ends of the Hit Line, and its dial spans the Hit Line from one end to the other. `SM_ZoneGate` is widened likewise.
 - **Materials**: `Accent` token, so that no single Lane seems to be the one concerned.
 - **Variants**: none.
-- **Gap with what exists**: to be checked in `HighwayView`. If the case is not drawn separately, it is to be added.
 
 ---
 
@@ -311,10 +295,9 @@ Each sheet follows the same outline: **type numbers**, **gesture to convey**, **
 | `SM_Chevron` | N5 | Done, shape of the prototype |
 | `SM_ChevronSpike` | N14 | Done, flat like N5 |
 | `SM_ChevronOutline` | N16 | Done, flat like N5 |
-| `SM_ZonePlate`, `SM_ZoneGate` | N6, N8, N9, N10, N11, N12 | New |
-| `SM_ZoneStripe` | N10 | New |
-| `SM_IconDial` | N6, N11 | To rework |
-| `SM_IconPad` | N8 | To rework |
+| `SM_ZonePlate` | N9, N12 | New |
+| `SM_ZoneGate` | N6, N8, N9, N10, N11, N12 | New |
+| `SM_ZoneStripe`, `SM_IconDial`, `SM_IconPad` | none | Replaced by code (ADR 0022) |
 | `SM_IconFader`, `SM_IconCentre` | N9, N12 | New |
 | `SM_EuphoriaRail`, `SM_EuphoriaGate` | N7 | New |
 

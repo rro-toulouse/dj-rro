@@ -25,7 +25,7 @@ Source: PRD M8 grill (2026-11-30).
 **Amendment of 2026-12-07 (M14 grill)**: `tools/build-art.ps1` exports the `.glb` files to `web/public/art/<Catégorie>/`, where they are served as they are and loaded by their path, so that a Skin can replace them Skin Part by Skin Part. These `.glb` files are committed without LFS: they are small (567 KB for 30 files), and on a public repository every clone would consume the LFS bandwidth quota. The `.blend` files in `art/` stay in LFS. The 180° rotation in `build_asset.py` compensated for Unity's import: it is reviewed for Three.js.
 
 **Implementation (M14, #270)**:
-- The 180° rotation is kept: with it, Three.js sees the player's right as +X, up as +Y and the horizon as −Z, its convention. A point of the Unity scene (X, Y, Z) reads there as (X, Y, −Z). The test of the needle of `SM_IconDial` (`web/tests/art-assets.test.ts`) checks it.
+- The 180° rotation is kept: with it, Three.js sees the player's right as +X, up as +Y and the horizon as −Z, its convention. A point of the Unity scene (X, Y, Z) reads there as (X, Y, −Z). The tests of the direction of `SM_Chevron` and `SM_NoteScratch` (`web/tests/art-assets.test.ts`) check it.
 - The export no longer carries UVs: no asset has a texture, and the bevel made the UVs vary by one ULP from one export to the next. Without them, `tools/build-art.ps1` regenerates `web/public/art/` identically.
 - The neon materials (`web/src/art/neon.ts`) and the bloom (`web/src/art/bloom.ts`) carry `NeonMaterial`, `NeonSlots` and `NeonPostProcess`.
 
