@@ -10,6 +10,8 @@ import type { EtatJuge, Resultat } from "../partie/partie";
 
 /** Segments d'Euphoria au plus (JudgeConfig::euphoria_max_segments, rro-judge). */
 export const EUPHORIA_MAX_SEGMENTS = 3;
+/** Charges de Rewind au plus : le Judge n'en garde qu'une (rro-judge, score.rs). */
+export const REWIND_MAX_CHARGES = 1;
 
 /** Les jugements par `kind` : leur identifiant, celui de JudgeResultKind (Unity), et leur clé. */
 const JUGEMENTS: Record<number, { id: string; cle: Cle }> = {
@@ -34,10 +36,12 @@ export interface VueHud {
   serie: number;
   multiplicateur: number;
   rewind: number;
+  rewindMax: number;
   /** Segments d'Euphoria, sur `euphoriaMax`. */
   euphoria: number;
   euphoriaMax: number;
   titreEuphoria: Cle;
+  euphoriaActive: boolean;
   /** Le dernier jugement, `null` avant le premier. */
   jugement: Cle | null;
 }
@@ -62,9 +66,11 @@ export class Hud {
       serie: e?.streak ?? 0,
       multiplicateur: e?.multiplier ?? 1,
       rewind: e?.rewindCharges ?? 0,
+      rewindMax: REWIND_MAX_CHARGES,
       euphoria: e?.euphoriaSegments ?? 0,
       euphoriaMax: EUPHORIA_MAX_SEGMENTS,
       titreEuphoria: e?.euphoriaActive ? "partie.euphoria.active" : "partie.euphoria",
+      euphoriaActive: e?.euphoriaActive ?? false,
       jugement: this.jugement,
     };
   }

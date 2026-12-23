@@ -20,7 +20,8 @@ import demo from "../scene/timelines/demo.json";
 import { Enveloppe, type Enveloppes } from "../signal/enveloppe";
 import { SceneSignal } from "../signal/scene-signal";
 import type { Geste } from "./navigation";
-import { Bilan, Hud } from "./hud";
+import { Bilan, Hud, type VueHud } from "./hud";
+import { RESULT_PERFECT } from "../partie/format";
 import { Jeu } from "./jeu";
 import { EcranBibliotheque } from "./ecran-bibliotheque";
 import { EcranPlaylists } from "./ecran-playlists";
@@ -28,6 +29,7 @@ import { reglagesDeLaPage, type Reglages } from "./reglages";
 import { suivreLangueDuJoueur } from "../i18n/langue-du-joueur";
 import { texteErreur } from "../i18n/erreurs";
 import { ouvrirReglages } from "../reglages/reglages";
+import AffichageHud from "./ui/Hud.svelte";
 import Interface from "./ui/Interface.svelte";
 import type { VueJeu } from "./vue";
 
@@ -144,21 +146,25 @@ async function lancer(): Promise<void> {
   const compteur = element<HTMLOutputElement>("compteur");
   compteur.hidden = !reglages.test;
 
+  // La langue du joueur (PRD M18) : ses catalogues sont chargés avant le premier affichage.
+  const reglagesJoueur = await ouvrirReglages();
+  await suivreLangueDuJoueur(reglagesJoueur);
+
+  // Les couleurs de Lane du Thème, pour les menus, et celle de l'Euphoria, pour le HUD.
+  for (const [nom, { r, g, b }] of [
+    ["green", theme.lane("green")],
+    ["red", theme.lane("red")],
+    ["blue", theme.lane("blue")],
+    ["euphoria", theme.euphoriaColor],
+  ] as const) {
+    document.documentElement.style.setProperty(`--${nom}`, `#${new Color(r, g, b).getHexString()}`);
+  }
   if (reglages.demo) {
     const timeline = lireTimeline(reglages.timeline === null ? demo : await (await fetch(reglages.timeline)).json());
     demonstration(nouvelleScene(timeline, enveloppesDeDemonstration()), timeline, reglages, (t) => rendreScene(reglages.instant === null ? 1 / 60 : null, t), compteur);
     return;
   }
 
-  // La langue du joueur (PRD M18) : ses catalogues sont chargés avant le premier affichage.
-  const reglagesJoueur = await ouvrirReglages();
-  await suivreLangueDuJoueur(reglagesJoueur);
-
-  // Les couleurs de Lane du Thème, pour les menus.
-  for (const lane of ["green", "red", "blue"] as const) {
-    const { r, g, b } = theme.lane(lane);
-    document.documentElement.style.setProperty(`--${lane}`, `#${new Color(r, g, b).getHexString()}`);
-  }
   const signal = new SceneSignal(theme);
 
   let ui: InterfaceMontee | null = null;
@@ -213,6 +219,7 @@ function demonstration(
   compteur: HTMLOutputElement,
 ): void {
   const partie = new PartieSimulee(timeline, { euphorie });
+  mount(AffichageHud, { target: element("app"), props: { vue: hudDeDemonstration(euphorie) } });
   let debut: number | null = instant === null ? null : 0;
   function frame(maintenant: number): void {
     const t = instant ?? maintenant / 1000;
@@ -222,6 +229,25 @@ function demonstration(
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+}
+
+/** La démonstration n'a pas de Judge : un HUD écrit, le même à chaque fois, pour les images de
+ * référence. */
+function hudDeDemonstration(euphorie: boolean): VueHud {
+  const hud = new Hud();
+  hud.maj([{ kind: RESULT_PERFECT, note: 0, position: 0, offset: 0 }], {
+    score: 128_450,
+    streak: 23,
+    multiplier: euphorie ? 6 : 3,
+    euphoriaSegments: euphorie ? 1 : 2,
+    euphoriaActive: euphorie,
+    rewindCharges: 1,
+    replaying: false,
+    resultatsJetes: 0,
+    meilleurStreak: 23,
+    euphoriaPhrase: 0,
+  });
+  return hud.vue();
 }
 
 /** La démonstration n'a pas de son : des enveloppes écrites, les mêmes à chaque fois, qui montrent

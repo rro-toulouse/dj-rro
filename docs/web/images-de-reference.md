@@ -5,6 +5,7 @@
 `web/e2e/rendu-reference.e2e.ts` compares the rendering of the game page with reference images (Playwright's `toHaveScreenshot`):
 
 - **Frozen position**: the `instant` setting (`/?instant=8.25`) freezes the demonstration at that time from the start of playback, on the demonstration Timeline (`web/src/scene/timelines/demo.json`). The Song Position and the animation clock stop moving.
+- **HUD**: the demonstration has no Judge; it shows a written HUD, the same every time, so the images cover its look.
 - **Fixed camera**: the M8 camera, in a 1280 × 720 window at a pixel density of 1.
 - **Software rendering**: WebGL is forced onto SwiftShader (`--use-angle=swiftshader`), so it does not depend on the GPU.
 - **Tolerance**: 0.2 per pixel and at most 1 % of differing pixels (`web/playwright.config.ts`).

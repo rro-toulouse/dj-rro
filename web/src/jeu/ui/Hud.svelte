@@ -1,58 +1,169 @@
 <!--
-  Le HUD (PRD M14, ticket 4), repris de HudView (Unity) : score, série, multiplicateur, charges de
-  Rewind, jauge d'Euphoria et dernier jugement, transparent sur la scène. Les textes viennent du
-  catalogue `partie`, les nombres sont écrits dans la langue du joueur (PRD M18).
+  Le HUD d'une Partie (ADR 0022), dans la typographie des menus : score, série, multiplicateur,
+  charges de Rewind, jauge d'Euphoria et dernier jugement. Tout tient sur les côtés du Highway, dans
+  la bande centrale des menus (`--bord`), et se mesure en hauteur d'écran, de 16:9 à 32:9. En
+  Euphoria, la jauge et le multiplicateur prennent sa couleur. Les textes viennent du catalogue
+  `partie`, les nombres sont écrits dans la langue du joueur (PRD M18).
 -->
 <script lang="ts">
   import { langue, t } from "../../i18n/i18n.svelte";
   import { nombre } from "../../i18n/traduire";
+  import type { Cle } from "../../i18n/types";
   import type { VueHud } from "../hud";
+  import "./signal.css";
 
   const { vue }: { vue: VueHud } = $props();
   const n = (x: number) => nombre(langue(), x);
+  const RATES: Cle[] = ["partie.jugement.miss", "partie.jugement.stray", "partie.jugement.holdBroken"];
 </script>
 
-<div class="hud" data-testid="hud">
-  <div><span>{t("partie.score")}</span><strong data-testid="score">{n(vue.score)}</strong></div>
-  <div><span>{t("partie.serie")}</span><strong data-testid="serie">{n(vue.serie)}</strong></div>
-  <div>
-    <span>{t("partie.multiplicateur")}</span>
+<div class="signal hud" class:en-euphoria={vue.euphoriaActive} data-testid="hud">
+  <div class="score"><span>{t("partie.score")}</span><strong data-testid="score">{n(vue.score)}</strong></div>
+  <div class="serie"><span>{t("partie.serie")}</span><strong data-testid="serie">{n(vue.serie)}</strong></div>
+  <div class="multiplicateur">
+    <span class="visuellement-cache">{t("partie.multiplicateur")}</span>
     <strong data-testid="multiplicateur">{t("partie.multiplicateur.valeur", { multiplicateur: vue.multiplicateur })}</strong>
   </div>
-  <div><span>{t("partie.rewind")}</span><strong data-testid="rewind">{n(vue.rewind)}</strong></div>
-  <div class="euphoria">
+  <div class="rewind">
+    <span>{t("partie.rewind")}</span>
+    {#each { length: vue.rewindMax }, i}
+      <i class="charge" class:pleine={i < vue.rewind} aria-hidden="true"></i>
+    {/each}
+    <strong class="visuellement-cache" data-testid="rewind">{n(vue.rewind)}</strong>
+  </div>
+  <div class="jauge">
     <span>{t(vue.titreEuphoria)}</span>
-    <progress data-testid="euphoria" max={vue.euphoriaMax} value={vue.euphoria}></progress>
+    <div
+      class="segments"
+      data-testid="euphoria"
+      role="meter"
+      aria-label={t("partie.euphoria")}
+      aria-valuemin="0"
+      aria-valuemax={vue.euphoriaMax}
+      aria-valuenow={vue.euphoria}
+    >
+      {#each { length: vue.euphoriaMax }, i}
+        <i class="segment" class:plein={i < vue.euphoria}></i>
+      {/each}
+    </div>
   </div>
 </div>
-<p class="jugement" data-testid="jugement">{vue.jugement === null ? "" : t(vue.jugement)}</p>
+<p class="signal jugement" class:rate={vue.jugement !== null && RATES.includes(vue.jugement)} data-testid="jugement">
+  {vue.jugement === null ? "" : t(vue.jugement)}
+</p>
 
 <style>
+  /* Tout l'écran : ses éléments se placent d'eux-mêmes. */
   .hud {
     position: fixed;
-    inset: 0 0 auto;
-    display: flex;
-    justify-content: space-between;
-    padding: 16px 24px 0;
+    inset: 0;
+  }
+  .hud,
+  .jugement {
     pointer-events: none;
+    font-variant-numeric: tabular-nums;
   }
-  .hud div {
-    display: flex;
-    flex-direction: column;
-  }
-  strong {
-    font-size: 32px;
-  }
-  .euphoria progress {
-    width: 240px;
-    max-width: 30vw;
-  }
+  .hud > div,
   .jugement {
     position: fixed;
-    inset: 120px 0 auto;
+    text-shadow: 0 0 8px var(--fond), 0 0 8px var(--fond);
+  }
+  /* Le libellé se lit avant sa valeur, et s'affiche dessous. */
+  .score,
+  .serie {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  strong {
+    display: block;
+    font-weight: 800;
+    line-height: 0.95;
+    color: #fff;
+  }
+  span {
+    color: var(--retrait);
+  }
+  .score {
+    left: var(--bord);
+    top: 5vh;
+  }
+  .score strong {
+    font-size: 10vh;
+  }
+  .serie {
+    right: var(--bord);
+    top: 5vh;
+    text-align: right;
+  }
+  .serie strong {
+    font-size: 6.4vh;
+  }
+  .jauge {
+    left: var(--bord);
+    top: 28vh;
+    width: 24vh;
+  }
+  .segments {
+    display: flex;
+    gap: 0.6vh;
+    margin-top: 0.5vh;
+  }
+  .segment {
+    flex: 1;
+    height: 1vh;
+    background: var(--filet);
+  }
+  .segment.plein {
+    background: #fff;
+  }
+  .rewind {
+    left: var(--bord);
+    top: 36vh;
+    display: flex;
+    align-items: center;
+    gap: 1vh;
+  }
+  .charge {
+    box-sizing: border-box;
+    width: 1.8vh;
+    height: 1.8vh;
+    border: 2px solid var(--retrait);
+    border-radius: 50%;
+  }
+  .charge.pleine {
+    border-color: #fff;
+    background: #fff;
+  }
+  .multiplicateur {
+    right: calc(var(--bord) + 3vh);
+    top: 62vh;
+  }
+  .multiplicateur strong {
+    font-size: 15vh;
+    line-height: 1;
+  }
+  .jugement {
+    left: var(--bord);
+    top: 50vh;
+    max-width: 40vh;
     margin: 0;
-    text-align: center;
-    font-size: 40px;
-    pointer-events: none;
+    font-size: 7vh;
+    font-weight: 800;
+    line-height: 1;
+    color: #fff;
+  }
+  .jugement.rate {
+    color: var(--retrait);
+  }
+
+  .en-euphoria .multiplicateur strong,
+  .en-euphoria .jauge span {
+    color: var(--euphoria);
+  }
+  .en-euphoria .segment {
+    background: color-mix(in srgb, var(--euphoria) 30%, var(--filet));
+  }
+  .en-euphoria .segment.plein {
+    background: var(--euphoria);
   }
 </style>

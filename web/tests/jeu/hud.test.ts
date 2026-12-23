@@ -4,7 +4,7 @@
 // catalogue `partie` (PRD M18) : les composants les écrivent dans la langue du joueur.
 
 import { describe, expect, it } from "vitest";
-import { Bilan, EUPHORIA_MAX_SEGMENTS, Hud, POINTS_COURBE } from "../../src/jeu/hud";
+import { Bilan, EUPHORIA_MAX_SEGMENTS, Hud, POINTS_COURBE, REWIND_MAX_CHARGES } from "../../src/jeu/hud";
 import * as P from "../../src/partie/format";
 import type { EtatJuge, Resultat } from "../../src/partie/partie";
 
@@ -31,9 +31,11 @@ describe("Hud", () => {
       serie: 0,
       multiplicateur: 1,
       rewind: 0,
+      rewindMax: REWIND_MAX_CHARGES,
       euphoria: 0,
       euphoriaMax: EUPHORIA_MAX_SEGMENTS,
       titreEuphoria: "partie.euphoria",
+      euphoriaActive: false,
       jugement: null,
     });
   });
@@ -47,7 +49,7 @@ describe("Hud", () => {
   it("titre la jauge « Euphoria ! » pendant l'Euphoria", () => {
     const hud = new Hud();
     hud.maj([], etat({ euphoriaActive: true }));
-    expect(hud.vue().titreEuphoria).toBe("partie.euphoria.active");
+    expect(hud.vue()).toMatchObject({ titreEuphoria: "partie.euphoria.active", euphoriaActive: true });
   });
 
   it("garde le dernier des jugements comme dernier jugement affiché, jusqu'au suivant", () => {
