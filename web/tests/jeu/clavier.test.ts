@@ -104,6 +104,15 @@ describe("Clavier", () => {
     expect(-VITESSE_SCRATCH).toBeGreaterThan(-1);
   });
 
+  it("la touche Rewind l'emporte sur ↑, qui reprend au relâcher", () => {
+    const c = new Clavier(cible());
+    c.keydown(touche("ArrowUp"));
+    c.keydown(touche("KeyR"));
+    expect(c.etat.platterSpeed).toBe(-1.5);
+    c.keyup(touche("KeyR"));
+    expect(c.etat.platterSpeed).toBe(VITESSE_SCRATCH);
+  });
+
   it("envoie le Turntable State dans le handler de la touche (CA-6)", () => {
     const sortie = cible();
     const c = new Clavier(sortie);

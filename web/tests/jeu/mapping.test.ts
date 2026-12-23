@@ -15,7 +15,7 @@ import {
 } from "../../src/jeu/mapping";
 
 describe("mapping par défaut", () => {
-  it("est celui de M7b : A S D, Espace et les flèches", () => {
+  it("est celui de M7b (A S D, Espace et les flèches), avec R pour le Rewind", () => {
     expect(MAPPING_PAR_DEFAUT).toEqual({
       green: "KeyA",
       red: "KeyS",
@@ -25,6 +25,7 @@ describe("mapping par défaut", () => {
       crossfaderDroite: "ArrowRight",
       scratchAvant: "ArrowUp",
       scratchArriere: "ArrowDown",
+      rewind: "KeyR",
     });
   });
 
@@ -81,6 +82,22 @@ describe("mappingLu", () => {
     const partiel: Partial<Record<keyof Mapping, string>> = { ...MAPPING_PAR_DEFAUT };
     delete partiel.euphoria;
     expect(mappingLu(partiel)).toEqual(MAPPING_PAR_DEFAUT);
+  });
+
+  describe("un mapping gardé d'avant la touche Rewind", () => {
+    const ancien = (touches: Partial<Mapping> = {}) => {
+      const garde: Partial<Record<keyof Mapping, string>> = { ...MAPPING_PAR_DEFAUT, ...touches };
+      delete garde.rewind;
+      return garde;
+    };
+
+    it("reçoit R", () => {
+      expect(mappingLu(ancien({ green: "KeyJ" }))).toMatchObject({ green: "KeyJ", rewind: "KeyR" });
+    });
+
+    it("garde R à l'action du joueur, et le Rewind prend Retour arrière", () => {
+      expect(mappingLu(ancien({ green: "KeyR" }))).toEqual({ ...MAPPING_PAR_DEFAUT, green: "KeyR", rewind: "Backspace" });
+    });
   });
 
   it("ignore les actions inconnues", () => {

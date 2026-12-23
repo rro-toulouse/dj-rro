@@ -129,7 +129,7 @@ async function capturerLeJeu(
   await expect(page.getByTestId("platine-wii")).not.toBeEmpty({ timeout: 30_000 });
   await capturer(page, "reglages-commandes");
   await bouton(page, "Keyboard keys", "Touches du clavier").click();
-  await page.getByTestId("touche-scratchArriere").scrollIntoViewIfNeeded();
+  await page.getByTestId("touche-rewind").scrollIntoViewIfNeeded();
   await capturer(page, "reglages-clavier");
 
   // Calibration de la platine active (la Wii, prise d'abord en automatique) : la première étape,

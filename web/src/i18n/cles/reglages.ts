@@ -10,6 +10,7 @@ declare module "../types" {
       "action.euphoria": never;
       "action.green": never;
       "action.red": never;
+      "action.rewind": never;
       "action.scratchArriere": never;
       "action.scratchAvant": never;
       "clavier.capture": never;

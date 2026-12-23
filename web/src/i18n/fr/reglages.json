@@ -30,6 +30,7 @@
   "action.crossfaderDroite": "Crossfader à droite",
   "action.scratchAvant": "Platine en avant",
   "action.scratchArriere": "Platine en arrière",
+  "action.rewind": "Rewind",
   "son.titre": "Son",
   "son.volume": "Volume :",
   "son.pourcent": "{n} %",
