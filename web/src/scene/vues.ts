@@ -100,9 +100,10 @@ export class VueTraits {
   readonly maillage: Mesh<BufferGeometry, MeshBasicMaterial>;
   private capacite = 0;
 
-  constructor() {
+  constructor(couche = 0) {
     this.maillage = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true, side: DoubleSide }));
     this.maillage.name = "Traits";
+    this.maillage.layers.set(couche);
     // Les sommets changent à chaque frame : sa sphère englobante serait fausse.
     this.maillage.frustumCulled = false;
   }

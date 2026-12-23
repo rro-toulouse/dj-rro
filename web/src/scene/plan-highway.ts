@@ -23,9 +23,10 @@ import type { Lane, Note, Tempo, Zone } from "../highway/timeline";
 import * as ZoneGlyph from "../highway/zone-glyph";
 import * as ZonePlate from "../highway/zone-plate";
 import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
+import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
-import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesTemps, traitsDuFil, traitsDuSignal, vibration, type LectureStems, type Trait } from "./traits";
+import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, vibration, vibrationDesCoups, type LectureStems, type Trait } from "./traits";
 
 /**
  * Rôle d'un objet du highway :
@@ -69,9 +70,13 @@ export interface Plan {
   placements: Placement[];
   traits: Trait[];
   notes: number[];
+  effets: EffetsEcran;
 }
 
 const BLANC = new ThemeColor(1, 1, 1);
+/** Un Fil terni par une Note ratée tire vers ce gris et perd cette part de son éclat. */
+const GRIS = new ThemeColor(0.35, 0.35, 0.35);
+const PART_TERNIE = 0.75;
 const NORMAL: NoteLook = { visible: true, glow: 1, missed: false };
 /** L'état « Ratée » d'une Note manquée (§1.5), pour les pièces d'une phrase Euphoria ratée. */
 const RATEE: NoteLook = { visible: true, glow: HighwayFeedback.DIM_GLOW, missed: true };
@@ -150,7 +155,7 @@ export class PlanHighway {
    * frappe, ses anneaux et le Signal à l'horizon arrivent sur la fin ; les Notes et les Zones
    * attendent que les Fils soient en place. */
   private aligner(affichee: number, alignement: Alignement, stems: LectureStems | null): Plan {
-    const plan: Plan = { placements: [], traits: [], notes: [] };
+    const plan: Plan = { placements: [], traits: [], notes: [], effets: SANS_EFFETS };
     const { length, lookaheadSeconds, behindSeconds } = this.config;
     const cadrage = new HighwayFraming(this.config).for(alignement.aspect);
     const arriere = -(behindSeconds / lookaheadSeconds) * length;
@@ -190,7 +195,7 @@ export class PlanHighway {
     if (alignement) {
       return this.aligner(affichee, alignement, stems);
     }
-    const plan: Plan = { placements: [], traits: [], notes: [] };
+    const plan: Plan = { placements: [], traits: [], notes: [], effets: SANS_EFFETS };
     const ambiance = NoteSlots.mood(feedback?.euphoria ?? false, feedback?.rewinding ?? false);
     this.items.length = 0;
     this.layout.visible(this.notes, this.zones, affichee, this.items, this.track);
@@ -234,7 +239,29 @@ export class PlanHighway {
     );
     this.dessiner(affichee, crossfaderPosition, feedback, timeSeconds, stems, plan.traits);
     this.eclats(feedback, timeSeconds, affichee, plan.placements);
+    if (feedback) {
+      plan.effets = this.effets(feedback, timeSeconds, affichee, stems?.calme ?? false, plan.traits);
+    }
     return plan;
+  }
+
+  /** Les étincelles des coups récents, et ce qu'ils font à l'image : ondes de choc et glitch, qu'un
+   * mouvement réduit supprime. */
+  private effets(feedback: HighwayFeedback, t: number, affichee: number, calme: boolean, sortie: Trait[]): EffetsEcran {
+    const effets: EffetsEcran = { ondes: [], glitch: calme ? 0 : feedback.glitch(t) };
+    for (const coup of feedback.coups(t)) {
+      const lane = FILS.find((l) => l === coup.lane);
+      if (!lane) {
+        continue;
+      }
+      const x = this.layout.laneX(lane, this.track, affichee);
+      traitsDesEtincelles(coup, x, this.theme.lane(lane), BLANC, calme, sortie);
+      const choc = calme ? null : onde(coup, x);
+      if (choc) {
+        effets.ondes.push(choc);
+      }
+    }
+    return effets;
   }
 
   /** Traînée d'une Note tenue : un ruban droit fermé par sa butée, ou un zigzag dont un nœud
@@ -341,7 +368,10 @@ export class PlanHighway {
     const demi = this.layout.outerX + 0.4 * this.config.laneSpacing;
     traitsDesTemps(this.layout, this.tempos, affichee, demi, BLANC, sortie);
     const eclat = this.theme.noteGlow * PART_FIL * eclatDesPistes(feedback, t);
+    const coups = feedback?.coups(t) ?? [];
     for (const lane of FILS) {
+      const ages = coups.filter((c) => c.lane === lane).map((c) => c.age);
+      const terne = feedback?.terne(lane, t) ?? 0;
       let couleur = this.theme.lane(lane);
       if (feedback?.euphoria) {
         couleur = melanger(couleur, this.theme.euphoriaColor, 0.5);
@@ -350,12 +380,16 @@ export class PlanHighway {
       this.layout.wire(lane, this.track, affichee, this.trace);
       this.layout.wireSegments(this.trace, lane === "red" ? [] : this.zones, affichee, this.segmentsFil);
       const arriere = -(this.config.behindSeconds / this.config.lookaheadSeconds) * this.config.length;
-      const vibre = stems && vibration(lane, stems, this.config.length);
-      traitsDuFil(lane, this.segmentsFil, arriere, couleur, eclat * part, this.theme, sortie, vibre);
+      const duStem = stems && vibration(lane, stems, this.config.length);
+      const desCoups = vibrationDesCoups(lane, ages, feedback?.tenue(lane) ?? false, t, stems?.calme ?? false, this.config.length);
+      const vibre = duStem && desCoups ? (z: number) => duStem(z) + desCoups(z) : (duStem ?? desCoups);
+      const teinte = terne > 0 ? melanger(couleur, GRIS, terne) : couleur;
+      traitsDuFil(lane, this.segmentsFil, arriere, teinte, eclat * part * (1 - PART_TERNIE * terne), this.theme, sortie, vibre, eclair(ages));
       if (stems?.signal) {
         traitsDuSignal(lane, stems, this.config.length, this.theme.lane(lane), sortie);
       }
-      traitsDesAnneaux(lane, this.layout.laneX(lane, this.track, affichee), couleur, this.theme.noteGlow * (1 + 0.6 * pulsation), BLANC, sortie);
+      const frappe = ages.reduce((f, age) => Math.max(f, Math.exp(-6 * age)), 0);
+      traitsDesAnneaux(lane, this.layout.laneX(lane, this.track, affichee), couleur, this.theme.noteGlow * (1 + 0.6 * pulsation), BLANC, sortie, frappe);
     }
     const couleur = feedback?.rewinding ? this.theme.rewindColor : BLANC;
     sortie.push(traitDeFrappe(demi, couleur, this.theme.markerGlow * 0.6 * (1 + 0.6 * pulsation)));

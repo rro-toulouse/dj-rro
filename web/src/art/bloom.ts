@@ -2,11 +2,13 @@
 // émissifs, et tonemapping Neutral, qui garde la teinte des Notes vives (ACES les tire vers le
 // blanc). Le bloom vient de three/addons, sans la librairie `postprocessing` (PRD M14).
 
-import { NeutralToneMapping, Vector2, type Camera, type Scene, type WebGLRenderer } from "three";
+import { NeutralToneMapping, Vector2, type Camera, type MeshBasicMaterial, type Scene, type WebGLRenderer } from "three";
+import { AfterimagePass } from "three/addons/postprocessing/AfterimagePass.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { EffetsEcranPass } from "./effets-ecran";
+import { RenduNet, RenduTraine } from "./remanence";
 
 /** Seuil du bloom : ce qui dépasse (Notes, marqueurs) brille. L'intensité vient du Thème (forceUnreal). */
 export const SEUIL_BLOOM = 0.9;
@@ -28,13 +30,20 @@ export function forceUnreal(intensite: number, rayon: number): number {
   return intensite / (3 * poids);
 }
 
+/** Ce qu'il reste d'une traînée après 1/60 s. */
+const REMANENCE = 0.35;
+
 export interface PostTraitement {
   readonly composer: EffectComposer;
   readonly bloom: UnrealBloomPass;
+  readonly effets: EffetsEcranPass;
+  /** La rémanence d'une frame de `secondes` ; `null` : sans rémanence. */
+  remanence(secondes: number | null): void;
 }
 
 /**
- * Chaîne de rendu de la scène : rendu, bloom, puis sortie (tonemapping et sRGB). La scène se dessine
+ * Chaîne de rendu de la scène : rendu et rémanence (remanence.ts), bloom, ondes de choc et glitch,
+ * puis sortie (tonemapping et sRGB). `traine` donne le matériau de ce qui traîne. La scène se dessine
  * par `composer.render()` ; `composer.setSize` suit la taille du canvas.
  */
 export function creerPostTraitement(
@@ -42,13 +51,24 @@ export function creerPostTraitement(
   scene: Scene,
   camera: Camera,
   intensiteBloom: number,
+  traine: () => MeshBasicMaterial | null = () => null,
 ): PostTraitement {
   renderer.toneMapping = NeutralToneMapping;
   const composer = new EffectComposer(renderer);
   const taille = renderer.getSize(new Vector2());
   const bloom = new UnrealBloomPass(taille, forceUnreal(intensiteBloom, RAYON_BLOOM), RAYON_BLOOM, SEUIL_BLOOM);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  return { composer, bloom };
+  const rendu = new RenduTraine(scene, camera);
+  const passe = new AfterimagePass(REMANENCE);
+  const net = new RenduNet(scene, camera, traine);
+  const effets = new EffetsEcranPass();
+  for (const p of [rendu, passe, net, bloom, effets, new OutputPass()]) {
+    composer.addPass(p);
+  }
+  const remanence = (secondes: number | null) => {
+    rendu.enabled = passe.enabled = net.apresTraine = secondes !== null;
+    if (secondes !== null) {
+      passe.damp = REMANENCE ** (secondes * 60);
+    }
+  };
+  return { composer, bloom, effets, remanence };
 }

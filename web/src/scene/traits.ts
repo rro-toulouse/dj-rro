@@ -8,7 +8,7 @@ import { HighwayLayout, type WireSegment } from "../highway/highway-layout";
 import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Tempo } from "../highway/timeline";
 
-export type RoleTrait = "fil" | "ligne" | "anneau" | "temps" | "signal";
+export type RoleTrait = "fil" | "ligne" | "anneau" | "temps" | "signal" | "etincelle";
 
 /** Ce qui fait bouger les Fils et le Signal à une frame : le niveau et la position, en secondes, de
  * chaque Stem. */
@@ -98,16 +98,17 @@ export function traitsDuFil(
   theme: Theme,
   sortie: Trait[],
   vibration: Vibration | null = null,
+  eclair: Eclair | null = null,
 ): void {
   const poser = (a: WirePoint, b: WirePoint, teinte: ThemeColor, raccord: boolean) => {
-    const morceaux = vibration ? Math.max(1, Math.ceil((b.z - a.z) / MORCEAU)) : 1;
+    const morceaux = vibration || eclair ? Math.max(1, Math.ceil((b.z - a.z) / MORCEAU)) : 1;
     let depuis = a;
     for (let i = 1; i <= morceaux; i++) {
       const t = i / morceaux;
       const vers = i === morceaux ? b : { z: a.z + (b.z - a.z) * t, x: a.x + (b.x - a.x) * t };
       const y = Y_FIL + (vibration?.(depuis.z) ?? 0);
       const yb = Y_FIL + (vibration?.(vers.z) ?? 0);
-      sortie.push({ role: "fil", lane, a: depuis, b: vers, y, yb, largeur: LARGEUR_FIL, couleur: teinte, eclat, raccord });
+      sortie.push({ role: "fil", lane, a: depuis, b: vers, y, yb, largeur: LARGEUR_FIL, couleur: teinte, eclat: eclat * (eclair?.((depuis.z + vers.z) / 2) ?? 1), raccord });
       depuis = vers;
     }
   };
@@ -136,7 +137,50 @@ export function vibration(lane: "green" | "blue" | "red", stems: LectureStems, l
     return null;
   }
   const phase = Math.sin(stems.secondes[lane] * 47 + RANG[lane]);
-  return (z) => ampleur * phase * Math.sin((Math.min(1, Math.max(0, z / longueur)) * 5) * Math.PI) * Math.min(1, Math.max(0, z / 1.5));
+  return (z) => ampleur * phase * fuseau(z, longueur);
+}
+
+/** Le facteur d'éclat d'un Fil à la profondeur `z`, quand un éclair le remonte. */
+export type Eclair = (z: number) => number;
+
+/** Vitesse de l'éclair d'un coup, en unités par seconde, sa demi-longueur et son gain. */
+const VITESSE_ECLAIR = 45;
+const LONGUEUR_ECLAIR = 2.2;
+const GAIN_ECLAIR = 3.5;
+/** Vibration d'un coup et d'une Note tenue, en unités. */
+const VIBRATION_COUP = 0.22;
+const VIBRATION_TENUE = 0.12;
+
+/** L'éclair des coups d'âges `ages` (secondes) sur un Fil ; `null` sans coup. */
+export function eclair(ages: readonly number[]): Eclair | null {
+  if (ages.length === 0) {
+    return null;
+  }
+  return (z) => ages.reduce((f, age) => f + GAIN_ECLAIR * Math.exp(-(((z - age * VITESSE_ECLAIR) / LONGUEUR_ECLAIR) ** 2)), 1);
+}
+
+/** La vibration d'un Fil frappé (âges des coups, en secondes) ou tenu, à l'instant `t` ; `null` au
+ * repos. Elle est nulle sur la ligne de frappe et au bout du highway. */
+export function vibrationDesCoups(
+  lane: "green" | "blue" | "red",
+  ages: readonly number[],
+  tenue: boolean,
+  t: number,
+  calme: boolean,
+  longueur: number,
+): Vibration | null {
+  const coups = ages.reduce((a, age) => a + VIBRATION_COUP * Math.exp(-5 * age), 0);
+  const ampleur = (coups + (tenue ? VIBRATION_TENUE : 0)) * (calme ? PART_CALME : 1);
+  if (!(ampleur > 0)) {
+    return null;
+  }
+  const phase = Math.sin(t * 47 + RANG[lane]);
+  return (z) => ampleur * phase * fuseau(z, longueur);
+}
+
+/** La forme d'un Fil qui vibre : des nœuds sur la ligne de frappe et au bout du highway. */
+function fuseau(z: number, longueur: number): number {
+  return Math.sin(Math.min(1, Math.max(0, z / longueur)) * 5 * Math.PI) * Math.min(1, Math.max(0, z / 1.5));
 }
 
 const RANG = { green: 0, red: 1, blue: 2 } as const;
@@ -178,15 +222,17 @@ export function traitDeFrappe(demi: number, couleur: ThemeColor, eclat: number):
 }
 
 /** Les trois anneaux du Fil de `lane` sur la ligne de frappe, centrés en `x`. */
-export function traitsDesAnneaux(lane: Lane, x: number, couleur: ThemeColor, eclat: number, blanc: ThemeColor, sortie: Trait[]): void {
-  const teinte = melanger(couleur, blanc, BLANC_ANNEAU);
-  for (const rayon of RAYONS_ANNEAUX) {
+export function traitsDesAnneaux(lane: Lane, x: number, couleur: ThemeColor, eclat: number, blanc: ThemeColor, sortie: Trait[], frappe = 0): void {
+  const teinte = melanger(couleur, blanc, BLANC_ANNEAU + 0.25 * frappe);
+  for (const [rang, repos] of RAYONS_ANNEAUX.entries()) {
+    // Frappé, chaque anneau gonfle, le plus grand le plus.
+    const rayon = repos * (1 + frappe * (0.12 + rang * 0.16));
     const point = (i: number): WirePoint => {
       const angle = (i / COTES_ANNEAU) * 2 * Math.PI;
       return { x: x + Math.cos(angle) * rayon, z: Math.sin(angle) * rayon };
     };
     for (let i = 0; i < COTES_ANNEAU; i++) {
-      sortie.push({ role: "anneau", lane, a: point(i), b: point(i + 1), y: Y_ANNEAU, largeur: 0.022, couleur: teinte, eclat, raccord: true });
+      sortie.push({ role: "anneau", lane, a: point(i), b: point(i + 1), y: Y_ANNEAU, largeur: 0.022 * (1 + 0.8 * frappe), couleur: teinte, eclat: eclat * (1 + 1.5 * frappe), raccord: true });
     }
   }
 }
