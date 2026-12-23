@@ -40,9 +40,8 @@ export interface WireSegment {
 }
 
 /** `chord` : barre de liaison d'un accord, de `fromX` (Lane la plus à gauche) à `x` (la plus à
- * droite). `freestyle` : repère de crossfade freestyle (N16), sur le fil de la Lane visée, pointé
- * depuis le centre. */
-export type HighwayItemKind = "tap" | "scratch" | "crossfade" | "spike" | "zone" | "chord" | "freestyle";
+ * droite). Un repère freestyle n'en est pas un : la ligne idéale le dessine (ligne-ideale.ts). */
+export type HighwayItemKind = "tap" | "scratch" | "crossfade" | "spike" | "zone" | "chord";
 
 /** Un élément visible du highway : où le dessiner. `x` est l'abscisse (Lane ou cible du
  * Crossfader), `zStart` et `zEnd` la profondeur depuis la ligne de frappe, bornées à la fenêtre. */
@@ -215,13 +214,6 @@ export class HighwayLayout {
         case "spike": {
           const depart = track ? this.targetX(track.expected(n.startFrames - 1)) : 0;
           items.push(highwayItem(n.kind, i, this.targetX(n.target), zStart, zEnd, { fromX: depart }));
-          break;
-        }
-        case "freestyle": {
-          // Sur le fil visé, là où il est au début du repère ; fromX au centre : le chevron pointe
-          // vers la Lane visée.
-          const visee: Lane = n.target === "green" ? "green" : n.target === "blue" ? "blue" : "red";
-          items.push(highwayItem("freestyle", i, this.laneX(visee, track, n.startFrames), zStart, zEnd, { lane: visee }));
           break;
         }
       }

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Snapshot } from "../../src/moteur/etat";
 import { etatDuSnapshot, PartieSimulee } from "../../src/scene/pilotage";
 import type { Timeline, Zone } from "../../src/highway/timeline";
-import { crossfade, note, T, zone } from "../highway/aide";
+import { crossfade, freestyle, note, T, zone } from "../highway/aide";
 
 const timeline: Timeline = {
   notes: [
@@ -49,6 +49,12 @@ describe("PartieSimulee", () => {
     partie.etat(0);
     expect(partie.etat(0.25).beats).toBe(0);
     expect(partie.etat(1.25).beats).toBe(2);
+  });
+
+  it("suit la ligne idéale d'une Zone de crossfade freestyle", () => {
+    const zones = [zone("freestyle-crossfade", 10 * T, 13 * T, "red")];
+    const partie = new PartieSimulee({ notes: [freestyle(11 * T, 12 * T, "green")], zones, tempos: [] });
+    expect([2.5, 3.5, 4.5].map((s) => partie.etat(s).crossfaderPosition)).toEqual([0, -1, 0]);
   });
 
   it("fait les gestes des Zones : le bouton des effets tourne, un sample se rejoue, le plateau va et vient", () => {

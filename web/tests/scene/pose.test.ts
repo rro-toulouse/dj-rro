@@ -79,13 +79,6 @@ describe("poseElement", () => {
     // Déjà au centre : rien ne bouge.
     expect(poser(0, 0).position.x).toBe(0);
   });
-
-  it("couche un repère freestyle sur le Fil visé, là où il est", () => {
-    const repere = highwayItem("freestyle", 0, 1, 5, 5, { lane: "blue" });
-    const pose = poseElement(repere, shape(repere), neon, config);
-    expect(pose.position.x).toBe(1);
-    memeRotation(pose.rotation, euler(0, 180, 0));
-  });
 });
 
 describe("poseSegment", () => {
@@ -107,8 +100,6 @@ describe("jetonElement", () => {
     });
     expect(jetonElement(highwayItem("crossfade", 0, 0, 0, 0), neon, config).token).toBe(neon.crossfade);
     expect(jetonElement(highwayItem("spike", 0, 0, 0, 0), neon, config).token).toBe(neon.spike);
-    // Un repère freestyle prend le jeton de la Lane visée (N16).
-    expect(jetonElement(highwayItem("freestyle", 0, 0, 0, 0, { lane: "green" }), neon, config).token).toBe(neon.green);
   });
 
   it("peint un accord d'Accent, plus discret, et une Zone du jeton de sa plaque", () => {

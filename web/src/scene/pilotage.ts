@@ -8,6 +8,7 @@ import type { JudgeResult } from "../highway/highway-feedback";
 import type { Timeline } from "../highway/timeline";
 import type { Snapshot } from "../moteur/etat";
 import * as P from "../partie/format";
+import { crossfaderIdeal } from "./ligne-ideale";
 import type { EtatJuge, TickPartie } from "../partie/partie";
 
 const FRAMES_PAR_SECONDE = 48_000;
@@ -136,7 +137,8 @@ export class PartieSimulee {
     const recommence = !(position >= this.precedente);
     const depuis = recommence ? position - 1 : this.precedente;
     this.precedente = position;
-    const crossfader = CROSSFADER[this.track.expected(position)];
+    const { notes, zones } = this.timeline;
+    const crossfader = crossfaderIdeal(zones, notes, this.track, position) ?? CROSSFADER[this.track.expected(position)];
     return {
       songPosition: position,
       videoOffsetUs: 0,

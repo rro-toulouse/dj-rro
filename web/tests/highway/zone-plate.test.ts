@@ -64,7 +64,7 @@ describe("ZonePlate", () => {
     expect(forme("sample", "red").plate).toBe(false);
     expect(forme("effect", "green").plate).toBe(false);
     expect(forme("effect", "all").plate).toBe(false);
-    expect(forme("freestyle-crossfade", "red").plate).toBe(true);
+    expect(forme("freestyle-crossfade", "red").plate).toBe(false);
     expect(forme("forced-centre", "red").plate).toBe(true);
   });
 
@@ -84,7 +84,8 @@ describe("ZonePlate", () => {
       for (const lane of ["all", "red"] as const) {
         const f = forme(kind, lane);
         expect(f.lane, `${kind} ${lane}`).toBe("red");
-        expect(f.width, `${kind} ${lane}`).toBeCloseTo(0.8, 5);
+        // Le Crossfader libre va d'une butée à l'autre, avec une marge.
+        expect(f.width, `${kind} ${lane}`).toBeCloseTo(kind === "forced-centre" ? 0.8 : 2 * (layout.outerX + 0.25), 5);
         expect(f.token, `${kind} ${lane}`).toBe("crossfade");
         expect(f.gates, `${kind} ${lane}`).toBe(true);
       }

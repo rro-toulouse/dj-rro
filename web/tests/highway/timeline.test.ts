@@ -73,8 +73,8 @@ describe("Timeline", () => {
 
     layout.visible(notes, zones, 10 * T, items, piste);
 
-    // Les 7 Notes, l'accord Green-Blue de 10,5 s, et les 3 Zones (aucune coupée par une marche).
-    expect(items.filter((i) => i.kind !== "zone" && i.kind !== "chord")).toHaveLength(7);
+    // Les 6 Notes hors repère freestyle, que dessine la ligne idéale, l'accord Green-Blue de 10,5 s, et les 3 Zones (aucune coupée par une marche).
+    expect(items.filter((i) => i.kind !== "zone" && i.kind !== "chord")).toHaveLength(6);
     expect(items.filter((i) => i.kind === "chord").map((i) => i.index)).toEqual([1]);
     expect(items.filter((i) => i.kind === "zone").map((i) => i.index)).toEqual([0, 1, 2]);
     // Le crossfade de 11 s écarte le fil Green.

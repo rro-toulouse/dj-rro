@@ -8,7 +8,7 @@ import { HighwayLayout, type WireSegment } from "../highway/highway-layout";
 import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Tempo } from "../highway/timeline";
 
-export type RoleTrait = "fil" | "ligne" | "rail" | "anneau" | "temps" | "signal" | "etincelle" | "brin" | "zone" | "bouton" | "disque" | "cadran" | "aiguille";
+export type RoleTrait = "fil" | "ligne" | "rail" | "anneau" | "temps" | "signal" | "etincelle" | "brin" | "zone" | "bouton" | "disque" | "cadran" | "aiguille" | "ideal" | "suggestion" | "fond";
 
 /** Ce qui fait bouger les Fils et le Signal à une frame : le niveau et la position, en secondes, de
  * chaque Stem. */
