@@ -23,7 +23,7 @@ import * as ZoneGlyph from "../highway/zone-glyph";
 import * as ZonePlate from "../highway/zone-plate";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
-import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesTemps, traitsDuFil, type Trait } from "./traits";
+import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitsDesAnneaux, traitsDesTemps, traitsDuFil, traitsDuSignal, vibration, type LectureStems, type Trait } from "./traits";
 
 /**
  * Rôle d'un objet du highway :
@@ -74,6 +74,7 @@ const NORMAL: NoteLook = { visible: true, glow: 1, missed: false };
 /** L'état « Ratée » d'une Note manquée (§1.5), pour les pièces d'une phrase Euphoria ratée. */
 const RATEE: NoteLook = { visible: true, glow: HighwayFeedback.DIM_GLOW, missed: true };
 const LANES: readonly Lane[] = ["green", "red", "blue"];
+const FILS = ["green", "red", "blue"] as const;
 
 /** Intensité de l'éclat d'une Note réussie. */
 export const FLASH_GLOW = 4;
@@ -144,13 +145,15 @@ export class PlanHighway {
   }
 
   /** Le plan pour une Song Position, un offset vidéo et une position du Crossfader. Avec
-   * `feedback`, le retour visuel des jugements à l'instant `timeSeconds`. */
+   * `feedback`, le retour visuel des jugements à l'instant `timeSeconds` ; avec `stems`, les Fils et le
+   * Signal bougent. */
   composer(
     songPositionFrames: number,
     videoOffsetUs: number,
     crossfaderPosition: number,
     feedback: HighwayFeedback | null,
     timeSeconds: number,
+    stems: LectureStems | null = null,
   ): Plan {
     const plan: Plan = { placements: [], traits: [], notes: [] };
     const affichee = HighwayLayout.displayPosition(songPositionFrames, videoOffsetUs);
@@ -195,7 +198,7 @@ export class PlanHighway {
     plan.placements.push(
       this.marqueur("crossfader", "SM_Crossfader", posePoint(this.layout.crossfaderX(crossfaderPosition), 0.15, 0, 0.3), BLANC, this.theme.markerGlow),
     );
-    this.dessiner(affichee, crossfaderPosition, feedback, timeSeconds, plan.traits);
+    this.dessiner(affichee, crossfaderPosition, feedback, timeSeconds, stems, plan.traits);
     this.eclats(feedback, timeSeconds, affichee, plan.placements);
     return plan;
   }
@@ -297,13 +300,14 @@ export class PlanHighway {
     crossfader: number,
     feedback: HighwayFeedback | null,
     t: number,
+    stems: LectureStems | null,
     sortie: Trait[],
   ): void {
     const pulsation = feedback?.beatPulse(t) ?? 0;
     const demi = this.layout.outerX + 0.4 * this.config.laneSpacing;
     traitsDesTemps(this.layout, this.tempos, affichee, demi, BLANC, sortie);
     const eclat = this.theme.noteGlow * PART_FIL * eclatDesPistes(feedback, t);
-    for (const lane of LANES) {
+    for (const lane of FILS) {
       let couleur = this.theme.lane(lane);
       if (feedback?.euphoria) {
         couleur = melanger(couleur, this.theme.euphoriaColor, 0.5);
@@ -312,7 +316,11 @@ export class PlanHighway {
       this.layout.wire(lane, this.track, affichee, this.trace);
       this.layout.wireSegments(this.trace, lane === "red" ? [] : this.zones, affichee, this.segmentsFil);
       const arriere = -(this.config.behindSeconds / this.config.lookaheadSeconds) * this.config.length;
-      traitsDuFil(lane, this.segmentsFil, arriere, couleur, eclat * part, this.theme, sortie);
+      const vibre = stems && vibration(lane, stems, this.config.length);
+      traitsDuFil(lane, this.segmentsFil, arriere, couleur, eclat * part, this.theme, sortie, vibre);
+      if (stems?.signal) {
+        traitsDuSignal(lane, stems, this.config.length, this.theme.lane(lane), sortie);
+      }
       traitsDesAnneaux(lane, this.layout.laneX(lane, this.track, affichee), couleur, this.theme.noteGlow * (1 + 0.6 * pulsation), BLANC, sortie);
     }
     const couleur = feedback?.rewinding ? this.theme.rewindColor : BLANC;

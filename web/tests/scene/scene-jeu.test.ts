@@ -54,6 +54,7 @@ describe("SceneJeu", () => {
       songPosition: position,
       videoOffsetUs: 0,
       crossfaderPosition: 0,
+      positions: { green: position, blue: position, red: position },
       results: [],
       beats: 0,
       euphoria: false,

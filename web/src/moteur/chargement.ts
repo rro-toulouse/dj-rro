@@ -1,6 +1,7 @@
 // Chargement d'un Mix, côté thread principal (PRD M12, ticket 4) : les fichiers du dossier du Mix
 // deviennent un MessageChargement, transféré au worklet sans copie (port.postMessage).
 
+import { Enveloppe, type Enveloppes } from "../signal/enveloppe";
 import * as F from "./format";
 import { stemDuFichier } from "./stems";
 
@@ -66,13 +67,14 @@ function slotAudio(chemin: string): number | undefined {
  * `mix.json` et le Chart de `difficulte`, décode les Stems et les samples. Les autres fichiers
  * sont ignorés. Les règles du Mix (fichiers manquants, durées des Stems…) sont vérifiées en Rust.
  *
- * Renvoie le message et ses tampons, à transférer au worklet sans copie.
+ * Renvoie le message et ses tampons, à transférer au worklet sans copie, et les enveloppes des Stems
+ * (ADR 0022), calculées avant le transfert.
  */
 export async function preparerMix(
   fichiers: Map<string, Blob>,
   difficulte: number,
   decoder: Decodeur,
-): Promise<{ message: MessageChargement; transfert: ArrayBuffer[] }> {
+): Promise<{ message: MessageChargement; transfert: ArrayBuffer[]; enveloppes: Enveloppes }> {
   const textes: [string, number][] = [["mix.json", F.SLOT_MIX_JSON]];
   if (difficulte > 0) {
     textes.push([chart(difficulte), F.SLOT_CHART]);
@@ -108,7 +110,9 @@ export async function preparerMix(
     ...message.fichiers.map((f) => f.octets),
     ...message.audios.flatMap((a) => a.canaux.map((c) => c.buffer as ArrayBuffer)),
   ];
-  return { message, transfert };
+  const enveloppe = (slot: number) => Enveloppe.calculer(message.audios.find((a) => a.slot === slot)?.canaux ?? []);
+  const enveloppes = { green: enveloppe(F.SLOT_GREEN), blue: enveloppe(F.SLOT_BLUE), red: enveloppe(F.SLOT_RED) };
+  return { message, transfert, enveloppes };
 }
 
 /** Message du thread principal au processeur `rro-moteur`, par son port. */

@@ -97,7 +97,7 @@ const SOMMETS = 6;
 const ELARGI = 0.002;
 
 /** Les traits du highway (Fils, ligne de frappe, anneaux, lignes de temps), en un seul maillage de
- * bandes plates, leur couleur multipliée par leur éclat : au-delà du seuil du bloom, elles
+ * bandes, leur couleur multipliée par leur éclat : au-delà du seuil du bloom, elles
  * brillent. */
 export class VueTraits {
   readonly maillage: Mesh<BufferGeometry, MeshBasicMaterial>;
@@ -125,7 +125,7 @@ export class VueTraits {
     const positions = geometrie.getAttribute("position") as BufferAttribute;
     const couleurs = geometrie.getAttribute("color") as BufferAttribute;
     let sommet = 0;
-    for (const { a, b, y, largeur, couleur, eclat, raccord } of traits) {
+    for (const { a, b, y, yb = y, largeur, couleur, eclat, raccord, debout } of traits) {
       const longueur = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       const [ux, uz] = [(b.x - a.x) / longueur, (b.z - a.z) / longueur];
       const bout = raccord ? largeur / 2 : 0;
@@ -133,14 +133,21 @@ export class VueTraits {
       const da = (largeur + ELARGI * Math.max(0, a.z)) / 2;
       const db = (largeur + ELARGI * Math.max(0, b.z)) / 2;
       // Repère de Unity vers celui de Three.js : Z retourné (repere.ts).
-      const coins = [
-        [ax - uz * da, az + ux * da],
-        [ax + uz * da, az - ux * da],
-        [bx + uz * db, bz - ux * db],
-        [bx - uz * db, bz + ux * db],
-      ];
+      const coins = debout
+        ? [
+            [ax, y - da, az],
+            [ax, y + da, az],
+            [bx, yb + db, bz],
+            [bx, yb - db, bz],
+          ]
+        : [
+            [ax - uz * da, y, az + ux * da],
+            [ax + uz * da, y, az - ux * da],
+            [bx + uz * db, yb, bz - ux * db],
+            [bx - uz * db, yb, bz + ux * db],
+          ];
       for (const i of [0, 1, 2, 0, 2, 3]) {
-        positions.setXYZ(sommet, coins[i][0], y, -coins[i][1]);
+        positions.setXYZ(sommet, coins[i][0], coins[i][1], -coins[i][2]);
         couleurs.setXYZ(sommet, couleur.r * eclat, couleur.g * eclat, couleur.b * eclat);
         sommet++;
       }

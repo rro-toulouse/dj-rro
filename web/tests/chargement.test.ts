@@ -49,7 +49,8 @@ describe("preparerMix", () => {
   it("range chaque fichier du Mix dans son slot, avec le Chart de la Difficulté", async () => {
     const { decoder, decodes, canaux } = fauxDecodeur();
 
-    const { message } = await preparerMix(dossier(), 5, decoder);
+    const { message, enveloppes } = await preparerMix(dossier(), 5, decoder);
+    expect(Object.keys(enveloppes)).toEqual(["green", "blue", "red"]);
 
     expect(message.difficulte).toBe(5);
     expect(textes(message)).toEqual([

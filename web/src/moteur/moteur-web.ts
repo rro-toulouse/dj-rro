@@ -11,6 +11,7 @@ import { gainDuVolume } from "../reglages/reglages";
 import processeurUrl from "../temps-reel/processeur.ts?worker&url";
 import { FileSab } from "../temps-reel/file";
 import { SnapshotSab } from "../temps-reel/snapshot";
+import type { Enveloppes } from "../signal/enveloppe";
 import { type MessageProcesseur, preparerMix, type ReponseProcesseur } from "./chargement";
 import { encodeur } from "./commandes";
 import { lireSnapshot, type Snapshot } from "./etat";
@@ -70,6 +71,9 @@ export class MoteurWeb implements MoteurDePartie, CiblePlatine {
     return new MoteurWeb(contexte, module);
   }
 
+  /** Les enveloppes des Stems du Mix chargé ; `null` avant le premier chargement. */
+  enveloppes: Enveloppes | null = null;
+
   /**
    * Charge le Mix dont `fichiers` donne les fichiers, par chemin relatif à son dossier, avec le
    * Chart de `difficulte` (0 : sans Chart). Renvoie sa durée en frames ; l'erreur du moteur est
@@ -77,7 +81,7 @@ export class MoteurWeb implements MoteurDePartie, CiblePlatine {
    */
   async loadMix(fichiers: Map<string, Blob>, difficulte = 0): Promise<number> {
     this.fermer();
-    const { message, transfert } = await preparerMix(fichiers, difficulte, (octets) =>
+    const { message, transfert, enveloppes } = await preparerMix(fichiers, difficulte, (octets) =>
       this.contexte.decodeAudioData(octets),
     );
     const frames = message.audios.find((a) => a.slot === F.SLOT_GREEN)?.frames ?? 0;
@@ -109,6 +113,7 @@ export class MoteurWeb implements MoteurDePartie, CiblePlatine {
     };
     envoyerOffsets(this.files.commandes, this.offsets);
     this.envoyerLatence();
+    this.enveloppes = enveloppes;
     return frames;
   }
 

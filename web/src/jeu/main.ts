@@ -8,7 +8,7 @@ import { mount } from "svelte";
 import { AmbientLight, Color, PerspectiveCamera, Scene, WebGLRenderer, type Object3D } from "three";
 import { chargerAsset } from "../art/assets";
 import { creerPostTraitement } from "../art/bloom";
-import { QualiteBloom } from "../art/qualite-bloom";
+import { Qualite } from "../art/qualite";
 import { HighwayFraming } from "../highway/highway-framing";
 import { Theme } from "../highway/theme";
 import { lireTimeline, type Timeline } from "../highway/timeline";
@@ -17,6 +17,7 @@ import { ASSETS_HIGHWAY } from "../scene/plan-highway";
 import { poserCamera } from "../scene/repere";
 import { SceneJeu } from "../scene/scene-jeu";
 import demo from "../scene/timelines/demo.json";
+import { Enveloppe, type Enveloppes } from "../signal/enveloppe";
 import { SceneSignal } from "../signal/scene-signal";
 import type { Geste } from "./navigation";
 import { Bilan, Hud } from "./hud";
@@ -75,26 +76,30 @@ async function lancer(): Promise<void> {
   let jeu = new SceneJeu({ notes: [], zones: [], tempos: [] }, theme, assets);
   scene.add(jeu.racine);
   const cadrage = new HighwayFraming(jeu.config);
+  const calme = matchMedia("(prefers-reduced-motion: reduce)");
   /** Une scène neuve sur `timeline`, à la place de la précédente. */
-  function nouvelleScene(timeline: Timeline): SceneJeu {
+  function nouvelleScene(timeline: Timeline, enveloppes: Enveloppes | null): SceneJeu {
     scene.remove(jeu.racine);
-    jeu = new SceneJeu(timeline, theme, assets);
+    jeu = new SceneJeu(timeline, theme, assets, {}, enveloppes && { enveloppes, calme: () => calme.matches });
+    jeu.signal = qualite.signal;
     scene.add(jeu.racine);
     return jeu;
   }
 
-  const qualite = new QualiteBloom();
+  const qualite = new Qualite();
   /** Le bloom à la résolution que la machine tient ; `composer.setSize` le remet à la pleine. */
   function reduireBloom(): void {
     const echelle = qualite.echelle * renderer.getPixelRatio();
     bloom.setSize(canvas.clientWidth * echelle, canvas.clientHeight * echelle);
   }
   let rendu: number | null = null;
-  /** La frame d'une Partie : mesure sa durée et baisse le bloom si les frames durent trop. */
+  /** La frame d'une Partie : mesure sa durée et lâche un palier de qualité si les frames durent
+   * trop. */
   function rendrePartie(): void {
     const maintenant = performance.now();
     if (rendu !== null && qualite.mesurer(maintenant - rendu)) {
       reduireBloom();
+      jeu.signal = qualite.signal;
     }
     rendu = maintenant;
     composer.render();
@@ -115,7 +120,7 @@ async function lancer(): Promise<void> {
 
   if (reglages.demo) {
     const timeline = lireTimeline(reglages.timeline === null ? demo : await (await fetch(reglages.timeline)).json());
-    demonstration(nouvelleScene(timeline), timeline, reglages.instant, () => composer.render(), compteur);
+    demonstration(nouvelleScene(timeline, enveloppesDeDemonstration()), timeline, reglages.instant, () => composer.render(), compteur);
     return;
   }
 
@@ -190,6 +195,15 @@ function demonstration(
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+}
+
+/** La démonstration n'a pas de son : des enveloppes écrites, les mêmes à chaque fois, qui montrent
+ * les Fils et le Signal en mouvement. */
+function enveloppesDeDemonstration(): Enveloppes {
+  // Une mesure par 10 ms sur une minute, un coup toutes les demi-secondes, décalé d'une Lane à l'autre.
+  const enveloppe = (decalage: number) =>
+    new Enveloppe(Float32Array.from({ length: 6_000 }, (_, i) => 0.25 + 0.75 * Math.exp(-((i + decalage) % 50) / 15)));
+  return { green: enveloppe(0), blue: enveloppe(17), red: enveloppe(33) };
 }
 
 /** La vue avant la première frame : l'écran titre, ou la Bibliothèque, vide. */

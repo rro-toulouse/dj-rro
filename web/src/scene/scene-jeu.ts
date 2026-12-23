@@ -5,11 +5,13 @@
 
 import { Group } from "three";
 import { HighwayFeedback } from "../highway/highway-feedback";
-import type { HighwayConfig } from "../highway/highway-layout";
 import type { Theme } from "../highway/theme";
 import type { Timeline } from "../highway/timeline";
+import type { Enveloppes } from "../signal/enveloppe";
+import { HighwayLayout, type HighwayConfig } from "../highway/highway-layout";
 import type { EtatScene } from "./pilotage";
 import { PlanHighway, type Plan } from "./plan-highway";
+import type { LectureStems } from "./traits";
 import { CompteurNotes, VueHighway, VueTraits, type FournirAsset } from "./vues";
 
 /** Les assets de la scène : une copie neuve d'un asset du highway à la demande. */
@@ -17,7 +19,16 @@ export interface AssetsScene {
   highway: FournirAsset;
 }
 
+/** Ce qui fait bouger les Fils et le Signal : les enveloppes des Stems du Mix, et le goût du joueur
+ * pour les animations. */
+export interface Animation {
+  enveloppes: Enveloppes;
+  calme: () => boolean;
+}
+
 export class SceneJeu {
+  /** La machine suit : le Signal se dessine à l'horizon. */
+  signal = true;
   readonly racine = new Group();
   readonly highway: VueHighway;
   readonly traits = new VueTraits();
@@ -31,6 +42,7 @@ export class SceneJeu {
     private readonly theme: Theme,
     assets: AssetsScene,
     config: Partial<HighwayConfig> = {},
+    private readonly animation: Animation | null = null,
   ) {
     this.plan = new PlanHighway(timeline.notes, timeline.zones, theme, config, timeline.tempos);
     this.highway = new VueHighway(assets.highway, theme);
@@ -52,6 +64,22 @@ export class SceneJeu {
     return this._dernierPlan;
   }
 
+  /** Le niveau de chaque Stem à sa position affichée. */
+  private lire({ positions, videoOffsetUs }: EtatScene): LectureStems | null {
+    if (!this.animation) {
+      return null;
+    }
+    const { enveloppes, calme } = this.animation;
+    const niveaux = { green: 0, blue: 0, red: 0 };
+    const secondes = { green: 0, blue: 0, red: 0 };
+    for (const lane of ["green", "blue", "red"] as const) {
+      const position = HighwayLayout.displayPosition(positions[lane], videoOffsetUs);
+      niveaux[lane] = enveloppes[lane].lire(position);
+      secondes[lane] = position / 48_000;
+    }
+    return { niveaux, secondes, calme: calme(), signal: this.signal };
+  }
+
   /** Une frame : l'état piloté, à l'instant `timeSeconds`. */
   frame(etat: EtatScene, timeSeconds: number): void {
     if (etat.recommence) {
@@ -59,7 +87,7 @@ export class SceneJeu {
     }
     this.feedback.update(etat.results, etat.beats, etat.euphoria, etat.rewinding, timeSeconds);
     this.feedback.phrase(etat.phraseRatee, etat.songPosition);
-    this._dernierPlan = this.plan.composer(etat.songPosition, etat.videoOffsetUs, etat.crossfaderPosition, this.feedback, timeSeconds);
+    this._dernierPlan = this.plan.composer(etat.songPosition, etat.videoOffsetUs, etat.crossfaderPosition, this.feedback, timeSeconds, this.lire(etat));
     this.highway.appliquer(this._dernierPlan.placements);
     this.traits.appliquer(this._dernierPlan.traits);
     this.compteur.frame(this._dernierPlan.notes);

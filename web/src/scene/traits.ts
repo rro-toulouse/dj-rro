@@ -1,5 +1,5 @@
 // Ce que le code dessine sur le highway (ADR 0022) : un Fil par Lane, la ligne de frappe, ses
-// anneaux et les lignes de temps, en traits plats dans le repère du highway. Logique pure : la vue
+// anneaux, les lignes de temps et les ondes du Signal à l'horizon, en traits dans le repère du highway. Logique pure : la vue
 // (VueTraits, vues.ts) les dessine.
 
 import type { WirePoint } from "../highway/crossfade-track";
@@ -7,9 +7,20 @@ import { HighwayLayout, type WireSegment } from "../highway/highway-layout";
 import { ThemeColor, type Theme } from "../highway/theme";
 import type { Lane, Tempo } from "../highway/timeline";
 
-export type RoleTrait = "fil" | "ligne" | "anneau" | "temps";
+export type RoleTrait = "fil" | "ligne" | "anneau" | "temps" | "signal";
 
-/** Un trait de `a` à `b`, à la hauteur `y`, de la couleur `couleur` émise à `eclat`. */
+/** Ce qui fait bouger les Fils et le Signal à une frame : le niveau et la position, en secondes, de
+ * chaque Stem. */
+export interface LectureStems {
+  niveaux: Readonly<Record<"green" | "blue" | "red", number>>;
+  secondes: Readonly<Record<"green" | "blue" | "red", number>>;
+  /** Le joueur préfère moins d'animations. */
+  calme: boolean;
+  /** La machine suit : le Signal se dessine. */
+  signal: boolean;
+}
+
+/** Un trait de `a` à `b`, à la hauteur `y` (`yb` à son bout, sinon la même), de la couleur `couleur` émise à `eclat`. */
 export interface Trait {
   role: RoleTrait;
   /** La Lane d'un Fil ou d'un anneau ; `all` pour les autres. */
@@ -17,12 +28,16 @@ export interface Trait {
   a: WirePoint;
   b: WirePoint;
   y: number;
+  yb?: number;
   largeur: number;
   couleur: ThemeColor;
   eclat: number;
   /** La vue prolonge le trait d'une demi-largeur à chaque bout, pour fermer les angles ; pas un
    * tiret, qui garde sa longueur. */
   raccord: boolean;
+  /** Le trait est dressé face à la caméra, et non couché sur le highway : au loin, vu à ras, un
+   * trait en travers couché n'aurait plus d'épaisseur. */
+  debout?: boolean;
 }
 
 export const LARGEUR_FIL = 0.05;
@@ -41,6 +56,20 @@ export const PART_COUPEE = 0.25;
 const TEMPS_PAR_MESURE = 4;
 const ECLAT_TEMPS = 0.07;
 const ECLAT_MESURE = 0.16;
+/** Vibration d'un Fil dont le Stem est à plein, en unités, et sa part en mouvement réduit. */
+const VIBRATION = 0.1;
+const PART_CALME = 0.3;
+/** Longueur d'un morceau de Fil qui vibre : la vibration a une période de 8 unités. */
+const MORCEAU = 0.4;
+/** Les ondes du Signal : profondeur au-delà du highway, demi-largeur, hauteur au repos, ampleur au
+ * repos et de plus à plein, éclat (sous le seuil du bloom) et traits par moitié. */
+const Z_SIGNAL = 1.05;
+const DEMI_SIGNAL = 24;
+const Y_SIGNAL = 0.2;
+const REPOS_SIGNAL = 0.25;
+const PLEIN_SIGNAL = 1;
+const ECLAT_SIGNAL = 0.6;
+const COTES_SIGNAL = 48;
 
 /** Gain du Stem de `lane` à la position `crossfader` du Crossfader, courbe de coupe du moteur
  * (docs/engine.md §3.2). Red ne passe pas par le Crossfader. */
@@ -62,9 +91,20 @@ export function traitsDuFil(
   eclat: number,
   theme: Theme,
   sortie: Trait[],
+  vibration: Vibration | null = null,
 ): void {
-  const poser = (a: WirePoint, b: WirePoint, teinte: ThemeColor, raccord: boolean) =>
-    sortie.push({ role: "fil", lane, a, b, y: Y_FIL, largeur: LARGEUR_FIL, couleur: teinte, eclat, raccord });
+  const poser = (a: WirePoint, b: WirePoint, teinte: ThemeColor, raccord: boolean) => {
+    const morceaux = vibration ? Math.max(1, Math.ceil((b.z - a.z) / MORCEAU)) : 1;
+    let depuis = a;
+    for (let i = 1; i <= morceaux; i++) {
+      const t = i / morceaux;
+      const vers = i === morceaux ? b : { z: a.z + (b.z - a.z) * t, x: a.x + (b.x - a.x) * t };
+      const y = Y_FIL + (vibration?.(depuis.z) ?? 0);
+      const yb = Y_FIL + (vibration?.(vers.z) ?? 0);
+      sortie.push({ role: "fil", lane, a: depuis, b: vers, y, yb, largeur: LARGEUR_FIL, couleur: teinte, eclat, raccord });
+      depuis = vers;
+    }
+  };
   const premier = segments[0];
   if (premier && Math.abs(premier.a.z) < 1e-4) {
     poser({ z: arriere, x: premier.a.x }, premier.a, couleur, false);
@@ -76,6 +116,52 @@ export function traitsDuFil(
     // Seul un spike va en biais : ses deux flancs prennent le jeton Spike.
     const biais = Math.abs(s.b.z - s.a.z) > 1e-4 && Math.abs(s.b.x - s.a.x) > 1e-4;
     poser(s.a, s.b, biais ? theme.spike : couleur, !s.dashed);
+  }
+}
+
+/** La hauteur d'un Fil qui vibre, à la profondeur `z`. */
+export type Vibration = (z: number) => number;
+
+/** La vibration d'un Fil, d'après le niveau et la position de son Stem ; `null` pour un Stem
+ * silencieux. Elle est nulle sur la ligne de frappe et au bout du highway. */
+export function vibration(lane: "green" | "blue" | "red", stems: LectureStems, longueur: number): Vibration | null {
+  const ampleur = VIBRATION * stems.niveaux[lane] * (stems.calme ? PART_CALME : 1);
+  if (!(ampleur > 0)) {
+    return null;
+  }
+  const phase = Math.sin(stems.secondes[lane] * 47 + RANG[lane]);
+  return (z) => ampleur * phase * Math.sin((Math.min(1, Math.max(0, z / longueur)) * 5) * Math.PI) * Math.min(1, Math.max(0, z / 1.5));
+}
+
+const RANG = { green: 0, red: 1, blue: 2 } as const;
+
+/** L'onde de `lane` à l'horizon, de part et d'autre du point de fuite. */
+export function traitsDuSignal(
+  lane: "green" | "blue" | "red",
+  stems: LectureStems,
+  longueur: number,
+  couleur: ThemeColor,
+  sortie: Trait[],
+): void {
+  const i = RANG[lane];
+  const t = stems.calme ? 0 : stems.secondes[lane];
+  const ampleur = REPOS_SIGNAL + PLEIN_SIGNAL * stems.niveaux[lane];
+  const z = longueur * Z_SIGNAL;
+  for (const [sens, h] of [[-1, 0], [1, 1]]) {
+    const point = (j: number) => {
+      const u = j / COTES_SIGNAL;
+      const onde = Math.sin(u * (7 + i * 2) - t * (1.1 + i * 0.3) + i * 2 + h) * 0.7 + Math.sin(u * 19 - t * 2.3 + i) * 0.25;
+      return { x: sens * u * DEMI_SIGNAL, y: Y_SIGNAL + onde * ampleur * Math.min(1, u / 0.35) };
+    };
+    let a = point(0);
+    for (let j = 1; j <= COTES_SIGNAL; j++) {
+      const b = point(j);
+      // Elle naît au point de fuite et s'éteint vers les bords.
+      const milieu = (j - 0.5) / COTES_SIGNAL;
+      const fondu = Math.min(1, 0.35 + 0.65 * (milieu / 0.2)) * Math.min(1, (1 - milieu) / 0.4);
+      sortie.push({ role: "signal", lane, a: { x: a.x, z }, b: { x: b.x, z }, y: a.y, yb: b.y, largeur: 0.03, couleur, eclat: ECLAT_SIGNAL * fondu, raccord: false, debout: true });
+      a = b;
+    }
   }
 }
 
