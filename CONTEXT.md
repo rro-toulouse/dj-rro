@@ -114,6 +114,10 @@ _Avoid_: Scorer, gameplay (for this role)
 **Euphoria**:
 State in which the engine itself drives the Crossfader towards the Chart's target; turned on and off by the application.
 
+**Euphoria Segment**:
+Unit of the Euphoria gauge, earned by an Euphoria Phrase played without a Miss. Starting Euphoria spends all of them, and each one makes it last longer; a Segment earned meanwhile is for the next Euphoria.
+_Avoid_: Charge (that is the Rewind), bar
+
 **Input Device**:
 Physical or logical controller (Wii turntable, Xbox 360 turntable, keyboard, MIDI) that produces Turntable States; the engine only knows these states. Only one Input Device is active at a time in a Performance, chosen in the Settings (`Reglages`); the keyboard always keeps the pause.
 _Avoid_: Controller (for the port), gamepad (in general)

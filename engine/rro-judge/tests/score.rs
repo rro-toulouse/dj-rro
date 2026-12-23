@@ -233,6 +233,7 @@ fn le_bouton_active_l_euphoria_pour_16_temps_par_segment_et_la_coupe_ensuite() {
     assert_eq!(judge.take_commands(), vec![JudgeCommand::SetEuphoria(true)]);
     assert!(judge.euphoria_active());
     assert_eq!(judge.euphoria_segments(), 0);
+    assert_eq!(judge.euphoria_beats_left(), 32);
 
     // Une Phrase jouée pendant l'Euphoria ajoute un segment, mais un nouvel appui ne relance ni
     // ne prolonge l'Euphoria en cours.
@@ -246,17 +247,20 @@ fn le_bouton_active_l_euphoria_pour_16_temps_par_segment_et_la_coupe_ensuite() {
     );
     assert!(judge.take_commands().is_empty());
     assert_eq!(judge.euphoria_segments(), 1);
+    assert_eq!(judge.euphoria_beats_left(), 32);
 
     // 2 segments : 32 temps. Le 31e ne coupe pas encore.
     let temps: Vec<_> = (1..=31).map(|i| beat(600 + i * 12_000)).collect();
     judge.update(&temps, 600 + 31 * 12_000);
     assert!(judge.take_commands().is_empty());
+    assert_eq!(judge.euphoria_beats_left(), 1);
     judge.update(&[beat(600 + 32 * 12_000)], 600 + 32 * 12_000);
     assert_eq!(
         judge.take_commands(),
         vec![JudgeCommand::SetEuphoria(false)]
     );
     assert!(!judge.euphoria_active());
+    assert_eq!(judge.euphoria_beats_left(), 0);
     assert!(judge.take_commands().is_empty());
 }
 

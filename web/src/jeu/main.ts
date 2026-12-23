@@ -246,6 +246,7 @@ function hudDeDemonstration(euphorie: boolean): VueHud {
     resultatsJetes: 0,
     meilleurStreak: 23,
     euphoriaPhrase: 0,
+    euphoriaTemps: euphorie ? 24 : 0,
   });
   return hud.vue();
 }

@@ -64,6 +64,7 @@ const ETAT: EtatJuge = {
   resultatsJetes: 0,
   meilleurStreak: 0,
   euphoriaPhrase: 0,
+  euphoriaTemps: 0,
 };
 
 /** Faux Judge : son score est la somme des `arg` des Engine Events jugés ; il garde ce qu'il a jugé. */

@@ -90,6 +90,13 @@ describe("JugePage", () => {
     expect(juge.juger(events([F.EVT_ZONE_EXIT, ZONE, 144_000]), 1, 144_000).etat.euphoriaPhrase).toBe(P.PHRASE_HORS);
   });
 
+  it("rend les temps restants de l'Euphoria", () => {
+    const juge = JugePage.creer(module, chart("euphoria", "expert"), EXPERT, MIX);
+    const ZONE = 2 | (P.LANE_RED << 8);
+    const active = juge.juger(events([F.EVT_ZONE_ENTER, ZONE, 100], [F.EVT_ZONE_EXIT, ZONE, 200], [F.EVT_EUPHORIA_BUTTON, 1, 300]), 3, 300);
+    expect(active.etat).toMatchObject({ euphoriaActive: true, euphoriaSegments: 0, euphoriaTemps: 16 });
+  });
+
   it("juge plusieurs fois de suite, même si la mémoire du WASM grandit entre deux appels", () => {
     const juge = JugePage.creer(module, chart("taps", "expert"), EXPERT, MIX);
     juge.juger(events(), 0, 0);

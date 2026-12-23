@@ -26,6 +26,7 @@ const ETAT: EtatJuge = {
   resultatsJetes: 0,
   meilleurStreak: 2_345,
   euphoriaPhrase: 0,
+  euphoriaTemps: 0,
 };
 
 const r = (kind: number) => ({ kind, note: 0, position: 0, offset: 0 });

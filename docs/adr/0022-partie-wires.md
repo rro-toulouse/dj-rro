@@ -8,7 +8,7 @@ The menus are "the Signal" (ADR 0021): three waves on black, one per Lane. A Per
 - **Signal**: its waves stay on the horizon during the Performance.
 - **Beats**: faint lines across the Highway come towards the player.
 - **Start**: the waves align during the 2 s of the Pre-roll, without delaying the Mix, and early enough to read the first Note. There is no alignment on a restart.
-- **HUD**: in scope, in the type of the menus. The Euphoria gauge shows the Judge's three segments, and the Rewind charges are visible.
+- **HUD**: in scope, in the type of the menus. The Euphoria gauge shows the Judge's three segments, then drains with the beats left while Euphoria is on (amended on 2026-12-23), and the Rewind charges are visible.
 
 **Euphoria**: a light filter in the `Euphoria` colour of the Theme.
 - It opens as a ring from the Hit Line in under a second, and closes back to it.

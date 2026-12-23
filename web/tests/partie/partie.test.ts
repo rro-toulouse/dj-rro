@@ -126,6 +126,7 @@ const ETAT: EtatJuge = {
   resultatsJetes: 0,
   meilleurStreak: 0,
   euphoriaPhrase: 0,
+  euphoriaTemps: 0,
 };
 
 /** Faux Judge : rend la sortie suivante, et garde ce qu'on lui a donné à juger. */

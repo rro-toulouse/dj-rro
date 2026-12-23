@@ -51,6 +51,7 @@ const juge = (e: Partial<EtatJuge> = {}): EtatJuge => ({
   resultatsJetes: 0,
   meilleurStreak: 0,
   euphoriaPhrase: 0,
+  euphoriaTemps: 0,
   ...e,
 });
 

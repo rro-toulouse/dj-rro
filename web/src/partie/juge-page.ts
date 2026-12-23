@@ -219,6 +219,7 @@ export class JugePage implements Juge {
       resultatsJetes: v.getUint32(40, true),
       meilleurStreak: v.getUint32(44, true),
       euphoriaPhrase: v.getUint32(48, true),
+      euphoriaTemps: v.getUint32(52, true),
     };
   }
 

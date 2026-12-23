@@ -59,7 +59,7 @@ fn une_commande_du_judge_fait_8_octets() {
 
 #[test]
 fn l_etat_fait_56_octets_f64_d_abord() {
-    // 52 octets de champs, arrondis à 56 par l'alignement du `f64`.
+    // 56 octets de champs : l'alignement du `f64` n'ajoute rien.
     assert_eq!(size_of::<StateMessage>(), 56);
     assert_eq!(offset_of!(StateMessage, score), 0);
     assert_eq!(offset_of!(StateMessage, streak), 8);
@@ -73,4 +73,5 @@ fn l_etat_fait_56_octets_f64_d_abord() {
     assert_eq!(offset_of!(StateMessage, results_dropped), 40);
     assert_eq!(offset_of!(StateMessage, best_streak), 44);
     assert_eq!(offset_of!(StateMessage, euphoria_phrase), 48);
+    assert_eq!(offset_of!(StateMessage, euphoria_beats_left), 52);
 }
