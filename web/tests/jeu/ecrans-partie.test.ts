@@ -6,7 +6,7 @@
 import { render } from "svelte/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
-import type { VueEnchainement } from "../../src/jeu/enchainement";
+import type { VueEnchainement, VueRecapitulatif } from "../../src/jeu/enchainement";
 import { Bilan, Hud as ModeleHud } from "../../src/jeu/hud";
 import * as P from "../../src/partie/format";
 import type { EtatJuge } from "../../src/partie/partie";
@@ -14,6 +14,8 @@ import type { ActionsJeu } from "../../src/jeu/vue";
 import Fin from "../../src/jeu/ui/Fin.svelte";
 import Hud from "../../src/jeu/ui/Hud.svelte";
 import Pause from "../../src/jeu/ui/Pause.svelte";
+import Recapitulatif from "../../src/jeu/ui/Recapitulatif.svelte";
+import Transition from "../../src/jeu/ui/Transition.svelte";
 
 const ETAT: EtatJuge = {
   score: 123_456,
@@ -43,7 +45,9 @@ function vueBilan() {
   return bilan.vue();
 }
 
-const PLAYLIST: VueEnchainement = { nom: "Soirée", rang: "2 / 3", score: 1000, cumul: 98_765, suivant: true, termine: false };
+const PLAYLIST: VueEnchainement = { nom: "Soirée", rang: "2 / 3", titre: "Ascend", artiste: "Tricks & Traps", dernier: 1_000, cumul: 98_765, recapitulatif: null };
+
+const RECAPITULATIF: VueRecapitulatif = { page: 0, pages: 3, mixes: [{ titre: "Ascend", score: 1_234 }, { titre: "", score: 5 }], detail: null };
 
 const actions = new Proxy({}, { get: () => () => {} }) as ActionsJeu;
 const rien = () => {};
@@ -74,19 +78,35 @@ describe("écrans de la Partie en anglais", () => {
 
   it("l'écran de fin", async () => {
     await utiliserLangue("en");
-    const html = render(Fin, { props: { vue: vueBilan(), playlist: null, menu: rien, suivant: rien } }).body;
+    const html = render(Fin, { props: { vue: vueBilan(), menu: rien } }).body;
     expect(texte(html)).toBe(
       "Mix complete 123,456 Perfect 1 Good 1 Miss 0 Stray 0 Hold complete 0 Hold broken 1 Best streak 2,345 Menu",
     );
     expect(html).toContain('data-testid="fin-HoldBroken"');
   });
 
-  it("l'écran intermédiaire d'une Playlist, puis la fin", async () => {
+  it("le HUD d'une Playlist montre aussi le total", async () => {
     await utiliserLangue("en");
-    const props = { vue: vueBilan(), playlist: PLAYLIST, menu: rien, suivant: rien };
-    expect(texte(render(Fin, { props }).body)).toContain("Soirée · Game 2 / 3 · Running total: 98,765 Next Give up");
-    const fin = { ...props, playlist: { ...PLAYLIST, suivant: false, termine: true } };
-    expect(texte(render(Fin, { props: fin }).body)).toContain("Soirée · Game 2 / 3 · Total: 98,765 Playlists");
+    expect(texte(render(Hud, { props: { vue: vueHud(), total: 222_221 } }).body)).toContain("Score 123,456 Total 222,221 Streak");
+  });
+
+  it("la transition d'une Playlist annonce le Mix suivant, sans rien à valider", async () => {
+    await utiliserLangue("en");
+    const html = render(Transition, { props: { vue: PLAYLIST } }).body;
+    expect(texte(html)).toBe("Next Mix · 2 / 3 Ascend Tricks &amp; Traps Last score 1,000 Total 98,765");
+    expect(html).not.toContain("<button");
+  });
+
+  it("le récapitulatif d'une Playlist : le total et chaque Mix, puis une page par Mix", async () => {
+    await utiliserLangue("en");
+    const props = { vue: PLAYLIST, recapitulatif: RECAPITULATIF, tourner: rien, playlists: rien };
+    expect(texte(render(Recapitulatif, { props }).body)).toBe(
+      "Playlist complete · Soirée 98,765 Ascend 1,234 Untitled 5 Playlists ← Previous 1 / 3 Next →",
+    );
+    const detail = { ...RECAPITULATIF, page: 1, detail: { rang: "1 / 2", titre: "Ascend", bilan: vueBilan() } };
+    expect(texte(render(Recapitulatif, { props: { ...props, recapitulatif: detail } }).body)).toBe(
+      "1 / 2 · Ascend 123,456 Perfect 1 Good 1 Miss 0 Stray 0 Hold complete 0 Hold broken 1 Best streak 2,345 Playlists ← Previous 2 / 3 Next →",
+    );
   });
 });
 
@@ -100,10 +120,11 @@ describe("écrans de la Partie en français", () => {
       `Score 123${espace}456 Série 1${espace}234 Multiplicateur x4 Rewind 2 Euphoria ! Perfect`,
     );
     expect(texte(render(Pause, { props: { actions } }).body)).toBe("Pause Reprendre Recommencer Quitter");
-    const props = { vue: vueBilan(), playlist: PLAYLIST, menu: rien, suivant: rien };
-    expect(texte(render(Fin, { props }).body)).toBe(
-      `Mix terminé 123${espace}456 Perfect 1 Good 1 Miss 0 Stray 0 Tenue réussie 0 Tenue rompue 1 Meilleure série 2${espace}345 ` +
-        `Soirée · Partie 2 / 3 · Cumul : 98${espace}765 Suivant Abandonner`,
+    expect(texte(render(Fin, { props: { vue: vueBilan(), menu: rien } }).body)).toBe(
+      `Mix terminé 123${espace}456 Perfect 1 Good 1 Miss 0 Stray 0 Tenue réussie 0 Tenue rompue 1 Meilleure série 2${espace}345 Menu`,
     );
+    expect(texte(render(Transition, { props: { vue: PLAYLIST } }).body)).toContain(`Mix suivant · 2 / 3 Ascend`);
+    const props = { vue: PLAYLIST, recapitulatif: RECAPITULATIF, tourner: rien, playlists: rien };
+    expect(texte(render(Recapitulatif, { props }).body)).toContain(`Playlist terminée · Soirée 98${espace}765`);
   });
 });

@@ -270,6 +270,7 @@ function vueVide(titre: boolean): VueJeu {
     attente: null,
     morceau: null,
     hud: new Hud().vue(),
+    decompte: null,
     pause: false,
     bilan: new Bilan().vue(),
     debug: null,

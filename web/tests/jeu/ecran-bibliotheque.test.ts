@@ -101,7 +101,7 @@ describe("EcranBibliotheque", () => {
     expect(e.demande()).toBeNull();
     e.choisir("m");
     e.choisirDifficulte(2);
-    expect(e.demande()).toEqual({ empreinte: "m", titre: "Mix", difficulte: 2, empreinteChart: "m-easy" });
+    expect(e.demande()).toEqual({ empreinte: "m", titre: "Mix", artiste: "Artiste", difficulte: 2, empreinteChart: "m-easy" });
   });
 
   it("garde le choix au rechargement de la liste, et l'oublie quand le Mix disparaît", () => {
@@ -212,7 +212,7 @@ describe("EcranBibliotheque, Mix livrés", () => {
 
     expect(e.aTelecharger()).toBeNull();
     expect(e.vue()).toMatchObject({ choisi: "l", difficulte: 2, jouer: true });
-    expect(e.demande()).toEqual({ empreinte: "l", titre: "Livré", difficulte: 2, empreinteChart: "l-easy" });
+    expect(e.demande()).toEqual({ empreinte: "l", titre: "Livré", artiste: "Livreur", difficulte: 2, empreinteChart: "l-easy" });
   });
 
   it("montre la progression d'un téléchargement, jusqu'à sa fin", () => {

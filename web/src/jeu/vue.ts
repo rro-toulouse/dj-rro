@@ -17,9 +17,9 @@ import type { Avis } from "./avis";
 export type VueMixJson = ExamenMix;
 
 /** `titre` : l'écran titre ; `menu` : l'écran de Bibliothèque, le choix du Mix ; `reglages` : l'écran des réglages ; `playlists` : l'écran des
- * Playlists ; `chargement` : le Mix se charge ; `partie` : le HUD (et la pause) ; `fin` : l'écran de fin, ou l'écran
- * intermédiaire d'une Playlist. */
-export type Ecran = "titre" | "menu" | "reglages" | "playlists" | "chargement" | "partie" | "fin";
+ * Playlists ; `chargement` : le Mix se charge ; `partie` : le HUD (et la pause) ; `transition` : entre deux
+ * Parties d'une Playlist, la suivante se charge ; `fin` : l'écran de fin, ou le récapitulatif d'une Playlist. */
+export type Ecran = "titre" | "menu" | "reglages" | "playlists" | "chargement" | "partie" | "transition" | "fin";
 
 /** L'overlay de debug : temps de frame et Engine Events jetés, en texte. */
 export interface VueDebug {
@@ -43,6 +43,8 @@ export interface VueJeu {
   /** L'Import d'un morceau, avant sa vérification (#14). */
   morceau: VueMorceau | null;
   hud: VueHud;
+  /** Le chiffre du décompte avant la première Note, `null` hors de lui. */
+  decompte: number | null;
   pause: boolean;
   bilan: VueBilan;
   /** `null` : pas d'overlay. */
@@ -114,8 +116,8 @@ export interface ActionsJeu {
   confirmerSuppressionPlaylist(): void;
   /** Télécharge les Mix livrés de la Playlist choisie, puis lance sa première Partie. */
   lancerPlaylist(): void;
-  /** Sur l'écran intermédiaire : la Partie suivante de la Playlist. */
-  suivant(): void;
+  /** La page suivante du récapitulatif d'une Playlist, ou la précédente (`-1`). */
+  tournerPage(pas: 1 | -1): void;
   /** L'écran des réglages, depuis le menu ; Échap ou Retour y ramènent. */
   ouvrirReglages(): void;
   fermerReglages(): void;

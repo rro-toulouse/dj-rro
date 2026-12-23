@@ -151,7 +151,7 @@ export class EcranPlaylists {
       if (!m || !chart) {
         return null;
       }
-      parties.push({ empreinte, titre: m.titre, difficulte, empreinteChart: chart.empreinteChart });
+      parties.push({ empreinte, titre: m.titre, artiste: m.artiste, difficulte, empreinteChart: chart.empreinteChart });
       if (!m.telecharge) {
         aTelecharger.add(empreinte);
       }

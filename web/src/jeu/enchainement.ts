@@ -1,31 +1,54 @@
 // L'enchaînement des Parties d'une Playlist (PRD M17, ticket 7) : une Partie par Mix, dans l'ordre,
-// à la Difficulté choisie au lancement. À la fin de chacune, l'écran intermédiaire montre son score
-// et le cumul ; « Suivant » passe à la suivante. Chaque Partie reste une Partie ordinaire : le jeu
-// garde son score. Le Passage de Playlist n'existe que si toutes les Parties sont finies.
+// à la Difficulté choisie au lancement. À la fin de chacune, l'écran de transition annonce le Mix
+// suivant, avec le score du Mix fini et le cumul, pendant que la Partie suivante se charge ; elle part
+// d'elle-même. Après la dernière, le récapitulatif montre le total et le score de chaque Mix, puis une
+// page par Mix. Chaque Partie reste une Partie ordinaire : le jeu garde son score. Le Passage de
+// Playlist n'existe que si toutes les Parties sont finies.
 
 import type { PassagePlaylist } from "../sauvegarde/stockage";
 import type { DemandePartie } from "./ecran-bibliotheque";
 import type { LancementPlaylist } from "./ecran-playlists";
+import { POINTS_COURBE, type VueBilan } from "./hud";
 
-/** L'écran intermédiaire. */
+/** Ce que laisse une Partie finie de la Playlist. */
+export interface PartieFinie {
+  /** L'identifiant de la Partie. */
+  partie: string;
+  bilan: VueBilan;
+  /** La montée de son score. */
+  courbe: readonly number[];
+}
+
+/** Le récapitulatif de la Playlist, une fois toutes ses Parties finies. */
+export interface VueRecapitulatif {
+  /** 0 : le total ; ensuite, une page par Mix. */
+  page: number;
+  pages: number;
+  mixes: { titre: string; score: number }[];
+  /** Le Mix de la page, `null` sur celle du total. */
+  detail: { rang: string; titre: string; bilan: VueBilan } | null;
+}
+
 export interface VueEnchainement {
   nom: string;
   /** « 2 / 3 » : la Partie en cours sur le nombre de Parties. */
   rang: string;
-  /** Le score de la Partie en cours une fois finie, `null` avant. */
-  score: number | null;
+  /** Le Mix de la Partie en cours, ou qui se charge. */
+  titre: string;
+  artiste: string;
+  /** Le score de la dernière Partie finie, `null` avant. */
+  dernier: number | null;
   /** La somme des scores des Parties finies. */
   cumul: number;
-  /** La Partie en cours est finie et une autre la suit. */
-  suivant: boolean;
-  /** Toutes les Parties sont finies. */
-  termine: boolean;
+  recapitulatif: VueRecapitulatif | null;
 }
 
 export class EnchainementPlaylist {
   private index = 0;
-  /** Les Parties finies : leur identifiant et leur score, dans l'ordre. */
-  private readonly finies: { partie: string; score: number }[] = [];
+  /** Les Parties finies, dans l'ordre. */
+  private readonly finies: PartieFinie[] = [];
+  private page = 0;
+  private courbeTotale: readonly number[] | null = null;
 
   constructor(readonly lancement: LancementPlaylist) {}
 
@@ -34,20 +57,20 @@ export class EnchainementPlaylist {
     return this.lancement.parties[this.index];
   }
 
-  private get couranteFinie(): boolean {
-    return this.finies.length > this.index;
+  private get terminee(): boolean {
+    return this.finies.length === this.lancement.parties.length;
   }
 
-  /** La Partie en cours est finie, avec l'identifiant `partie` et le score `score`. */
-  finie(partie: string, score: number): void {
-    if (!this.couranteFinie) {
-      this.finies.push({ partie, score });
+  /** La Partie en cours est finie. */
+  finie(partie: PartieFinie): void {
+    if (this.finies.length === this.index) {
+      this.finies.push(partie);
     }
   }
 
   /** Passe à la Partie suivante, une fois celle en cours finie ; `null` s'il n'y en a pas. */
   suivante(): DemandePartie | null {
-    if (!this.couranteFinie || this.index + 1 >= this.lancement.parties.length) {
+    if (this.finies.length === this.index || this.index + 1 >= this.lancement.parties.length) {
       return null;
     }
     this.index++;
@@ -56,7 +79,7 @@ export class EnchainementPlaylist {
 
   /** Le Passage de Playlist d'identifiant `id`, si toutes les Parties sont finies. */
   passage(id: string, finiLe: number): PassagePlaylist | null {
-    if (this.finies.length < this.lancement.parties.length) {
+    if (!this.terminee) {
       return null;
     }
     return {
@@ -70,19 +93,59 @@ export class EnchainementPlaylist {
   }
 
   private get cumul(): number {
-    return this.finies.reduce((somme, f) => somme + f.score, 0);
+    return this.finies.reduce((somme, f) => somme + f.bilan.score, 0);
+  }
+
+  /** La page suivante du récapitulatif, ou la précédente (`-1`). */
+  tournerPage(pas: 1 | -1): void {
+    this.page = Math.max(0, Math.min(this.finies.length, this.page + pas));
+  }
+
+  /** La courbe de la page du récapitulatif : la montée du total, ou celle du score d'un Mix. */
+  get courbe(): readonly number[] {
+    return this.page > 0 ? this.finies[this.page - 1].courbe : (this.courbeTotale ??= this.monteeDuTotal());
+  }
+
+  /** Les courbes des Parties bout à bout, réduites pour ne pas dépasser de beaucoup celle d'une seule. */
+  private monteeDuTotal(): number[] {
+    const montee: number[] = [];
+    let avant = 0;
+    for (const { bilan, courbe } of this.finies) {
+      const pas = Math.max(1, Math.ceil((courbe.length * this.finies.length) / POINTS_COURBE));
+      for (let i = 0; i < courbe.length; i += pas) {
+        montee.push(avant + courbe[i]);
+      }
+      avant += bilan.score;
+      montee.push(avant);
+    }
+    return montee;
   }
 
   vue(): VueEnchainement {
-    const n = this.lancement.parties.length;
-    const finie = this.couranteFinie;
+    const { titre, artiste } = this.partie;
     return {
       nom: this.lancement.nom,
-      rang: `${this.index + 1} / ${n}`,
-      score: finie ? this.finies[this.index].score : null,
+      rang: this.rang(this.index),
+      titre,
+      artiste,
+      dernier: this.finies.at(-1)?.bilan.score ?? null,
       cumul: this.cumul,
-      suivant: finie && this.index + 1 < n,
-      termine: this.finies.length === n,
+      recapitulatif: this.terminee ? this.recapitulatif() : null,
     };
+  }
+
+  private recapitulatif(): VueRecapitulatif {
+    const { parties } = this.lancement;
+    const i = this.page - 1;
+    return {
+      page: this.page,
+      pages: parties.length + 1,
+      mixes: this.finies.map((f, n) => ({ titre: parties[n].titre, score: f.bilan.score })),
+      detail: i < 0 ? null : { rang: this.rang(i), titre: parties[i].titre, bilan: this.finies[i].bilan },
+    };
+  }
+
+  private rang(i: number): string {
+    return `${i + 1} / ${this.lancement.parties.length}`;
   }
 }

@@ -27,9 +27,11 @@
 //
 // Les Playlists (PRD M17, ticket 7) : leur écran s'ouvre depuis le menu. Lancer une Playlist
 // télécharge ses Mix livrés, puis enchaîne ses Parties, sans transition audio : à la fin de chacune,
-// l'écran intermédiaire montre son score et le cumul ; « Suivant » lance la suivante, avec le Pré-roll
-// et une jauge d'Euphoria neuve (une Partie neuve). Chaque Partie garde son score comme une Partie
-// ordinaire ; le Passage de Playlist n'est gardé qu'à la fin de la dernière.
+// l'écran de transition annonce le Mix suivant pendant qu'il se charge, puis sa Partie part d'elle-même,
+// avec le Pré-roll et une jauge d'Euphoria neuve (une Partie neuve). Un décompte précède la première
+// Note de chacune (decompte.ts). Après la dernière, le récapitulatif montre le total et les scores. Chaque
+// Partie garde son score comme une Partie ordinaire ; le Passage de Playlist n'est gardé qu'à la fin
+// de la dernière.
 //
 // Les menus (ADR 0021) : l'Extrait du Mix choisi joue et anime les ondes du Signal, rendues à la place
 // de la scène hors d'une Partie. La platine active et le clavier y font les mêmes gestes
@@ -61,6 +63,7 @@ import { lireTags } from "../import/id3";
 import { chargerModele, enPrecision, MODELE, type ManifesteModele } from "../separation/modele";
 import { reechantillonner, separerHorsFil, webgpu } from "../separation/outils-navigateur";
 import { EcranPlaylists } from "./ecran-playlists";
+import { Decompte, premiereNote } from "./decompte";
 import { EnchainementPlaylist } from "./enchainement";
 import { ERREUR_SANS_SORTIE, VeilleSortieSon } from "./sortie-son";
 import type { ActionsJeu, Ecran, VueDebug, VueJeu } from "./vue";
@@ -116,6 +119,8 @@ const FRAMES_DEBUG = 30;
 const POSE_TELECHARGEMENT = 400;
 /** À l'écran de fin, en ms : les derniers gestes de la Partie ne le ferment pas. */
 const GARDE_FIN = 1_000;
+/** Entre deux Parties d'une Playlist, en ms : le temps de lire les scores, même si le Mix se charge vite. */
+const DUREE_TRANSITION = 3_000;
 const SANS_COURBE: readonly number[] = [];
 
 interface Session {
@@ -126,6 +131,8 @@ interface Session {
   hud: Hud;
   bilan: Bilan;
   pilote: PiloteDePartie;
+  /** Le décompte avant la première Note, dans une Playlist seulement. */
+  decompte: Decompte | null;
   /** Voit la sortie son absente (issue #299). */
   veille: VeilleSortieSon;
   /** La lumière d'Euphoria de l'Input Device actif. */
@@ -297,7 +304,7 @@ export class Jeu {
       const demande = this.session?.demande;
       this.fermer();
       if (demande) {
-        void this.demarrer(demande, true);
+        void this.demarrer(demande, { recommence: true });
       }
     },
     quitter: () => {
@@ -363,13 +370,7 @@ export class Jeu {
         void this.lancerPlaylist();
       }
     },
-    suivant: () => {
-      const suivante = this.ecran === "fin" ? this.enchainement?.suivante() : null;
-      if (suivante) {
-        this.fermer();
-        void this.demarrer(suivante);
-      }
-    },
+    tournerPage: (pas) => this.enchainement?.tournerPage(pas),
     ouvrirReglages: () => {
       if (this.ecran === "menu") {
         this.ouvrirReglages();
@@ -802,11 +803,17 @@ export class Jeu {
     const dt = this.precedente === null ? 0 : maintenant - this.precedente;
     this.precedente = maintenant;
     const s = this.session;
-    if (s && this.ecran === "partie" && s.veille.frame(maintenant, s.partie.enPause)) {
+    if (s && this.ecran === "partie" && s.veille.frame(maintenant, s.partie.enPause || (s.decompte?.enAttente ?? false))) {
       this.sansSortie();
     } else if (s && this.ecran === "partie") {
       if (dt > 0) {
         this.mesure.ajouter(dt);
+      }
+      if (s.partie.enPause) {
+        // La reprise donne le Play : il n'y a plus rien à attendre.
+        s.decompte?.partir();
+      } else if (s.decompte?.avancer(dt)) {
+        this.jouer(s);
       }
       const tick = s.partie.tick();
       s.hud.maj(tick.resultats, s.partie.etat);
@@ -821,8 +828,13 @@ export class Jeu {
         this.ecran = "fin";
         this.finieA = performance.now();
         const partie = crypto.randomUUID();
-        const passage = this.finDansLaPlaylist(partie, s.partie.etat?.score ?? null);
-        void this.garderPartie(s, partie, passage);
+        this.enchainement?.finie({ partie, bilan: s.bilan.vue(), courbe: s.bilan.courbe });
+        void this.garderPartie(s, partie, this.enchainement?.passage(crypto.randomUUID(), Date.now()) ?? null);
+        const suivante = this.enchainement?.suivante();
+        if (suivante) {
+          this.fermer();
+          void this.demarrer(suivante, { transition: true });
+        }
       }
     }
     this.extrait.vouloir(this.mixDeLExtrait());
@@ -857,7 +869,7 @@ export class Jeu {
       mode: ecran === "titre" || ecran === "fin" ? ecran : formulaire ? "reglages" : "liste",
       echantillons: this.extrait.lire(),
       son: this.extrait.joue !== null,
-      courbe: (ecran === "fin" && this.session?.bilan.courbe) || SANS_COURBE,
+      courbe: (ecran === "fin" && (this.enchainement?.courbe ?? this.session?.bilan.courbe)) || SANS_COURBE,
     };
   }
 
@@ -892,9 +904,12 @@ export class Jeu {
     return this.session ? encoderEnregistrement(this.session.partie.enregistrement()) : null;
   }
 
-  private async demarrer(demande: DemandePartie, recommence = false): Promise<void> {
+  /** Lance la Partie de `demande` : relancée (`recommence`), ou la suivante d'une Playlist, derrière
+   * l'écran de transition. */
+  private async demarrer(demande: DemandePartie, { recommence = false, transition = false } = {}): Promise<void> {
     clearTimeout(this.poseTelechargement);
-    this.ecran = "chargement";
+    this.ecran = transition ? "transition" : "chargement";
+    const lisible = transition ? new Promise((fini) => setTimeout(fini, DUREE_TRANSITION)) : null;
     this.erreur = null;
     try {
       // L'AudioContext est créé dans le geste de l'utilisateur (le clic sur Jouer).
@@ -909,8 +924,11 @@ export class Jeu {
       }
       const framesMix = await moteur.loadMix(fichiers, demande.difficulte);
       const chart = new Uint8Array(await fichierChart.arrayBuffer());
-      const juge = JugePage.creer(await this.modulePage, chart, demande.difficulte, framesMix);
-      const scene = this.page.scene(timelineDePage(juge.notes(), juge.zones(), juge.markers()), moteur.enveloppes, recommence);
+      const modulePage = await this.modulePage;
+      await lisible;
+      const juge = JugePage.creer(modulePage, chart, demande.difficulte, framesMix);
+      const notes = juge.notes();
+      const scene = this.page.scene(timelineDePage(notes, juge.zones(), juge.markers()), moteur.enveloppes, recommence);
       const partie = new Partie(moteur, juge);
       const aiguillage = new AiguillagePlatine(moteur, this.navigation);
       const debrancherAppareil = this.appareils.brancher(aiguillage);
@@ -924,6 +942,7 @@ export class Jeu {
         hud: new Hud(),
         bilan: new Bilan(),
         pilote: new PiloteDePartie(),
+        decompte: this.enchainement ? new Decompte(premiereNote(notes)) : null,
         veille: new VeilleSortieSon(moteur),
         lumiere,
         aiguillage,
@@ -939,12 +958,13 @@ export class Jeu {
       this.debug = null;
       // Le bouton Jouer garderait le focus : Espace (Euphoria) le cliquerait.
       (document.activeElement as HTMLElement | null)?.blur();
-      // Sans sortie son reconnue, l'AudioContext ne démarre pas : la Partie resterait figée.
-      void moteur.play().then(
-        () => this.session === session && session.veille.contexteMuet() && this.sansSortie(),
-        () => this.session === session && this.sansSortie(),
-      );
       this.ecran = "partie";
+      if (transition && document.hidden) {
+        // La Partie part d'elle-même : dans un onglet caché, elle attend le joueur en pause.
+        partie.pause();
+      } else if (!session.decompte) {
+        this.jouer(session);
+      }
     } catch (e) {
       this.moteur?.fermer();
       this.erreur = e;
@@ -952,13 +972,13 @@ export class Jeu {
     }
   }
 
-  /** La Partie en cours de la Playlist est finie : le Passage de Playlist si c'était la dernière. */
-  private finDansLaPlaylist(partie: string, score: number | null): PassagePlaylist | null {
-    if (!this.enchainement || score === null) {
-      return null;
-    }
-    this.enchainement.finie(partie, score);
-    return this.enchainement.passage(crypto.randomUUID(), Date.now());
+  /** Donne le Play à la Partie de `session`. */
+  private jouer(session: Session): void {
+    // Sans sortie son reconnue, l'AudioContext ne démarre pas : la Partie resterait figée.
+    void this.moteur?.play().then(
+      () => this.session === session && session.veille.contexteMuet() && this.sansSortie(),
+      () => this.session === session && this.sansSortie(),
+    );
   }
 
   /** Garde le score et l'Enregistrement d'une Partie finie d'identifiant `partie`, puis le Passage de Playlist qu'elle termine. */
@@ -1038,6 +1058,7 @@ export class Jeu {
       attente: this.attente,
       morceau: this.morceau?.vue() ?? null,
       hud: (s?.hud ?? new Hud()).vue(),
+      decompte: s?.decompte?.chiffre(s.partie.position) ?? null,
       pause: s?.partie.enPause ?? false,
       bilan: (s?.bilan ?? new Bilan()).vue(),
       debug: this.page.debug ? this.vueDebug() : null,
