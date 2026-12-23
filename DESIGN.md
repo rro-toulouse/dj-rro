@@ -257,7 +257,7 @@ So a **dashed** line always means "free" or "optional", and inside a Zone **whit
 
 ![A Performance in Euphoria](web/e2e/__images__/rendu-reference.e2e.ts/euphorie-linux.png)
 
-**Light**: bloom on the luminous lines only, neutral tone mapping that keeps the hues, and a short afterglow on the Wires and waves. If the machine is slow, the afterglow goes first, then the bloom resolution, then the waves.
+**Light**: bloom on the luminous lines only, neutral tone mapping that keeps the hues, and a short afterglow on the Wires and waves. If the machine is slow, the edges go from High to Medium Sharpness first, then the afterglow goes, then the bloom resolution, then the last edge smoothing, then the waves.
 
 ## Motion
 

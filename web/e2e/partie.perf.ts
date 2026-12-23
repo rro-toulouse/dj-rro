@@ -1,8 +1,10 @@
 // Mesure de performance (PRD M14, CA-5) : une Partie scriptée de 60 s sur le Mix de 64 s de
 // `gen-test-mix perf`, en 1080p puis en 4K, lue dans l'overlay de debug (`?debug` : p50, p99 et
 // frames au-delà de 16,7 ms). Cible en 1080p : 60 images par seconde et un p99 sous 16,7 ms ; en
-// 4K, la mesure est seulement consignée. Les mesures sont écrites dans test-results/perf.json et
-// affichées en fin de run, à recopier dans la PR.
+// 4K, la mesure est seulement consignée. La netteté est forcée en haute, sans quoi une baisse
+// cacherait que ce niveau est trop lourd ; les effets, eux, peuvent baisser : le nombre d'étapes
+// lâchées est consigné. Les mesures sont écrites dans test-results/perf.json et affichées en fin de
+// run, à recopier dans la PR.
 //
 // `npm run perf`, depuis web/ : Chrome s'ouvre ; ne pas le masquer ni le réduire pendant la
 // mesure (un onglet caché ralentit requestAnimationFrame).
@@ -38,7 +40,7 @@ const mesures: Mesure[] = [];
 for (const { nom, width, height, cible } of RESOLUTIONS) {
   test(`Partie scriptée de 60 s en ${nom}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/?test&debug");
+    await page.goto("/?test&debug&nettete=haute");
     await importerDossier(page, MIX);
     await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Perf");
     await page.getByRole("button", { name: "Jouer" }).click();
@@ -70,9 +72,9 @@ for (const { nom, width, height, cible } of RESOLUTIONS) {
 test.afterAll(() => {
   mkdirSync("test-results", { recursive: true });
   writeFileSync("test-results/perf.json", `${JSON.stringify(mesures, null, 2)}\n`);
-  console.log("\n| Résolution | images/s | p50 (ms) | p99 (ms) | > 16,7 ms | Engine Events jetés |");
-  console.log("|---|---|---|---|---|---|");
+  console.log("\n| Résolution | images/s | p50 (ms) | p99 (ms) | > 16,7 ms | Engine Events jetés | Étapes lâchées |");
+  console.log("|---|---|---|---|---|---|---|");
   for (const m of mesures) {
-    console.log(`| ${m.resolution} | ${m.fps} | ${m.p50} | ${m.p99} | ${m.auDela} / ${m.frames} | ${m.jetes} |`);
+    console.log(`| ${m.resolution} | ${m.fps} | ${m.p50} | ${m.p99} | ${m.auDela} / ${m.frames} | ${m.jetes} | ${m.baisses} |`);
   }
 });

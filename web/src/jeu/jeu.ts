@@ -107,6 +107,8 @@ export interface PageJeu {
   afficher(vue: VueJeu): void;
   /** Overlay de debug. */
   debug: boolean;
+  /** Les étapes de qualité que la page a lâchées, sur celles qui peuvent l'être. */
+  baisses(): { faites: number; total: number };
   /** Les réglages du joueur, déjà lus. */
   reglages: ReglagesJoueur;
   /** La base des Mix livrés de test (réglage `contenu`), à la place de `content/` et de config.json. */
@@ -1074,12 +1076,14 @@ export class Jeu {
   private vueDebug(): VueDebug {
     if (this.debug === null || ++this.framesDebug >= FRAMES_DEBUG) {
       this.framesDebug = 0;
+      const { faites, total } = this.page.baisses();
       const ms = (p: number) => (this.mesure.frames === 0 ? "–" : this.mesure.centile(p).toFixed(1));
       this.debug = {
         p50: ms(0.5),
         p99: ms(0.99),
         auDela: `${this.mesure.auDela} / ${this.mesure.frames}`,
         jetes: String(this.session?.partie.evenementsJetes ?? 0),
+        baisses: `${faites} / ${total}`,
         appareil: this.appareils.actif.mesures?.() ?? "",
       };
     }

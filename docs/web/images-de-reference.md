@@ -42,9 +42,9 @@ The feel of the effects cannot be measured: it is checked by the author, under t
 
 1. generates the 64 s Mix used for the measurement in `target/mix-perf` (`gen-test-mix perf`, never committed);
 2. opens the installed Chrome, with a display and the machine's GPU (`web/playwright.perf.config.ts`);
-3. plays a scripted 60 s Performance in 1080p, then in 4K, with Euphoria turned on in every 8 s block, and reads the debug overlay (`?debug`): p50, p99, frames over 16.7 ms and dropped Engine Events;
+3. plays a scripted 60 s Performance in 1080p, then in 4K, with Euphoria turned on in every 8 s block, and reads the debug overlay (`?debug`): p50, p99, frames over 16.7 ms, dropped Engine Events and quality steps dropped. Sharpness is forced to High (`nettete=haute`): a drop would hide that this level is too heavy;
 4. prints a table to copy into the PR, and writes `web/test-results/perf.json`.
 
-Do not hide or minimise Chrome during the measurement: a hidden tab slows down `requestAnimationFrame`. The 1080p target (60 frames per second, p99 under 16.7 ms) is checked without stopping the run; 4K is only recorded. If the target is missed, look first at what the game drops on a slow machine (ADR 0022): the afterglow, then the bloom resolution. The script turns Euphoria on after each Euphoria Phrase, since it is the most expensive moment. The screen's refresh rate caps the frame rate: on a 144 Hz screen, `requestAnimationFrame` gives 144.
+Do not hide or minimise Chrome during the measurement: a hidden tab slows down `requestAnimationFrame`. The 1080p target (60 frames per second, p99 under 16.7 ms) is checked without stopping the run; 4K is only recorded. If the target is missed, look first at what the game drops on a slow machine (ADR 0022): the last column says how many of its steps were dropped. A run that meets the target with dropped steps has not measured the full rendering. The script turns Euphoria on after each Euphoria Phrase, since it is the most expensive moment. The screen's refresh rate caps the frame rate: on a 144 Hz screen, `requestAnimationFrame` gives 144.
 
 The CI measures no performance: its runners have no GPU.

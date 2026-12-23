@@ -3,7 +3,11 @@
 // WebGL logiciel, comme les images de référence : SwiftShader n'offre que 4 échantillons, donc le niveau
 // moyen se vérifie sur ce qu'il demande, pas sur son image.
 
+import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
+import { importerDossier } from "./dossier";
+
+const MIX = fileURLToPath(new URL("../../engine/tests/golden/mixes/judge/taps", import.meta.url));
 
 test.use({
   viewport: { width: 1280, height: 720 },
@@ -21,7 +25,8 @@ declare global {
   }
 }
 
-async function ouvrir(page: Page, reglage: string): Promise<void> {
+/** Note les échantillons que la page demande à la carte. */
+async function espionner(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.echantillons = [];
     const p = WebGL2RenderingContext.prototype;
@@ -31,6 +36,30 @@ async function ouvrir(page: Page, reglage: string): Promise<void> {
       origine.call(this, cible, n, ...suite);
     };
   });
+}
+
+/** Une vraie Partie, dont chaque frame dure au moins 30 ms : une machine trop lente. */
+async function jouerAuRalenti(page: Page, reglage: string): Promise<void> {
+  await espionner(page);
+  await page.goto(`/?test&debug${reglage}`);
+  await importerDossier(page, MIX);
+  await page.getByRole("button", { name: "Jouer" }).click();
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  // Une petite image : sans carte graphique, une grande ne laisserait pas à la Partie le temps de baisser.
+  await page.setViewportSize({ width: 480, height: 270 });
+  await page.evaluate(() => {
+    const suivante = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) =>
+      suivante((t) => {
+        const fin = performance.now() + 30;
+        while (performance.now() < fin);
+        f(t);
+      });
+  });
+}
+
+async function ouvrir(page: Page, reglage: string): Promise<void> {
+  await espionner(page);
   await page.goto(`/?instant=8.25&test${reglage}`);
   await expect.poll(async () => Number(await page.getByTestId("notes-rendues").textContent()), { timeout: 30_000 }).toBeGreaterThan(0);
 }
@@ -70,4 +99,17 @@ test("en netteté haute, celle de la démonstration, le bord d'un Fil oblique es
 test("la netteté moyenne demande 2 échantillons", async ({ page }) => {
   await ouvrir(page, "&nettete=moyenne");
   expect(new Set(await page.evaluate(() => window.echantillons))).toEqual(new Set([2]));
+});
+
+test("une Partie commence en netteté haute, puis baisse sur une machine lente", async ({ page }) => {
+  await jouerAuRalenti(page, "");
+  await expect(page.getByTestId("debug")).toContainText(/Qualité lâchée : [1-6] \/ 6/, { timeout: 30_000 });
+  const demandes = await page.evaluate(() => [...new Set(window.echantillons)]);
+  expect(demandes).toEqual([4, 2]);
+});
+
+test("une netteté forcée ne baisse pas sur une machine lente, les effets si", async ({ page }) => {
+  await jouerAuRalenti(page, "&nettete=haute");
+  await expect(page.getByTestId("debug")).toContainText(/Qualité lâchée : [2-4] \/ 4/, { timeout: 30_000 });
+  expect(await page.evaluate(() => [...new Set(window.echantillons)])).toEqual([4]);
 });
