@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { entreesDuScript } from "./script";
 import { importerDossier } from "./dossier";
+import { attendreReglage } from "./reglage-garde";
 
 const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
 const module = new WebAssembly.Module(
@@ -72,17 +73,7 @@ test("la Difficulté choisie est retenue d'une visite à l'autre", async ({ page
   await importerDossier(page, golden("mixes/judge/taps"));
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
   await page.getByTestId("difficulte").getByRole("radio", { name: /^Expert/ }).click();
-  // L'écriture dans IndexedDB suit le clic : un rechargement immédiat la couperait.
-  const gardee = () =>
-    page.evaluate(async () => {
-      const charger = (chemin: string) => import(/* @vite-ignore */ chemin);
-      const { Stockage } = (await charger("/src/sauvegarde/stockage.ts")) as typeof import("../src/sauvegarde/stockage");
-      const stockage = await Stockage.ouvrir();
-      const difficulte = await stockage.reglage("difficulte", null);
-      stockage.fermer();
-      return difficulte;
-    });
-  await expect.poll(gardee).toBe(5);
+  await attendreReglage(page, "difficulte", 5);
   await page.reload();
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
 });

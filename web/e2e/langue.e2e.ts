@@ -4,6 +4,7 @@
 // « Réglages » selon la langue.
 
 import { expect, type Page, test } from "@playwright/test";
+import { attendreReglage } from "./reglage-garde";
 
 async function ouvrirReglages(page: Page): Promise<void> {
   // Hors du mode test, le jeu s'ouvre sur l'écran titre.
@@ -33,6 +34,7 @@ test.describe("navigateur en anglais", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await expect(page.getByTestId("langue").locator("option[value=auto]")).toHaveText("Automatique (English)");
 
+    await attendreReglage(page, "langue", "fr");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await ouvrirReglages(page);
