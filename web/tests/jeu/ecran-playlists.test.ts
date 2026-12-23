@@ -69,7 +69,7 @@ describe("EcranPlaylists", () => {
     ]);
   });
 
-  it("ne garde que les Difficultés de tous les Mix, la plus difficile par défaut, avec leur meilleur total", () => {
+  it("ne garde que les Difficultés de tous les Mix, la plus proche de la retenue par défaut, avec leur meilleur total", () => {
     const e = ecran(
       [playlist("a", "Soirée", ["taps", "taps"]), playlist("b", "Autre", ["taps", "effets"])],
       [TAPS, EFFETS],
@@ -80,9 +80,9 @@ describe("EcranPlaylists", () => {
       { code: 2, nom: "Easy", meilleurTotal: null },
       { code: 5, nom: "Expert", meilleurTotal: 500 },
     ]);
-    expect(e.vue().difficulte).toBe(5);
-    e.choisirDifficulte(2);
     expect(e.vue().difficulte).toBe(2);
+    e.choisirDifficulte(5);
+    expect(e.vue().difficulte).toBe(5);
 
     e.choisir("b");
     expect(e.vue().choisie!.difficultes.map((d) => d.nom)).toEqual(["Expert"]);
@@ -95,6 +95,7 @@ describe("EcranPlaylists", () => {
     const livre = mix("livre", "Livré", ["expert"], { livre: true, telecharge: false });
     const e = ecran([playlist("a", "Soirée", ["taps", "livre", "taps", "livre"])], [TAPS, livre]);
     e.choisir("a");
+    e.choisirDifficulte(5);
     expect(e.vue().choisie!.mix.map((m) => m.aTelecharger)).toEqual([false, true, false, true]);
     expect(e.vue().lancer).toBe(true);
     expect(e.lancement()).toEqual({

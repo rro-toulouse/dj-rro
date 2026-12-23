@@ -95,7 +95,7 @@ test("Import mix.json : le titre et l'artiste saisis sont ceux de la Bibliothèq
   await mixJson(page).getByRole("button", { name: "Ajouter à la Bibliothèque" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Renommé", { timeout: 30_000 });
   await expect(page.getByTestId("fiche")).toContainText("Moi");
-  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
 
   const { racine, dossiers, entrees, imports } = await etat(page);
   expect(imports).toEqual([]);
@@ -245,8 +245,8 @@ test("CA-2 : après un rechargement, on retrouve les Mix, les scores et les rég
   await expect(fiche.getByTestId("meilleur-expert")).toHaveText("12 345");
   await expect(fiche.getByTestId("meilleur-easy")).toHaveText("–");
   await expect(fiche.getByTestId("importe-le")).toContainText("importé le");
-  // La plus difficile par défaut.
-  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
+  // Medium par défaut, que ce Mix n'a pas : la plus proche en dessous.
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
   await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Commandes", exact: true }).click();

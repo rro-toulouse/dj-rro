@@ -1,6 +1,6 @@
 // L'écran de Bibliothèque (PRD M16, ticket 5), qui remplace le menu de M14 : la liste des Mix
 // importés triée par titre puis par artiste, avec leurs Difficultés, le meilleur score de chacune et
-// la date d'import ; le choix d'un Mix et de sa Difficulté, la plus difficile par défaut ; la
+// la date d'import ; le choix d'un Mix et de sa Difficulté, la retenue par défaut (difficulte.test.ts) ; la
 // suppression, confirmée. Les Mix livrés (PRD M17, ticket 3) : la fusion du manifeste et des entrées,
 // la taille et les scores d'un Mix livré pas encore téléchargé, sa progression.
 
@@ -89,16 +89,16 @@ describe("EcranBibliotheque", () => {
     ]);
   });
 
-  it("choisit un Mix avec sa Difficulté la plus difficile par défaut, puis une autre de ses Difficultés", () => {
+  it("choisit un Mix à la Difficulté retenue ou la plus proche, puis une autre de ses Difficultés", () => {
     const e = ecran([mix("a", "A", "X", LE_8, ["beginner", "hard"]), mix("b", "B")]);
     e.choisir("a");
-    expect(e.vue()).toMatchObject({ choisi: "a", difficulte: 4, jouer: true });
-    e.choisirDifficulte(1);
-    expect(e.vue().difficulte).toBe(1);
+    expect(e.vue()).toMatchObject({ choisi: "a", difficulte: 1, jouer: true });
+    e.choisirDifficulte(4);
+    expect(e.vue().difficulte).toBe(4);
     e.choisirDifficulte(5);
-    expect(e.vue().difficulte).toBe(1);
+    expect(e.vue().difficulte).toBe(4);
     e.choisir("b");
-    expect(e.vue()).toMatchObject({ choisi: "b", difficulte: 5 });
+    expect(e.vue()).toMatchObject({ choisi: "b", difficulte: 2 });
     e.choisir("inconnu");
     expect(e.vue()).toMatchObject({ choisi: "b" });
   });
@@ -209,15 +209,15 @@ describe("EcranBibliotheque, Mix livrés", () => {
     e.charger([], [], [livre("l", "Livré")]);
     expect(e.aTelecharger()).toBeNull();
     e.choisir("l");
-    expect(e.vue()).toMatchObject({ choisi: "l", difficulte: 5, jouer: false });
+    expect(e.vue()).toMatchObject({ choisi: "l", difficulte: 2, jouer: false });
     expect(e.aTelecharger()).toBe("l");
     expect(e.demande()).toBeNull();
 
     e.charger([telecharge(livre("l", "Livré"))], [], [livre("l", "Livré")]);
 
     expect(e.aTelecharger()).toBeNull();
-    expect(e.vue()).toMatchObject({ choisi: "l", difficulte: 5, jouer: true });
-    expect(e.demande()).toEqual({ empreinte: "l", titre: "Livré", difficulte: 5, empreinteChart: "l-expert" });
+    expect(e.vue()).toMatchObject({ choisi: "l", difficulte: 2, jouer: true });
+    expect(e.demande()).toEqual({ empreinte: "l", titre: "Livré", difficulte: 2, empreinteChart: "l-easy" });
   });
 
   it("montre la progression d'un téléchargement, jusqu'à sa fin", () => {

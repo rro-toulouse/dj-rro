@@ -1,7 +1,7 @@
 // L'écran de Bibliothèque (PRD M16, ticket 5), qui remplace le menu de M14 : les Mix importés, triés
 // par titre puis par artiste (deux Mix de même titre se distinguent par leur date d'import), avec
 // leurs Difficultés et le meilleur score de chacune, retrouvé par son Empreinte de Chart. Jouer lance
-// le Mix choisi à sa Difficulté, la plus difficile par défaut. Supprimer demande confirmation.
+// le Mix choisi à la Difficulté retenue (difficulte.ts). Supprimer demande confirmation.
 //
 // L'écran ne lit rien lui-même : le jeu lui passe les entrées et les scores du stockage (`charger`),
 // et fait les imports et les suppressions.
@@ -16,6 +16,7 @@ import type { Langue } from "../i18n/langues";
 import { DIFFICULTES } from "../moteur/chargement";
 import type { Licence } from "../bibliotheque/licence";
 import type { MixLivre } from "../distribution/manifeste";
+import { difficulteProposee, type MemoireDifficulte, memoireLocale } from "./difficulte";
 import type { MixDisponible } from "./ecran-playlists";
 import type { EntreeBibliotheque, Score } from "../sauvegarde/stockage";
 
@@ -76,6 +77,8 @@ export interface DemandePartie {
 export interface OptionsEcranBibliotheque {
   /** Le fuseau horaire des dates (IANA) ; celui du navigateur par défaut. */
   fuseau?: string;
+  /** La Difficulté retenue ; sans elle, une mémoire propre à l'écran. */
+  memoire?: MemoireDifficulte;
 }
 
 /** Nom affiché d'une Difficulté : son nom, avec une majuscule. */
@@ -96,6 +99,7 @@ interface Element {
 }
 export class EcranBibliotheque {
   private readonly fuseau: string | undefined;
+  private readonly memoire: MemoireDifficulte;
   private dates: { langue: Langue; format: Intl.DateTimeFormat } | null = null;
   private tailles: { langue: Langue; format: Intl.NumberFormat } | null = null;
   /** La langue des dates et des tailles de `lignes`. */
@@ -103,13 +107,19 @@ export class EcranBibliotheque {
   private elements: Element[] = [];
   private lignes: LigneBibliotheque[] = [];
   private choisi: Element | null = null;
-  private difficulte: number | null = null;
   private suppression: Element | null = null;
   private telechargement: VueBibliotheque["telechargement"] = null;
   importEnCours = false;
 
   constructor(options: OptionsEcranBibliotheque = {}) {
     this.fuseau = options.fuseau;
+    this.memoire = options.memoire ?? memoireLocale();
+  }
+
+  /** La Difficulté proposée pour le Mix choisi. */
+  private get difficulte(): number | null {
+    const codes = this.choisi && this.ligne(this.choisi.entree.empreinte)?.difficultes.map((d) => d.code);
+    return difficulteProposee(codes ?? [], this.memoire.difficulte);
   }
 
   /**
@@ -150,29 +160,22 @@ export class EcranBibliotheque {
         .sort((a, b) => a.code - b.code),
     }));
     this.langueDesLignes = langue();
-    const choisi = this.choisi && this.element(this.choisi.entree.empreinte);
-    if (choisi) {
-      this.choisi = choisi;
-    } else {
-      this.choisi = null;
-      this.difficulte = null;
-    }
+    this.choisi = (this.choisi && this.element(this.choisi.entree.empreinte)) ?? null;
     const suppression = this.suppression && this.element(this.suppression.entree.empreinte);
     this.suppression = suppression?.telecharge ? suppression : null;
   }
 
-  /** Choisit le Mix `empreinte`, à sa Difficulté la plus difficile. */
+  /** Choisit le Mix `empreinte`, à la Difficulté retenue ou la plus proche. */
   choisir(empreinte: string): void {
     const element = this.element(empreinte);
     if (element) {
       this.choisi = element;
-      this.difficulte = this.ligne(empreinte)?.difficultes.at(-1)?.code ?? null;
     }
   }
 
   choisirDifficulte(code: number): void {
     if (this.choisi && this.ligne(this.choisi.entree.empreinte)?.difficultes.some((d) => d.code === code)) {
-      this.difficulte = code;
+      this.memoire.retenir(code);
     }
   }
 
@@ -221,11 +224,12 @@ export class EcranBibliotheque {
   /** La Partie à lancer, ou `null` sans Mix choisi, ou s'il n'est pas encore téléchargé. */
   demande(): DemandePartie | null {
     const choisi = this.choisi?.telecharge ? this.choisi.entree : null;
-    if (!choisi || this.difficulte === null || this.importEnCours) {
+    const { difficulte } = this;
+    if (!choisi || difficulte === null || this.importEnCours) {
       return null;
     }
-    const chart = choisi.charts.find((c) => c.difficulte === DIFFICULTES[this.difficulte! - 1]);
-    return chart ? { empreinte: choisi.empreinte, titre: choisi.titre, difficulte: this.difficulte, empreinteChart: chart.empreinteChart } : null;
+    const chart = choisi.charts.find((c) => c.difficulte === DIFFICULTES[difficulte - 1]);
+    return chart ? { empreinte: choisi.empreinte, titre: choisi.titre, difficulte, empreinteChart: chart.empreinteChart } : null;
   }
 
   /** Une date d'import, dans la langue de l'interface. */

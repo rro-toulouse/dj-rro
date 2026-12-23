@@ -36,7 +36,9 @@ async function lancerDepuisLeMenu(page: Page): Promise<void> {
   await page.goto("/?test&debug");
   await importerDossier(page, golden("mixes/judge/taps"));
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps");
-  // La plus difficile par défaut, comme MenuController.
+  // Medium par défaut, que ce Mix n'a pas : la plus proche en dessous. Le script est celui d'Expert.
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
+  await page.getByTestId("difficulte").getByRole("radio", { name: /^Expert/ }).click();
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
@@ -63,6 +65,15 @@ test("CA-2 : une Partie scriptée lancée depuis le menu rend des Notes, fait mo
   await page.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("button", { name: "Jouer" })).toBeVisible();
   expect(erreurs).toEqual([]);
+});
+
+test("la Difficulté choisie est retenue d'une visite à l'autre", async ({ page }) => {
+  await page.goto("/?test");
+  await importerDossier(page, golden("mixes/judge/taps"));
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
+  await page.getByTestId("difficulte").getByRole("radio", { name: /^Expert/ }).click();
+  await page.reload();
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Expert");
 });
 
 test("Échap ouvre la pause : Reprendre, puis Quitter ramène au menu", async ({ page }) => {
