@@ -19,6 +19,7 @@ const etat = (e: Partial<EtatJuge> = {}): EtatJuge => ({
   resultatsJetes: 0,
   meilleurStreak: 0,
   euphoriaPhrase: 0,
+  euphoriaTemps: 0,
   ...e,
 });
 
@@ -33,6 +34,7 @@ describe("Hud", () => {
       rewind: 0,
       rewindMax: REWIND_MAX_CHARGES,
       euphoria: 0,
+      jauge: 0,
       euphoriaMax: EUPHORIA_MAX_SEGMENTS,
       titreEuphoria: "partie.euphoria",
       euphoriaActive: false,
@@ -50,6 +52,20 @@ describe("Hud", () => {
     const hud = new Hud();
     hud.maj([], etat({ euphoriaActive: true }));
     expect(hud.vue()).toMatchObject({ titreEuphoria: "partie.euphoria.active", euphoriaActive: true });
+  });
+
+  it("la jauge montre les segments, puis se vide au fil des temps de l'Euphoria", () => {
+    const hud = new Hud();
+    hud.maj([], etat({ euphoriaSegments: 2 }));
+    expect(hud.vue()).toMatchObject({ jauge: 2, euphoria: 2 });
+    // Activée, elle dépense ses deux segments : 32 temps.
+    hud.maj([], etat({ euphoriaActive: true, euphoriaTemps: 32 }));
+    expect(hud.vue()).toMatchObject({ jauge: 2, euphoria: 0 });
+    // Un segment gagné entre-temps est montré à part : la jauge ne remonte pas.
+    hud.maj([], etat({ euphoriaActive: true, euphoriaTemps: 20, euphoriaSegments: 1 }));
+    expect(hud.vue()).toMatchObject({ jauge: 1.25, euphoria: 1 });
+    hud.maj([], etat({ euphoriaSegments: 1 }));
+    expect(hud.vue()).toMatchObject({ jauge: 1, euphoria: 1 });
   });
 
   it("garde le dernier des jugements comme dernier jugement affiché, jusqu'au suivant", () => {

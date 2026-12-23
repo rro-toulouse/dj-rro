@@ -48,6 +48,8 @@ export interface EtatJuge {
   /** L'Euphoria Phrase en cours : `PHRASE_HORS`, `PHRASE_EN_COURS` ou `PHRASE_RATEE` (ratée dès son
    * premier Miss), de `partie/format.ts`. */
   euphoriaPhrase: number;
+  /** Temps restants de l'Euphoria en cours, 0 sans Euphoria. */
+  euphoriaTemps: number;
 }
 
 export interface SortieJuge {

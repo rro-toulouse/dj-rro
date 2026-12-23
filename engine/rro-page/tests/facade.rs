@@ -301,6 +301,29 @@ fn un_engine_event_inconnu_est_ignore() {
 }
 
 #[test]
+fn l_etat_donne_les_temps_restants_de_l_euphoria() {
+    let mut facade = Facade::new();
+    facade
+        .creer(&chart(&tap("green", 1_000_000), "", ""), EXPERT, MIX)
+        .expect("création");
+    let (kind, lane) = (ZoneKind::Euphoria, Lane::Red);
+    let evenement = |kind, position| EngineEvent { kind, position }.into();
+    let sortie = facade.update(
+        &[
+            evenement(EngineEventKind::ZoneEnter { kind, lane }, 100),
+            evenement(EngineEventKind::ZoneExit { kind, lane }, 200),
+            evenement(EngineEventKind::EuphoriaButton(true), 300),
+        ],
+        300.0,
+    );
+    assert_eq!(sortie.state.euphoria_active, 1);
+    assert_eq!(sortie.state.euphoria_beats_left, 16);
+
+    let sortie = facade.update(&[evenement(EngineEventKind::Beat, 400)], 400.0);
+    assert_eq!(sortie.state.euphoria_beats_left, 15);
+}
+
+#[test]
 fn l_etat_dit_si_l_euphoria_phrase_en_cours_est_ratee() {
     let mut facade = Facade::new();
     facade

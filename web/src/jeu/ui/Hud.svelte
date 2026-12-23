@@ -2,7 +2,8 @@
   Le HUD d'une Partie (ADR 0022), dans la typographie des menus : score, série, multiplicateur,
   charges de Rewind, jauge d'Euphoria et dernier jugement. Tout tient sur les côtés du Highway, dans
   la bande centrale des menus (`--bord`), et se mesure en hauteur d'écran, de 16:9 à 32:9. En
-  Euphoria, la jauge et le multiplicateur prennent sa couleur. Les textes viennent du catalogue
+  Euphoria, la jauge et le multiplicateur prennent sa couleur ; la jauge se vide au fil des temps, et un
+  trait blanc sous un segment dit qu'il est gagné pour la suivante. Les textes viennent du catalogue
   `partie`, les nombres sont écrits dans la langue du joueur (PRD M18).
 -->
 <script lang="ts">
@@ -40,10 +41,12 @@
       aria-label={t("partie.euphoria")}
       aria-valuemin="0"
       aria-valuemax={vue.euphoriaMax}
-      aria-valuenow={vue.euphoria}
+      aria-valuenow={vue.jauge}
     >
       {#each { length: vue.euphoriaMax }, i}
-        <i class="segment" class:plein={i < vue.euphoria}></i>
+        <i class="segment" class:plein={i < vue.jauge} class:gagne={vue.euphoriaActive && i < vue.euphoria}>
+          <b style:transform={`scaleX(${Math.min(1, Math.max(0, vue.jauge - i))})`}></b>
+        </i>
       {/each}
     </div>
   </div>
@@ -109,12 +112,32 @@
     margin-top: 0.5vh;
   }
   .segment {
+    position: relative;
     flex: 1;
     height: 1vh;
     background: var(--filet);
   }
-  .segment.plein {
+  /* Ce qui est plein : d'un temps à l'autre, il glisse au lieu de sauter (0,5 s : un temps à 120 BPM). */
+  .segment b {
+    position: absolute;
+    inset: 0;
     background: #fff;
+    transform-origin: left;
+    transition: transform 0.5s linear;
+  }
+  .segment.gagne::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 1.4vh;
+    height: 0.4vh;
+    background: #fff;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .segment b {
+      transition: none;
+    }
   }
   .rewind {
     left: var(--bord);
@@ -163,7 +186,7 @@
   .en-euphoria .segment {
     background: color-mix(in srgb, var(--euphoria) 30%, var(--filet));
   }
-  .en-euphoria .segment.plein {
+  .en-euphoria .segment b {
     background: var(--euphoria);
   }
 </style>

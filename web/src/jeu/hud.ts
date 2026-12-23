@@ -10,6 +10,8 @@ import type { EtatJuge, Resultat } from "../partie/partie";
 
 /** Segments d'Euphoria au plus (JudgeConfig::euphoria_max_segments, rro-judge). */
 export const EUPHORIA_MAX_SEGMENTS = 3;
+/** Durée de l'Euphoria par segment, en temps (JudgeConfig::euphoria_beats_per_segment, rro-judge). */
+export const EUPHORIA_TEMPS_PAR_SEGMENT = 16;
 /** Charges de Rewind au plus : le Judge n'en garde qu'une (rro-judge, score.rs). */
 export const REWIND_MAX_CHARGES = 1;
 
@@ -37,8 +39,10 @@ export interface VueHud {
   multiplicateur: number;
   rewind: number;
   rewindMax: number;
-  /** Segments d'Euphoria, sur `euphoriaMax`. */
+  /** Segments d'Euphoria gagnés et pas encore dépensés, sur `euphoriaMax`. */
   euphoria: number;
+  /** Ce que la jauge montre, en segments : ceux gagnés, ou ce qui reste de l'Euphoria en cours. */
+  jauge: number;
   euphoriaMax: number;
   titreEuphoria: Cle;
   euphoriaActive: boolean;
@@ -68,6 +72,7 @@ export class Hud {
       rewind: e?.rewindCharges ?? 0,
       rewindMax: REWIND_MAX_CHARGES,
       euphoria: e?.euphoriaSegments ?? 0,
+      jauge: e?.euphoriaActive ? e.euphoriaTemps / EUPHORIA_TEMPS_PAR_SEGMENT : (e?.euphoriaSegments ?? 0),
       euphoriaMax: EUPHORIA_MAX_SEGMENTS,
       titreEuphoria: e?.euphoriaActive ? "partie.euphoria.active" : "partie.euphoria",
       euphoriaActive: e?.euphoriaActive ?? false,

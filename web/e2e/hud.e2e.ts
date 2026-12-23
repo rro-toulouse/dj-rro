@@ -70,6 +70,7 @@ test("les valeurs du HUD, la jauge à trois segments et les charges de Rewind", 
   await expect(jauge).toHaveAttribute("aria-valuenow", "2");
   await expect(jauge.locator(".segment")).toHaveCount(3);
   await expect(jauge.locator(".segment.plein")).toHaveCount(2);
+  await expect(jauge.locator(".segment.gagne")).toHaveCount(0);
   await expect(page.locator(".charge.pleine")).toHaveCount(1);
   await expect(page.getByTestId("score")).toHaveCSS("font-family", /Big Shoulders Display/);
 });
@@ -78,7 +79,7 @@ test("en Euphoria, la jauge et le multiplicateur prennent sa couleur", async ({ 
   const couleurs = () =>
     Promise.all([
       page.getByTestId("multiplicateur").evaluate((e) => getComputedStyle(e).color),
-      page.locator(".segment.plein").first().evaluate((e) => getComputedStyle(e).backgroundColor),
+      page.locator(".segment.plein b").first().evaluate((e) => getComputedStyle(e).backgroundColor),
     ]);
   await ouvrir(page);
   expect(await couleurs()).toEqual(["rgb(255, 255, 255)", "rgb(255, 255, 255)"]);
@@ -86,6 +87,16 @@ test("en Euphoria, la jauge et le multiplicateur prennent sa couleur", async ({ 
   const [multiplicateur, segment] = await couleurs();
   expect(multiplicateur).toBe(segment);
   expect(multiplicateur).not.toBe("rgb(255, 255, 255)");
+});
+
+test("pendant l'Euphoria, la jauge montre les temps restants, et à part le segment gagné entre-temps", async ({ page }) => {
+  await ouvrir(page, "&euphorie");
+  const jauge = page.getByTestId("euphoria");
+  // 24 temps restants, à 16 par segment.
+  await expect(jauge).toHaveAttribute("aria-valuenow", "1.5");
+  await expect(jauge.locator(".segment.gagne")).toHaveCount(1);
+  const pleins = () => jauge.locator(".segment").evaluateAll((l) => l.map((s) => s.querySelector("b")!.getBoundingClientRect().width / s.getBoundingClientRect().width));
+  await expect.poll(async () => (await pleins()).map((p) => Math.round(p * 100))).toEqual([100, 50, 0]);
 });
 
 for (const { locale, score, serie, jugement } of LANGUES) {

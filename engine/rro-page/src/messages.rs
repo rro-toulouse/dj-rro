@@ -149,6 +149,8 @@ pub struct StateMessage {
     pub best_streak: u32,
     /// L'Euphoria Phrase en cours : [`PHRASE_HORS`], [`PHRASE_EN_COURS`] ou [`PHRASE_RATEE`].
     pub euphoria_phrase: u32,
+    /// Temps restants de l'Euphoria en cours, 0 sans Euphoria.
+    pub euphoria_beats_left: u32,
 }
 
 /// Le code de [`StateMessage::euphoria_phrase`].

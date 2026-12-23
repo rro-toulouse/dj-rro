@@ -65,6 +65,11 @@ impl Judge {
         self.score.euphoria_active
     }
 
+    /// Temps restants de l'Euphoria en cours, 0 sans Euphoria.
+    pub fn euphoria_beats_left(&self) -> u32 {
+        self.score.euphoria_beats_left
+    }
+
     /// Charges de Rewind (une au plus).
     pub fn rewind_charges(&self) -> u32 {
         self.score.rewind_charges

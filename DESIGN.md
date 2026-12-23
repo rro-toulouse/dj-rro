@@ -199,7 +199,7 @@ There are no boxes. State is shown by **white** and by **an underline**.
 | Difficulty | Name, best score below in 800. Selected: white with a 4 px underline. Others: muted |
 | Text field | Transparent, 3 px underline in the rule colour, white on focus |
 | Slider, progress bar | Flat bar, white on the rule colour |
-| Euphoria gauge | Three flat segments, white; in the Euphoria colour while it is on |
+| Euphoria gauge | Three flat segments, white. While Euphoria is on, they take its colour and drain from right to left with the beats left; a thin white line under a segment marks one earned for the next Euphoria |
 | Rewind charge | A 1.8vh circle: outlined when empty, filled with white when earned |
 | Message | Background colour at 92 %, 4 px white bar on the left; in the danger colour for an error |
 

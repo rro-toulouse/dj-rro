@@ -200,7 +200,7 @@ The state of the Judge after the last `rro_page_update`, or after `rro_page_crea
 | 40 | `results_dropped`: judgements that did not fit in the buffer, since creation | u32 |
 | 44 | `best_streak`: the longest streak of the Performance, for the end screen | u32 |
 | 48 | `euphoria_phrase`: the current Euphoria Phrase, 0 outside a phrase, 1 in progress without a Miss, 2 failed (from its first Miss, replayed passage included) | u32 |
-| 52 | padding: 52 bytes of fields, rounded up to 56 by the alignment of the `f64` | |
+| 52 | `euphoria_beats_left`: beats left in the current Euphoria, 0 without Euphoria | u32 |
 
 ## The `Partie`
 

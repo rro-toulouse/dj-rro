@@ -244,6 +244,7 @@ impl Page {
         s.multiplier = judge.multiplier();
         s.euphoria_segments = judge.euphoria_segments();
         s.euphoria_active = u32::from(judge.euphoria_active());
+        s.euphoria_beats_left = judge.euphoria_beats_left();
         s.euphoria_phrase = phrase_code(judge.euphoria_phrase());
         s.rewind_charges = judge.rewind_charges();
         s.replaying = u32::from(judge.replaying());
