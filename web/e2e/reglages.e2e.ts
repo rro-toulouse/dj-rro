@@ -3,6 +3,7 @@
 // le volume s'entende reste manuel (CA-10).
 
 import { expect, test } from "@playwright/test";
+import { attendreReglage } from "./reglage-garde";
 
 test("le volume général règle l'amplitude de la sortie, hors du moteur", async ({ page }) => {
   await page.goto("/banc.html");
@@ -61,6 +62,7 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
 
   await page.getByRole("button", { name: "Par défaut" }).click();
   await expect(page.getByTestId("touche-green")).toHaveText(/^(A|KeyA)$/);
+  await attendreReglage(page, "clavier", expect.objectContaining({ green: "KeyA", red: "KeyS" }));
   await page.reload();
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
@@ -146,6 +148,7 @@ test("la section Commandes choisit l'Input Device actif, et le choix survit à u
 
   await choix.selectOption("clavier");
   await expect(choix).toHaveValue("clavier");
+  await attendreReglage(page, "inputDevice", "clavier");
   await page.reload();
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
