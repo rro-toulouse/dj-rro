@@ -7,9 +7,9 @@
     { "kind": "tap", "start": 168000, "lane": "green" },
     { "kind": "tap", "start": 168000, "lane": "blue" },
     { "kind": "tap", "start": 192000, "end": 216000, "lane": "red" },
-    { "kind": "scratch", "start": 240000, "lane": "red", "direction": "up" },
-    { "kind": "scratch", "start": 264000, "lane": "red", "direction": "down" },
-    { "kind": "scratch", "start": 288000, "end": 336000, "lane": "red", "direction": "any" },
+    { "kind": "scratch", "start": 240000, "lane": "blue", "direction": "up" },
+    { "kind": "scratch", "start": 264000, "lane": "blue", "direction": "down" },
+    { "kind": "scratch", "start": 288000, "end": 336000, "lane": "blue", "direction": "any" },
     { "kind": "crossfade", "start": 360000, "target": "green" },
     { "kind": "tap", "start": 384000, "lane": "green" },
     { "kind": "crossfade", "start": 408000, "target": "centre" },
@@ -27,6 +27,7 @@
     { "kind": "tap", "start": 1152000, "lane": "red" }
   ],
   "zones": [
+    { "kind": "scratch", "start": 228000, "end": 342000, "lane": "blue" },
     { "kind": "freestyle-crossfade", "start": 576000, "end": 672000, "lane": "red" },
     { "kind": "euphoria", "start": 696000, "end": 792000, "lane": "red" },
     { "kind": "effect", "start": 816000, "end": 864000, "lane": "all" },

@@ -24,6 +24,7 @@ import * as ZoneGlyph from "../highway/zone-glyph";
 import * as ZonePlate from "../highway/zone-plate";
 import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
+import { aSonGeste, AU_REPOS, traitsDesRails, traitsDuGeste, type Gestes } from "./gestes-de-zone";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
 import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitDuRail, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, pincer, vibration, vibrationDesCoups, type LectureStems, type Trait, Z_RAIL } from "./traits";
@@ -33,7 +34,7 @@ import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitDuRail, traitsD
  * - `note` : une Note (palet ou chevron), qui compte parmi les Notes rendues ;
  * - `accord`, `zone` : barre d'accord et plaque de Zone ;
  * - `trainee` : segment et pièce d'une traînée ;
- * - `icone`, `rayure`, `barre` : habillage des Zones ; `euphoria` : rails et portiques ;
+ * - `icone`, `barre` : habillage des Zones ; `euphoria` : rails et portiques ;
  * - `eclat` : éclat d'une Note réussie ; `crossfader` : le marqueur du Crossfader.
  */
 export type Role =
@@ -42,7 +43,6 @@ export type Role =
   | "zone"
   | "trainee"
   | "icone"
-  | "rayure"
   | "barre"
   | "euphoria"
   | "eclat"
@@ -95,13 +95,13 @@ const FILS = ["green", "red", "blue"] as const;
 export const FLASH_GLOW = 4;
 /** Éclat des Fils, relatif à noteGlow : au-delà, leur halo voile le noir sur les temps. */
 const PART_FIL = 0.75;
+/** Éclat des Fils et des Zones pendant un Rewind, relatif à leur éclat. */
+const PART_REWIND = 0.3;
 /** Éclat du rail du Crossfader, relatif à celui de son marqueur. */
 const PART_RAIL = 0.08;
 /** Hauteur du centre d'un segment de traînée et de ses pièces. */
 const TAIL_Y = 0.015;
 const TAIL_PIECE_Y = 0.02;
-/** Éclat des rayures d'une Scratch Zone, relatif à celui de la Zone. */
-const STRIPE_GLOW = 3;
 /** Côté de SM_ZoneGate. */
 const GATE_SIDE = 0.04;
 /** Icône d'entrée de Zone : côté et inclinaison vers l'arrière, en degrés. */
@@ -119,9 +119,7 @@ export const ASSETS_HIGHWAY: readonly string[] = [
   "SM_EuphoriaGateLow",
   "SM_EuphoriaRail",
   "SM_IconCentre",
-  "SM_IconDial",
   "SM_IconFader",
-  "SM_IconPad",
   "SM_NoteScratch",
   "SM_NoteTap",
   "SM_NoteTapDiamond",
@@ -132,7 +130,6 @@ export const ASSETS_HIGHWAY: readonly string[] = [
   "SM_TailZigzag",
   "SM_ZoneGate",
   "SM_ZonePlate",
-  "SM_ZoneStripe",
 ];
 
 export class PlanHighway {
@@ -142,7 +139,6 @@ export class PlanHighway {
   private readonly trace: WirePoint[] = [];
   private readonly segmentsFil: WireSegment[] = [];
   private readonly zigzag: WirePoint[] = [];
-  private readonly centres: number[] = [];
   private readonly portes: number[] = [];
   private readonly piecesEuphoria: EuphoriaGlyph.EuphoriaPiece[] = [];
 
@@ -192,7 +188,7 @@ export class PlanHighway {
   /** Le plan pour une Song Position, un offset vidéo et une position du Crossfader. Avec
    * `feedback`, le retour visuel des jugements à l'instant `timeSeconds` ; avec `stems`, les Fils et le
    * Signal bougent ; avec `alignement`, le départ d'une Partie ; `niveaux`, l'Euphoria et le
-   * Rewind. */
+   * Rewind ; `gestes`, ce que fait le joueur, que suivent les Zones. */
   composer(
     songPositionFrames: number,
     videoOffsetUs: number,
@@ -202,6 +198,7 @@ export class PlanHighway {
     stems: LectureStems | null = null,
     alignement: Alignement | null = null,
     niveaux: Niveaux = SANS_NIVEAUX,
+    gestes: Gestes = AU_REPOS,
   ): Plan {
     const affichee = HighwayLayout.displayPosition(songPositionFrames, videoOffsetUs);
     if (alignement) {
@@ -215,6 +212,10 @@ export class PlanHighway {
     for (const item of this.items) {
       // Une phrase Euphoria n'a pas de plaque : ses rails et ses portiques la balisent.
       if (item.kind === "zone" && EuphoriaGlyph.is(item.zoneKind)) {
+        continue;
+      }
+      if (item.kind === "zone" && !ZonePlate.shape(item.zoneKind, item.lane, this.config).plate) {
+        this.barres(item, affichee, ambiance, plan.placements);
         continue;
       }
       const aspect = feedback && item.kind !== "zone" ? feedback.look(item.index) : NORMAL;
@@ -241,7 +242,7 @@ export class PlanHighway {
       }
       this.trainee(item, aspect, ambiance, plan.placements);
       if (item.kind === "zone") {
-        this.habillerZone(item, token, ambiance, zonesHabillees, plan.placements);
+        this.habillerZone(item, ambiance, zonesHabillees, plan.placements);
         this.barres(item, affichee, ambiance, plan.placements);
       }
     }
@@ -250,6 +251,7 @@ export class PlanHighway {
       this.marqueur("crossfader", "SM_Crossfader", posePoint(this.layout.crossfaderX(crossfaderPosition), 0.03, Z_RAIL), BLANC, this.theme.markerGlow),
     );
     this.dessiner(affichee, crossfaderPosition, feedback, timeSeconds, stems, niveaux.euphorie, plan.traits);
+    this.gestesDesZones(affichee, gestes, feedback, timeSeconds, stems?.calme ?? false, plan.traits);
     this.eclats(feedback, timeSeconds, affichee, plan.placements);
     if (feedback) {
       plan.effets = this.effets(feedback, timeSeconds, affichee, stems?.calme ?? false, niveaux, plan.traits);
@@ -308,32 +310,45 @@ export class PlanHighway {
     }
   }
 
-  /** Rayures d'une Scratch Zone, et icône à l'entrée d'une Zone d'effets, de sample, de crossfade
-   * freestyle ou de centre forcé, sur son premier morceau visible. */
+  /** Les rails des Zones dont le code dessine le geste, et ce geste : à l'entrée de la Zone, puis sur
+   * la ligne de frappe tant qu'elle dure. Un Rewind les éteint comme les Fils. */
+  private gestesDesZones(affichee: number, gestes: Gestes, feedback: HighwayFeedback | null, t: number, calme: boolean, sortie: Trait[]): void {
+    const eclat = this.theme.noteGlow * (feedback?.rewinding ? PART_REWIND : 1);
+    const largeur = (item: HighwayItem) => ZonePlate.shape(item.zoneKind, item.lane, this.config).width;
+    const posees = new Set<number>();
+    for (const item of this.items) {
+      if (item.kind !== "zone" || !aSonGeste(item.zoneKind)) {
+        continue;
+      }
+      const couleur = jetonZone(item, this.theme, this.config);
+      traitsDesRails(item.lane, item.x, item.zStart, item.zEnd, largeur(item), couleur, eclat, sortie);
+      // Le premier morceau visible porte le geste.
+      if (posees.has(item.index)) {
+        continue;
+      }
+      posees.add(item.index);
+      const { startFrames } = this.zones[item.index];
+      const posee = startFrames <= affichee;
+      const z = posee ? 0 : this.layout.z(startFrames, affichee);
+      traitsDuGeste({ kind: item.zoneKind, lane: item.lane, x: item.x, z, posee, largeur: largeur(item) }, gestes, couleur, eclat, t, calme, sortie);
+    }
+  }
+
+  /** Icône à l'entrée d'une Zone de crossfade freestyle ou de centre forcé, sur son premier morceau
+   * visible. */
   private habillerZone(
     item: HighwayItem,
-    couleur: ThemeColor,
     ambiance: NoteSlots.NoteMood,
     habillees: Set<number>,
     sortie: Placement[],
   ): void {
-    if (ZonePlate.shape(item.zoneKind, item.lane, this.config).striped) {
-      const jeton = jetonZone(item, this.theme, this.config);
-      const aspect: NoteLook = { visible: true, glow: (this.theme.zoneGlow * STRIPE_GLOW) / this.theme.noteGlow, missed: false };
-      ZoneGlyph.stripes(item.zStart, item.zEnd, this.centres);
-      for (const z of this.centres) {
-        sortie.push(
-          this.peint("rayure", ZonePlate.STRIPE_ASSET, item.index, posePoint(item.x, ZONE_TOP_Y + 0.006, z), jeton, aspect, ambiance, couleur, this.theme.zoneGlow),
-        );
-      }
-    }
     const icone = ZoneGlyph.icon(item.zoneKind);
     const asset = ZoneGlyph.iconAsset(icone);
     if (asset === null || habillees.has(item.index)) {
       return;
     }
     habillees.add(item.index);
-    const token = ZoneGlyph.iconToken(item.zoneKind, item.lane, this.theme);
+    const token = this.theme.crossfade;
     const p = pose(item.x, ICON_SIZE / 2 + 0.15, item.zStart, euler(ICON_TILT, 0, 0), ICON_SIZE, ICON_SIZE, ICON_SIZE);
     sortie.push(this.peint("icone", asset, item.index, p, token, NORMAL, ambiance, token, this.theme.noteGlow));
   }
@@ -458,5 +473,5 @@ function eclatDesPistes(feedback: HighwayFeedback | null, t: number): number {
   if (feedback?.euphoria) {
     return eclat * 1.5;
   }
-  return feedback?.rewinding ? eclat * 0.3 : eclat;
+  return feedback?.rewinding ? eclat * PART_REWIND : eclat;
 }

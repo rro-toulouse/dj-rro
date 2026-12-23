@@ -66,9 +66,7 @@ const SLOTS_HIGHWAY: Record<string, string[]> = {
   SM_EuphoriaGateLow: CORPS_ARETE,
   SM_EuphoriaRail: ARETE,
   SM_IconCentre: CORPS_ARETE,
-  SM_IconDial: CORPS_ARETE,
   SM_IconFader: CORPS_ARETE,
-  SM_IconPad: CORPS_ARETE_FOND,
   SM_NoteScratch: COEUR_ARETE,
   SM_NoteTap: CORPS_COEUR_ARETE,
   SM_NoteTapDiamond: CORPS_COEUR_ARETE,
@@ -79,7 +77,6 @@ const SLOTS_HIGHWAY: Record<string, string[]> = {
   SM_TailZigzag: ARETE,
   SM_ZoneGate: ARETE,
   SM_ZonePlate: CORPS_ARETE_FOND,
-  SM_ZoneStripe: ARETE,
 };
 
 describe("assets exportés vers public/art", () => {
@@ -172,26 +169,32 @@ describe("marqueur du Crossfader", () => {
 });
 
 describe("orientation dans Three.js", () => {
-  // Repère connu : l'aiguille de SM_IconDial, en relief vers le joueur, pointe vers « 2 h » vue
-  // par lui (IconAssetsTests dans Unity). Dans Three.js, le joueur regarde vers −Z : le relief
-  // avance vers +Z, la droite est +X et le haut +Y. Un point Unity (X, Y, Z) se lit (X, Y, −Z).
-  it("l'aiguille du dial avance vers le joueur (+Z) et pointe à 2 h, 60° à droite du haut", async () => {
-    const scene = await charger("Highway", "SM_IconDial");
+  // Dans Three.js, le joueur regarde vers −Z, la droite est +X et le haut +Y. Un chevron n'a qu'un
+  // point à sa pointe, et ses deux bras à l'autre bout : un miroir ou un demi-tour se voit.
+  const points = async (nom: string) => {
+    const scene = await charger("Highway", nom);
     scene.updateMatrixWorld(true);
-    const aiguille: Vector3[] = [];
-    for (const m of maillages(scene)) {
+    return maillages(scene).flatMap((m) => {
       const positions = m.geometry.getAttribute("position");
-      for (let i = 0; i < positions.count; i++) {
-        const p = new Vector3().fromBufferAttribute(positions, i).applyMatrix4(m.matrixWorld);
-        if (p.z > 0.05) aiguille.push(p);
-      }
-    }
-    expect(aiguille.length).toBeGreaterThan(0);
-    const bout = aiguille.reduce((a, b) => (b.x * b.x + b.y * b.y > a.x * a.x + a.y * a.y ? b : a));
-    // Le bout le plus loin est un coin de l'aiguille, large de 0,07 m : 8° près, comme dans Unity.
-    // Un miroir en X donnerait −60°, un demi-tour ±120°.
-    const angle = (Math.atan2(bout.x, bout.y) * 180) / Math.PI;
-    expect(Math.abs(angle - 60)).toBeLessThan(8);
+      return Array.from({ length: positions.count }, (_, i) => new Vector3().fromBufferAttribute(positions, i).applyMatrix4(m.matrixWorld));
+    });
+  };
+  const etendue = (v: number[]) => Math.max(...v) - Math.min(...v);
+
+  it("le chevron d'un crossfade pointe à gauche (−X), et le highway le tourne vers Blue", async () => {
+    const p = await points("SM_Chevron");
+    const [min, max] = [Math.min(...p.map((v) => v.x)), Math.max(...p.map((v) => v.x))];
+    const pointe = etendue(p.filter((v) => v.x < min + 0.01).map((v) => v.z));
+    const bras = etendue(p.filter((v) => v.x > max - 0.01).map((v) => v.z));
+    expect(pointe).toBeLessThan(bras / 2);
+  });
+
+  it("les chevrons d'un scratch pointent vers l'horizon (−Z)", async () => {
+    const p = await points("SM_NoteScratch");
+    const [min, max] = [Math.min(...p.map((v) => v.z)), Math.max(...p.map((v) => v.z))];
+    const pointe = etendue(p.filter((v) => v.z < min + 0.01).map((v) => v.x));
+    const bras = etendue(p.filter((v) => v.z > max - 0.01).map((v) => v.x));
+    expect(pointe).toBeLessThan(bras / 2);
   });
 });
 

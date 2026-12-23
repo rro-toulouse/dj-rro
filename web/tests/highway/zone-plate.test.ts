@@ -43,7 +43,7 @@ function segments(lane: Lane, zones: Zone[]): [number, number, number, boolean][
 }
 
 describe("ZonePlate", () => {
-  it("une Zone d'une Lane est une plaque de 80 cm au jeton de sa Lane avec ses barres", () => {
+  it("une Zone d'une Lane fait 80 cm de large au jeton de sa Lane avec ses barres", () => {
     const cas: [ZoneKind, Lane][] = [
       ["effect", "green"],
       ["effect", "red"],
@@ -59,10 +59,13 @@ describe("ZonePlate", () => {
     }
   });
 
-  it("seule la Scratch Zone est rayée", () => {
-    expect(forme("scratch", "green").striped).toBe(true);
-    expect(forme("effect", "green").striped).toBe(false);
-    expect(forme("freestyle-crossfade", "red").striped).toBe(false);
+  it("les Zones dont le code dessine le geste n'ont pas de plaque", () => {
+    expect(forme("scratch", "green").plate).toBe(false);
+    expect(forme("sample", "red").plate).toBe(false);
+    expect(forme("effect", "green").plate).toBe(false);
+    expect(forme("effect", "all").plate).toBe(false);
+    expect(forme("freestyle-crossfade", "red").plate).toBe(true);
+    expect(forme("forced-centre", "red").plate).toBe(true);
   });
 
   it("une Zone d'effets toutes Lanes couvre les fils écartés au jeton Accent", () => {

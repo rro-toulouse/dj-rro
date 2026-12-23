@@ -54,6 +54,8 @@ const etat = (position: number): EtatScene => ({
   videoOffsetUs: 0,
   crossfaderPosition: 0,
   positions: { green: position, blue: position, red: position },
+  boutons: 0,
+  effet: 0.5,
   results: [],
   beats: 0,
   euphoria: false,
