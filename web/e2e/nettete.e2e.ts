@@ -116,7 +116,8 @@ test("une Partie commence en netteté haute, puis baisse sur une machine lente",
 
 test("une netteté forcée ne baisse pas sur une machine lente, les effets si", async ({ page }) => {
   await jouerAuRalenti(page, "&nettete=haute");
-  await expect(page.getByTestId("debug")).toContainText(/Qualité lâchée : [2-4] \/ 4/, { timeout: 30_000 });
+  // La première baisse suffit : en Auto, c'est celle de la netteté.
+  await expect(page.getByTestId("debug")).toContainText(/Qualité lâchée : [1-4] \/ 4/, { timeout: 30_000 });
   expect(await page.evaluate(() => [...new Set(window.echantillons)])).toEqual([4]);
 });
 

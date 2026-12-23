@@ -45,7 +45,8 @@ function erreursDe(page: Page): string[] {
 /** Le jeu en mode test, avec le faux `navigator.hid`. */
 async function ouvrirAvecWiimote(page: Page, autorisee: boolean): Promise<void> {
   await page.addInitScript(installerFauxHid, { autorisee, installer: true });
-  await page.goto("/?test&debug");
+  // Netteté basse : sans carte graphique, la haute ralentit trop une Partie jouée en temps réel.
+  await page.goto("/?test&debug&nettete=basse");
 }
 
 const actifEstLaWii = (page: Page) =>

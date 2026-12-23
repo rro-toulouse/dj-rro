@@ -35,7 +35,8 @@ function erreursDe(page: Page): string[] {
 
 /** Ouvre le jeu et lance le Mix golden `taps` depuis le menu. */
 async function lancerDepuisLeMenu(page: Page): Promise<void> {
-  await page.goto("/?test&debug");
+  // Netteté basse : sans carte graphique, la haute ralentit trop une Partie jouée en temps réel.
+  await page.goto("/?test&debug&nettete=basse");
   await importerDossier(page, golden("mixes/judge/taps"));
   await expect(page.getByRole("button", { pressed: true }).getByTestId("titre")).toHaveText("Judge Taps");
   // Medium par défaut, que ce Mix n'a pas : la plus proche en dessous. Le script est celui d'Expert.
