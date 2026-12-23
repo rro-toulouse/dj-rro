@@ -25,7 +25,7 @@ import * as ZonePlate from "../highway/zone-plate";
 import { PREROLL, traitsDeLAlignement, type Alignement } from "./alignement";
 import { onde, SANS_EFFETS, traitsDesEtincelles, type EffetsEcran } from "./effets";
 import { aSonGeste, AU_REPOS, traitsDesRails, traitsDuGeste, type Gestes } from "./gestes-de-zone";
-import { traitsDeLaLigne, traitsDuRepereIsole, type VueDeLaLigne } from "./ligne-ideale";
+import { repereVisible, traitsDeLaLigne, traitsDuRepereIsole, type VueDeLaLigne } from "./ligne-ideale";
 import { euler, type Pose } from "./repere";
 import { jetonElement, jetonZone, pose, poseElement, posePoint, poseSegment, PLATE_WIDTH, ZONE_TOP_Y } from "./pose";
 import { melanger, PART_COUPEE, gainDeCoupe, traitDeFrappe, traitDuRail, traitsDesAnneaux, traitsDesBrins, traitsDesTemps, traitsDuFil, traitsDuSignal, eclair, pincer, vibration, vibrationDesCoups, type LectureStems, type Trait, Z_RAIL } from "./traits";
@@ -245,6 +245,12 @@ export class PlanHighway {
         this.barres(item, affichee, ambiance, plan.placements);
       }
     }
+    // La ligne idéale dessine les repères freestyle (gestesDesZones) : ce sont aussi des Notes rendues.
+    this.notes.forEach((n, i) => {
+      if (n.kind === "freestyle" && repereVisible(this.layout, n.startFrames, affichee)) {
+        plan.notes.push(i);
+      }
+    });
     this.euphoria(affichee, feedback?.phraseRatee ?? -1, ambiance, plan.placements);
     plan.placements.push(
       this.marqueur("crossfader", "SM_Crossfader", posePoint(this.layout.crossfaderX(crossfaderPosition), 0.03, Z_RAIL), BLANC, this.theme.markerGlow),
@@ -316,7 +322,7 @@ export class PlanHighway {
     const posees = new Set<number>();
     const ligne: VueDeLaLigne = { layout: this.layout, track: this.track, notes: this.notes, affichee, couleur: this.theme.crossfade, eclat, t, calme };
     for (const n of this.notes) {
-      if (n.kind === "freestyle" && !this.zones.some((z) => z.kind === "freestyle-crossfade" && z.startFrames <= n.startFrames && n.startFrames < z.endFrames)) {
+      if (n.kind === "freestyle" && repereVisible(this.layout, n.startFrames, affichee) && !this.zones.some((z) => z.kind === "freestyle-crossfade" && z.startFrames <= n.startFrames && n.startFrames < z.endFrames)) {
         traitsDuRepereIsole(n, ligne, sortie);
       }
     }

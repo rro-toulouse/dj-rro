@@ -77,6 +77,12 @@ function poser(sortie: Trait[], role: RoleTrait, a: WirePoint, b: WirePoint, y: 
   sortie.push({ role, lane: "all", a, b, y, largeur, couleur, eclat, raccord: false });
 }
 
+/** Le chevron d'un repère qui commence à `frames` est à l'écran. */
+export function repereVisible(layout: HighwayLayout, frames: number, affichee: number): boolean {
+  const z = layout.z(frames, affichee);
+  return z > -DEMI_Z && z < layout.config.length;
+}
+
 /** La ligne de `zone` et le chevron de chacune de ses marches. */
 export function traitsDeLaLigne(zone: Zone, vue: VueDeLaLigne, sortie: Trait[]): void {
   const { layout, track, notes, affichee, eclat } = vue;
@@ -90,7 +96,7 @@ export function traitsDeLaLigne(zone: Zone, vue: VueDeLaLigne, sortie: Trait[]):
     const vers = layout.crossfaderX(p.cible);
     chemin.push({ x, z }, { x: vers, z });
     // Le premier pas est l'entrée de la Zone.
-    if (p !== pas[0] && z > -DEMI_Z && z < longueur) {
+    if (p !== pas[0] && repereVisible(layout, p.frames, affichee)) {
       const sens = Math.sign(vers - x || vers);
       traitsDuChevron((x + vers) / 2, z, sens, vue, sortie);
     }
@@ -128,13 +134,10 @@ export function traitsDeLaLigne(zone: Zone, vue: VueDeLaLigne, sortie: Trait[]):
   }
 }
 
-/** Le chevron d'un repère posé hors de toute Zone freestyle : le format le permet. */
+/** Le chevron d'un repère visible posé hors de toute Zone freestyle : le format le permet. */
 export function traitsDuRepereIsole(note: Note, vue: VueDeLaLigne, sortie: Trait[]): void {
-  const z = vue.layout.z(note.startFrames, vue.affichee);
-  if (z > -DEMI_Z && z < vue.layout.config.length) {
-    const cible = POSITION[note.target];
-    traitsDuChevron(vue.layout.crossfaderX(cible) / 2, z, cible, vue, sortie);
-  }
+  const cible = POSITION[note.target];
+  traitsDuChevron(vue.layout.crossfaderX(cible) / 2, vue.layout.z(note.startFrames, vue.affichee), cible, vue, sortie);
 }
 
 /** Le double chevron d'un crossfade, en tirets : le même geste, mais facultatif. Ses deux chevrons

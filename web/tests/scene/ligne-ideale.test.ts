@@ -99,6 +99,13 @@ describe("repère freestyle", () => {
     expect(p.placements.filter((q) => ["note", "trainee"].includes(q.role))).toEqual([]);
   });
 
+  it("compte parmi les Notes rendues tant qu'il est à l'écran, dans une Zone ou non", () => {
+    const notes = [freestyle(11 * T, 11 * T, "green")];
+    for (const zones of [[LIBRE], []]) {
+      expect([8, 10, 12].map((s) => plan(notes, s * T, zones).notes)).toEqual([[], [0], []]);
+    }
+  });
+
   it("montre aussi le retour d'un repère tenu", () => {
     const traits = plan([freestyle(10.5 * T, 11.5 * T, "blue")], 10 * T).traits;
     expect(chevron(traits, 4, 6).length).toBeGreaterThan(0);
