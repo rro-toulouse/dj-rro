@@ -49,6 +49,7 @@
   "manifeste.illisible": "the bundled Mixes manifest is unreadable.",
   "configuration.illisible": "config.json is unreadable: {detail}",
   "livres.indisponibles": "Bundled Mixes unavailable: {cause}",
+  "navigateur.tropAncien": "This browser is too old to store and play a Mix. Open the game in a recent version of Chrome or Edge.",
   "livre.empreinte": "The files received for “{titre}” do not match the manifest's fingerprint: the Mix is refused.",
   "livre.reseau": "Downloading “{titre}” failed ({url}): {detail}",
   "livre.http": "Downloading “{titre}” failed: {url} returned HTTP {statut}.",

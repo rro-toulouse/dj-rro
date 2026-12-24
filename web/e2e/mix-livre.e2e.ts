@@ -85,3 +85,21 @@ test("CA-7 : dans un profil vierge, les Mix livrés sont listés ; l'un se tél�
   await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
   expect(erreurs).toEqual([]);
 });
+
+test("un navigateur qui n'écrit pas dans l'OPFS est prévenu avant tout téléchargement", async ({ page }) => {
+  // Comme Safari avant la version 26.
+  await page.addInitScript(() => {
+    delete (FileSystemFileHandle.prototype as { createWritable?: unknown }).createWritable;
+  });
+  const audio: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.startsWith(`/content-test/${TAPS.empreinte}/`)) audio.push(r.url());
+  });
+  await page.goto("/?test&contenu=/content-test/");
+  await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
+  await ligne(page, "Judge Taps").getByRole("button", { name: /^Judge Taps/ }).click();
+
+  await expect(page.getByText(/^Ce navigateur est trop ancien pour garder et jouer un Mix/)).toBeVisible({ timeout: 30_000 });
+  expect(audio).toEqual([]);
+  expect((await cache(page)).entrees).toEqual([]);
+});

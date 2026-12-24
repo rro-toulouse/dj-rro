@@ -17,6 +17,7 @@ import { Stockage, type EntreeBibliotheque } from "../sauvegarde/stockage";
 import { stemDuFichier } from "../moteur/stems";
 import { dureeDesFrames, dureeDuStem } from "./duree";
 import { calculerEmpreintes, type Empreintes } from "./empreintes";
+import { exigerNavigateur } from "./navigateur";
 import { fichiersDuMix } from "./sources";
 import { validerMix, type MixValide } from "./validation";
 
@@ -47,6 +48,8 @@ export interface OptionsBibliotheque {
   apres?: (etape: Etape) => Promise<void> | void;
   /** Le `fetch` des Mix livrés ; celui du navigateur par défaut. */
   telecharger?: (url: string) => Promise<Response>;
+  /** Lève une erreur si le navigateur ne peut pas garder ou jouer un Mix (navigateur.ts) ; n'exige rien par défaut. */
+  exiger?: () => void;
 }
 
 /** D'où viennent les fichiers d'un Mix livré, chaque base terminée par `/`. */
@@ -148,12 +151,13 @@ export class Bibliotheque {
   private readonly maintenant: () => number;
   private readonly apres: NonNullable<OptionsBibliotheque["apres"]>;
   private readonly telecharger: NonNullable<OptionsBibliotheque["telecharger"]>;
+  private readonly exiger: () => void;
 
   /** La Bibliothèque du navigateur : l'OPFS, la base IndexedDB (celle d'`options`, ou ouverte ici) et la
    * validation par `module` (rro_page.wasm). */
   static async ouvrir(module: Promise<WebAssembly.Module>, options: Partial<OptionsBibliotheque> = {}): Promise<Bibliotheque> {
     const [stockage, opfs] = await Promise.all([options.stockage ?? Stockage.ouvrir(), navigator.storage.getDirectory()]);
-    return new Bibliotheque({ opfs, stockage, valider: async (f) => validerMix(await module, f), ...options });
+    return new Bibliotheque({ opfs, stockage, valider: async (f) => validerMix(await module, f), exiger: exigerNavigateur, ...options });
   }
 
   constructor(options: OptionsBibliotheque) {
@@ -165,6 +169,7 @@ export class Bibliotheque {
     this.maintenant = options.maintenant ?? Date.now;
     this.apres = options.apres ?? (() => {});
     this.telecharger = options.telecharger ?? ((url) => fetch(url));
+    this.exiger = options.exiger ?? (() => {});
   }
 
   /**
@@ -172,6 +177,7 @@ export class Bibliotheque {
    * Bibliothèque s'il y est déjà, sinon ceux de mix.json, avec `nom` (le dossier) à défaut de titre.
    */
   async examiner(source: Map<string, Blob>, nom: string): Promise<ExamenMix> {
+    this.exiger();
     const fichiers = fichiersDuMix(source);
     const { empreinte } = await calculerEmpreintes(fichiers);
     const mix = await this.valider(fichiers);
@@ -186,6 +192,7 @@ export class Bibliotheque {
    * refusé lève une `Error` lisible, un quota dépassé une `ErreurQuota` ; rien ne reste dans les deux cas.
    */
   async importer(source: Map<string, Blob>, options: { morceau?: string; noms?: Noms } = {}): Promise<ResultatImport> {
+    this.exiger();
     const fichiers = fichiersDuMix(source);
     const persistant = await this.persister();
     return this.installer(fichiers, persistant, (mix, empreintes) => ({
@@ -207,6 +214,7 @@ export class Bibliotheque {
    * supprime l'autre dossier.
    */
   async remplacer(empreinte: string, source: Map<string, Blob>): Promise<ResultatImport> {
+    this.exiger();
     const ancienne = await this.stockage.mix(empreinte);
     if (!ancienne || ancienne.origine === "livre") {
       throw new Error(`no imported Mix ${empreinte}`);
@@ -244,6 +252,7 @@ export class Bibliotheque {
    * reste dans les deux cas.
    */
   async telechargerLivre(livre: MixLivre, origines: OriginesLivre, progression: Progression = () => {}): Promise<ResultatImport> {
+    this.exiger();
     const persistant = await this.persister();
     const deja = await this.stockage.mix(livre.empreinte);
     if (deja) {
@@ -385,6 +394,7 @@ export class Bibliotheque {
     if (await this.stockage.mix(entree.empreinte)) {
       return;
     }
+    this.exiger();
     const fichiers = fichiersDuMix(source);
     const imports = await this.opfs.getDirectoryHandle(IMPORT, { create: true });
     const id = this.uuid();

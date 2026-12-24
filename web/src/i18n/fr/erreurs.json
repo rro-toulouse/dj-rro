@@ -50,6 +50,7 @@
   "manifeste.illisible": "le manifeste des Mix livrés est illisible.",
   "configuration.illisible": "config.json illisible : {detail}",
   "livres.indisponibles": "Mix livrés indisponibles : {cause}",
+  "navigateur.tropAncien": "Ce navigateur est trop ancien pour garder et jouer un Mix. Ouvre le jeu dans une version récente de Chrome ou d'Edge.",
   "livre.empreinte": "Les fichiers reçus de « {titre} » n'ont pas l'Empreinte du manifeste : le Mix est refusé.",
   "livre.reseau": "Le téléchargement de « {titre} » a échoué ({url}) : {detail}",
   "livre.http": "Le téléchargement de « {titre} » a échoué : {url} a répondu {statut}.",
