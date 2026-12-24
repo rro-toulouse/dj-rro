@@ -93,27 +93,35 @@ test("en Euphoria, la jauge et le multiplicateur prennent sa couleur", async ({ 
   expect(multiplicateur).not.toBe("rgb(255, 255, 255)");
 });
 
-test("le prochain multiplicateur se remplit, un barreau par Note, à sa vraie valeur en Euphoria", async ({ page }) => {
+test("à droite du multiplicateur en cours, une jauge se remplit, un barreau par Note", async ({ page }) => {
   await ouvrir(page);
-  const jauge = page.getByTestId("prochain-multiplicateur");
-  await expect(jauge).toHaveAccessibleName("Prochain multiplicateur");
+  const jauge = page.getByTestId("jauge-multiplicateur");
+  await expect(jauge).toHaveAccessibleName("Progression du multiplicateur");
   await expect(jauge).toHaveAttribute("aria-valuenow", "7");
-  await expect(jauge).toHaveText("x4");
+  await expect(jauge).toHaveText("");
   await expect(jauge.locator(".barreau")).toHaveCount(8);
   await expect(jauge.locator(".barreau.plein")).toHaveCount(7);
-  const plein = () => jauge.locator("b").evaluate((e) => getComputedStyle(e, "::after").color);
+  // Les barreaux sont à droite du chiffre, et dans sa hauteur.
+  const chiffre = (await page.getByTestId("multiplicateur").boundingBox())!;
+  for (const barreau of await jauge.locator(".barreau").all()) {
+    const b = (await barreau.boundingBox())!;
+    expect(b.x).toBeGreaterThan(chiffre.x + chiffre.width);
+    expect(b.y).toBeGreaterThanOrEqual(chiffre.y);
+    expect(b.y + b.height).toBeLessThanOrEqual(chiffre.y + chiffre.height);
+  }
+  const plein = () => jauge.locator(".barreau.plein").first().evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(await plein()).toBe("rgb(255, 255, 255)");
   await ouvrir(page, "&euphorie");
-  await expect(jauge).toHaveText("x8");
+  await expect(page.getByTestId("multiplicateur")).toHaveText("x6");
   expect(await plein()).toBe(await page.getByTestId("multiplicateur").evaluate((e) => getComputedStyle(e).color));
 });
 
-test("en mouvement réduit, le multiplicateur ne monte pas et les barreaux ne rebondissent pas", async ({ page }) => {
+test("en mouvement réduit, ni le multiplicateur ni les barreaux ne bougent", async ({ page }) => {
   await ouvrir(page);
   // Les classes d'une série qui vient de monter.
-  await page.locator(".multiplicateur, .prochain").evaluateAll((l) => l.forEach((e) => e.classList.add("monte")));
+  await page.locator(".multiplicateur, .progression").evaluateAll((l) => l.forEach((e) => e.classList.add("monte")));
   const animations = () =>
-    page.locator(".multiplicateur, .prochain, .barreau.plein").evaluateAll((l) => [...new Set(l.map((e) => getComputedStyle(e).animationName !== "none"))]);
+    page.locator(".multiplicateur, .barreau").evaluateAll((l) => [...new Set(l.map((e) => getComputedStyle(e).animationName !== "none"))]);
   expect(await animations()).toEqual([true]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await animations()).toEqual([false]);
@@ -140,7 +148,7 @@ test("une série cassée montre le multiplicateur perdu en rouge, puis x1 et une
       const etat = [
         hud.querySelector('[data-testid="multiplicateur"]')!.textContent,
         actuel.classList.contains("perdu") ? "perdu" : "",
-        hud.querySelector(".prochain") ? "jauge" : "",
+        hud.querySelectorAll(".barreau.plein").length === 8 ? "pleine" : "",
       ].filter(Boolean).join(" ");
       if (vus.at(-1) !== etat) vus.push(etat);
     };
@@ -150,8 +158,8 @@ test("une série cassée montre le multiplicateur perdu en rouge, puis x1 et une
   });
   expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), script)).toBe(0);
   await expect
-    .poll(async () => (await etats.jsonValue()).slice(0, 6), { timeout: 40_000 })
-    .toEqual(["x1 jauge", "x2 jauge", "x3 jauge", "x4", "x4 perdu jauge", "x1 jauge"]);
+    .poll(async () => (await etats.jsonValue()).slice(0, 7), { timeout: 40_000 })
+    .toEqual(["x1", "x2", "x3", "x4 pleine", "x4 perdu pleine", "x4 perdu", "x1"]);
 });
 
 test("pendant l'Euphoria, la jauge montre les temps restants, et à part le segment gagné entre-temps", async ({ page }) => {
@@ -216,8 +224,8 @@ for (const { locale, jouer, score, serie, jugement } of LANGUES) {
       test(`en ${nom}, aucun texte du HUD n'en recouvre un autre ni le Highway`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await ouvrir(page);
-        for (const [id, texte] of [["score", score], ["serie", serie], ["multiplicateur", "x8"], ["prochain-multiplicateur", "x8"], ["jugement", jugement]]) {
-          await page.getByTestId(id).evaluate((e, t) => ((e.querySelector("b") ?? e).textContent = t), texte);
+        for (const [id, texte] of [["score", score], ["serie", serie], ["multiplicateur", "x8"], ["jugement", jugement]]) {
+          await page.getByTestId(id).evaluate((e, t) => (e.textContent = t), texte);
         }
         const rects = await rectangles(page);
         expect(rects.length).toBeGreaterThan(8);
@@ -248,7 +256,7 @@ for (const { locale, jouer, score, serie, jugement } of LANGUES) {
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("pause")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      for (const id of ["euphoria", "prochain-multiplicateur", "jugement", "rappel-rewind"]) {
+      for (const id of ["euphoria", "jauge-multiplicateur", "jugement", "rappel-rewind"]) {
         await expect(page.getByTestId(id)).toBeHidden();
       }
       await expect(page.locator(".charge")).toBeHidden();

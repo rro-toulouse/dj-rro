@@ -17,7 +17,7 @@ declare module "../types" {
       "jugement.perfect": never;
       "jugement.stray": never;
       "multiplicateur": never;
-      "multiplicateur.prochain": never;
+      "multiplicateur.progression": never;
       "multiplicateur.valeur": "multiplicateur";
       "pause.quitter": never;
       "pause.recommencer": never;

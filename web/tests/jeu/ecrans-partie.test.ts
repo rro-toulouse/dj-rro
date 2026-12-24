@@ -70,13 +70,13 @@ describe("écrans de la Partie en anglais", () => {
     );
   });
 
-  it("le HUD montre le prochain multiplicateur, et le dit aux lecteurs d'écran", async () => {
+  it("le HUD montre le multiplicateur en cours sans le prochain, et dit sa jauge aux lecteurs d'écran", async () => {
     await utiliserLangue("en");
     const hud = new ModeleHud();
     hud.maj([], { ...ETAT, streak: 13, multiplier: 4 });
     const { body } = render(Hud, { props: { vue: hud.vue() } });
-    expect(texte(body)).toContain("Multiplier x4 x6 Rewind");
-    expect(body).toMatch(/role="meter" aria-label="Next multiplier" aria-valuemin="0" aria-valuemax="8" aria-valuenow="5"/);
+    expect(texte(body)).toContain("Multiplier x4 Rewind");
+    expect(body).toMatch(/role="meter" aria-label="Multiplier progress" aria-valuemin="0" aria-valuemax="8" aria-valuenow="5"/);
   });
 
   it("la pause", async () => {

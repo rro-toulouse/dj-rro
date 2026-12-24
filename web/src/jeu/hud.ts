@@ -1,5 +1,5 @@
 // Le HUD et l'écran de fin (PRD M14, ticket 4), repris de HudView (Unity) sans rien de nouveau.
-// HUD : score, série (streak), multiplicateur, Notes qui mènent au prochain, charges de Rewind, jauge d'Euphoria et dernier
+// HUD : score, série (streak), multiplicateur, Notes qui mènent au palier suivant, charges de Rewind, jauge d'Euphoria et dernier
 // jugement. Fin : score, nombre de jugements par type et meilleur streak. Les vues donnent des
 // nombres et des clés du catalogue `partie` (PRD M18) : les composants Svelte les écrivent dans la
 // langue du joueur, les nombres par `Intl.NumberFormat`.
@@ -17,7 +17,7 @@ export const REWIND_MAX_CHARGES = 1;
 /** Paliers de la série, en Notes d'affilée : x2, x3 et x4 (JudgeConfig::multiplier_steps, rro-judge ;
  * vérifiés sur le vrai Judge par tests/partie/juge-page.test.ts). */
 const PALIERS = [8, 16, 24];
-/** Notes entre deux paliers : les barreaux de la jauge du prochain multiplicateur. */
+/** Notes entre deux paliers : les barreaux de la jauge du multiplicateur. */
 export const NOTES_PAR_PALIER = 8;
 /** Durée de la chute de cette jauge quand la série casse, en ms. */
 export const DUREE_PERTE = 400;
@@ -48,16 +48,15 @@ export interface VueHud {
   multiplicateur: number;
   /** Paliers atteints par la série, de 0 à 3. */
   palier: number;
-  /** Le palier vient d'une série qui monte : le multiplicateur prend la place de l'ancien. */
+  /** Le palier vient d'une série qui monte : la jauge pleine se vide et le multiplicateur rebondit. */
   monte: boolean;
-  /** Le prochain multiplicateur, à sa vraie valeur, et les Notes déjà réussies vers lui ; `null` au
-   * plus haut. */
-  prochain: { multiplicateur: number; notes: number } | null;
+  /** Notes déjà réussies vers le palier suivant ; au plus haut, la jauge reste pleine. */
+  notes: number;
   /** Le passage rejoué ne touche pas à la série : la jauge attend. */
   suspendue: boolean;
   /** La série vient de casser : le multiplicateur perdu (`null` sans palier perdu), et la jauge
    * d'avant, dont les `notes` tombent à 0. */
-  perte: { multiplicateur: number | null; prochain: number; notes: number } | null;
+  perte: { multiplicateur: number | null; notes: number } | null;
   rewind: number;
   rewindMax: number;
   /** Temps passés avec une Rewind Charge prête : le disque recule d'un cran à chacun. */
@@ -83,6 +82,7 @@ export interface AvanceHud {
 }
 
 const palierDe = (serie: number) => PALIERS.filter((p) => serie >= p).length;
+const notesDe = (serie: number) => (palierDe(serie) === PALIERS.length ? NOTES_PAR_PALIER : serie % NOTES_PAR_PALIER);
 /** Le multiplicateur d'un palier, doublé pendant l'Euphoria ou le passage rejoué, sans cumul. */
 const valeur = (palier: number, etat: EtatJuge | null) => (palier + 1) * (etat?.euphoriaActive || etat?.replaying ? 2 : 1);
 
@@ -145,26 +145,23 @@ export class Hud {
 
   private perdre(serie: number): void {
     const palier = palierDe(serie);
-    const plein = palier === PALIERS.length;
     this.chute = DUREE_PERTE;
     this.perte = {
       multiplicateur: palier > 0 ? valeur(palier, this.etat) : null,
-      prochain: valeur(plein ? palier : palier + 1, this.etat),
-      notes: plein ? NOTES_PAR_PALIER : serie % NOTES_PAR_PALIER,
+      notes: notesDe(serie),
     };
   }
 
   vue(): VueHud {
     const e = this.etat;
     const serie = e?.streak ?? 0;
-    const palier = palierDe(serie);
     return {
       score: e?.score ?? 0,
       serie,
       multiplicateur: e?.multiplier ?? 1,
-      palier,
+      palier: palierDe(serie),
       monte: this.monte,
-      prochain: palier === PALIERS.length ? null : { multiplicateur: valeur(palier + 1, e), notes: serie % NOTES_PAR_PALIER },
+      notes: notesDe(serie),
       suspendue: e?.replaying ?? false,
       perte: this.chute > 0 && this.perte ? { ...this.perte, notes: (this.perte.notes * this.chute) / DUREE_PERTE } : null,
       rewind: e?.rewindCharges ?? 0,
