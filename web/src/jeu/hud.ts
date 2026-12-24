@@ -1,5 +1,5 @@
 // Le HUD et l'écran de fin (PRD M14, ticket 4), repris de HudView (Unity) sans rien de nouveau.
-// HUD : score, série (streak), multiplicateur, charges de Rewind, jauge d'Euphoria et dernier
+// HUD : score, série (streak), multiplicateur, Notes qui mènent au prochain, charges de Rewind, jauge d'Euphoria et dernier
 // jugement. Fin : score, nombre de jugements par type et meilleur streak. Les vues donnent des
 // nombres et des clés du catalogue `partie` (PRD M18) : les composants Svelte les écrivent dans la
 // langue du joueur, les nombres par `Intl.NumberFormat`.
@@ -14,6 +14,13 @@ export const EUPHORIA_MAX_SEGMENTS = 3;
 export const EUPHORIA_TEMPS_PAR_SEGMENT = 16;
 /** Charges de Rewind au plus : le Judge n'en garde qu'une (rro-judge, score.rs). */
 export const REWIND_MAX_CHARGES = 1;
+/** Paliers de la série, en Notes d'affilée : x2, x3 et x4 (JudgeConfig::multiplier_steps, rro-judge ;
+ * vérifiés sur le vrai Judge par tests/partie/juge-page.test.ts). */
+const PALIERS = [8, 16, 24];
+/** Notes entre deux paliers : les barreaux de la jauge du prochain multiplicateur. */
+export const NOTES_PAR_PALIER = 8;
+/** Durée de la chute de cette jauge quand la série casse, en ms. */
+export const DUREE_PERTE = 400;
 /** Durée du rappel de la Rewind Charge, en ms. */
 export const DUREE_RAPPEL = 3_000;
 
@@ -39,6 +46,18 @@ export interface VueHud {
   score: number;
   serie: number;
   multiplicateur: number;
+  /** Paliers atteints par la série, de 0 à 3. */
+  palier: number;
+  /** Le palier vient d'une série qui monte : le multiplicateur prend la place de l'ancien. */
+  monte: boolean;
+  /** Le prochain multiplicateur, à sa vraie valeur, et les Notes déjà réussies vers lui ; `null` au
+   * plus haut. */
+  prochain: { multiplicateur: number; notes: number } | null;
+  /** Le passage rejoué ne touche pas à la série : la jauge attend. */
+  suspendue: boolean;
+  /** La série vient de casser : le multiplicateur perdu (`null` sans palier perdu), et la jauge
+   * d'avant, dont les `notes` tombent à 0. */
+  perte: { multiplicateur: number | null; prochain: number; notes: number } | null;
   rewind: number;
   rewindMax: number;
   /** Temps passés avec une Rewind Charge prête : le disque recule d'un cran à chacun. */
@@ -63,18 +82,34 @@ export interface AvanceHud {
   pause?: boolean;
 }
 
+const palierDe = (serie: number) => PALIERS.filter((p) => serie >= p).length;
+/** Le multiplicateur d'un palier, doublé pendant l'Euphoria ou le passage rejoué, sans cumul. */
+const valeur = (palier: number, etat: EtatJuge | null) => (palier + 1) * (etat?.euphoriaActive || etat?.replaying ? 2 : 1);
+
 export class Hud {
   private etat: EtatJuge | null = null;
   private jugement: Cle | null = null;
   private crans = 0;
   /** Ce qui reste du rappel, en ms. */
   private rappel = 0;
+  private monte = false;
+  private perte: VueHud["perte"] = null;
+  /** Ce qui reste de la chute, en ms. */
+  private chute = 0;
 
   /** Les jugements et l'état du Judge d'un tick. */
   maj(resultats: readonly Resultat[], etat: EtatJuge | null, { dt = 0, temps = 0, pause = false }: AvanceHud = {}): void {
     this.rappel = Math.max(0, this.rappel - dt);
-    if (this.serieCassee(resultats, etat)) {
+    this.chute = Math.max(0, this.chute - dt);
+    const perdue = this.seriePerdue(resultats, etat);
+    if (perdue > 0) {
       this.rappel = DUREE_RAPPEL;
+      this.perdre(perdue);
+    }
+    const palier = palierDe(etat?.streak ?? 0);
+    const avant = palierDe(this.etat?.streak ?? 0);
+    if (palier !== avant) {
+      this.monte = this.etat !== null && palier > avant;
     }
     if (etat?.rewindCharges) {
       this.crans += temps;
@@ -89,31 +124,49 @@ export class Hud {
     }
   }
 
-  /** Un Miss ou un Stray a mis fin à une série, même commencée dans ce tick. Le passage rejoué ne
-   * touche pas à la série (rro-judge, score.rs). */
-  private serieCassee(resultats: readonly Resultat[], etat: EtatJuge | null): boolean {
+  /** La série à laquelle un Miss ou un Stray a mis fin, même commencée dans ce tick ; 0 sinon. Le
+   * passage rejoué ne touche pas à la série (rro-judge, score.rs). */
+  private seriePerdue(resultats: readonly Resultat[], etat: EtatJuge | null): number {
     if (etat?.replaying) {
-      return false;
+      return 0;
     }
-    let enSerie = (this.etat?.streak ?? 0) > 0;
-    let cassee = false;
+    let serie = this.etat?.streak ?? 0;
+    let perdue = 0;
     for (const { kind } of resultats) {
       if (kind === P.RESULT_PERFECT || kind === P.RESULT_GOOD) {
-        enSerie = true;
+        serie++;
       } else if (kind === P.RESULT_MISS || kind === P.RESULT_STRAY) {
-        cassee ||= enSerie;
-        enSerie = false;
+        perdue = Math.max(perdue, serie);
+        serie = 0;
       }
     }
-    return cassee;
+    return perdue;
+  }
+
+  private perdre(serie: number): void {
+    const palier = palierDe(serie);
+    const plein = palier === PALIERS.length;
+    this.chute = DUREE_PERTE;
+    this.perte = {
+      multiplicateur: palier > 0 ? valeur(palier, this.etat) : null,
+      prochain: valeur(plein ? palier : palier + 1, this.etat),
+      notes: plein ? NOTES_PAR_PALIER : serie % NOTES_PAR_PALIER,
+    };
   }
 
   vue(): VueHud {
     const e = this.etat;
+    const serie = e?.streak ?? 0;
+    const palier = palierDe(serie);
     return {
       score: e?.score ?? 0,
-      serie: e?.streak ?? 0,
+      serie,
       multiplicateur: e?.multiplier ?? 1,
+      palier,
+      monte: this.monte,
+      prochain: palier === PALIERS.length ? null : { multiplicateur: valeur(palier + 1, e), notes: serie % NOTES_PAR_PALIER },
+      suspendue: e?.replaying ?? false,
+      perte: this.chute > 0 && this.perte ? { ...this.perte, notes: (this.perte.notes * this.chute) / DUREE_PERTE } : null,
       rewind: e?.rewindCharges ?? 0,
       rewindMax: REWIND_MAX_CHARGES,
       crans: this.crans,

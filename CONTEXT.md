@@ -111,6 +111,18 @@ _Avoid_: Tempo map, BPM grid
 Module outside the engine that judges Notes, keeps the score and the gauges, and decides on a rewind or on Euphoria.
 _Avoid_: Scorer, gameplay (for this role)
 
+**Streak** — `serie`:
+Number of Notes hit in a row; a Miss or a Stray brings it back to zero. Notes of the passage replayed after a Rewind do not lengthen it.
+_Avoid_: Combo, chain
+
+**Multiplier** — `multiplicateur`:
+What multiplies the points of a hit Note: x1 to x4 from the Streak, doubled during Euphoria or the passage replayed after a Rewind.
+_Avoid_: Bonus, level
+
+**Multiplier Step** — `palier`:
+Length of Streak that raises the Multiplier.
+_Avoid_: Level, rung (that is one Note on the gauge)
+
 **Euphoria**:
 State in which the engine itself drives the Crossfader towards the Chart's target; turned on and off by the application.
 

@@ -4,7 +4,7 @@
 // catalogue `partie` (PRD M18) : les composants les écrivent dans la langue du joueur.
 
 import { describe, expect, it } from "vitest";
-import { Bilan, EUPHORIA_MAX_SEGMENTS, Hud, POINTS_COURBE, REWIND_MAX_CHARGES } from "../../src/jeu/hud";
+import { Bilan, DUREE_PERTE, EUPHORIA_MAX_SEGMENTS, Hud, POINTS_COURBE, REWIND_MAX_CHARGES } from "../../src/jeu/hud";
 import * as P from "../../src/partie/format";
 import type { EtatJuge, Resultat } from "../../src/partie/partie";
 
@@ -31,6 +31,11 @@ describe("Hud", () => {
       score: 0,
       serie: 0,
       multiplicateur: 1,
+      palier: 0,
+      monte: false,
+      prochain: { multiplicateur: 2, notes: 0 },
+      suspendue: false,
+      perte: null,
       rewind: 0,
       rewindMax: REWIND_MAX_CHARGES,
       crans: 0,
@@ -161,6 +166,99 @@ describe("Rewind Charge dans le HUD", () => {
     expect(hud.vue().crans).toBe(3);
     hud.maj([], etat(), { temps: 1 });
     expect(hud.vue().crans).toBe(3);
+  });
+});
+
+describe("jauge du prochain multiplicateur", () => {
+  const PALIERS = [1, 2, 3, 4];
+  /** L'état du Judge à la série `streak`. */
+  const serie = (streak: number, e: Partial<EtatJuge> = {}) =>
+    etat({ streak, multiplier: PALIERS[Math.min(3, Math.floor(streak / 8))] * (e.euphoriaActive || e.replaying ? 2 : 1), ...e });
+  /** Un HUD arrivé à la série `streak`. */
+  const a = (streak: number, e: Partial<EtatJuge> = {}) => {
+    const hud = new Hud();
+    hud.maj([], serie(streak, e));
+    return hud;
+  };
+
+  it.each([
+    [0, 2, 0],
+    [7, 2, 7],
+    [8, 3, 0],
+    [16, 4, 0],
+    [23, 4, 7],
+  ])("à la série %i, x%i se remplit, avec %i Notes sur huit", (streak, multiplicateur, notes) => {
+    expect(a(streak).vue().prochain).toEqual({ multiplicateur, notes });
+  });
+
+  it("disparaît au multiplicateur le plus haut", () => {
+    expect(a(24).vue().prochain).toBeNull();
+    expect(a(300).vue().prochain).toBeNull();
+  });
+
+  it("montre la vraie valeur du prochain quand le multiplicateur est doublé, sans perte ni montée à la fin", () => {
+    const hud = a(12);
+    hud.maj([], serie(12, { euphoriaActive: true }));
+    expect(hud.vue()).toMatchObject({ multiplicateur: 4, prochain: { multiplicateur: 6, notes: 4 }, suspendue: false });
+    hud.maj([], serie(12));
+    expect(hud.vue()).toMatchObject({ multiplicateur: 2, prochain: { multiplicateur: 3, notes: 4 }, perte: null, monte: false });
+  });
+
+  it("est suspendue pendant le passage rejoué", () => {
+    const hud = a(12, { replaying: true });
+    expect(hud.vue()).toMatchObject({ suspendue: true, prochain: { multiplicateur: 6, notes: 4 } });
+    hud.maj([r(P.RESULT_MISS)], serie(12, { replaying: true }));
+    expect(hud.vue()).toMatchObject({ perte: null, prochain: { notes: 4 } });
+  });
+
+  it("un accord qui franchit un palier fait monter le multiplicateur et garde la Note en plus", () => {
+    const hud = a(7);
+    expect(hud.vue()).toMatchObject({ palier: 0, monte: false });
+    hud.maj([r(P.RESULT_PERFECT), r(P.RESULT_GOOD)], serie(9));
+    expect(hud.vue()).toMatchObject({ palier: 1, monte: true, prochain: { multiplicateur: 3, notes: 1 } });
+  });
+
+  it.each([
+    ["Miss", P.RESULT_MISS],
+    ["Stray", P.RESULT_STRAY],
+  ])("un %s vide ce qui était rempli, et montre le multiplicateur perdu", (_, kind) => {
+    const hud = a(13);
+    hud.maj([r(kind)], serie(0));
+    expect(hud.vue()).toMatchObject({ multiplicateur: 1, monte: false, perte: { multiplicateur: 2, prochain: 3, notes: 5 } });
+    hud.maj([], serie(0), { dt: DUREE_PERTE / 2 });
+    expect(hud.vue().perte).toEqual({ multiplicateur: 2, prochain: 3, notes: 2.5 });
+    hud.maj([], serie(0), { dt: DUREE_PERTE / 2 });
+    expect(hud.vue()).toMatchObject({ perte: null, prochain: { multiplicateur: 2, notes: 0 } });
+  });
+
+  it("sans palier perdu, seule la jauge se vide", () => {
+    const hud = a(5);
+    hud.maj([r(P.RESULT_MISS)], serie(0));
+    expect(hud.vue().perte).toEqual({ multiplicateur: null, prochain: 2, notes: 5 });
+  });
+
+  it("pile sur un palier, la jauge est vide mais le multiplicateur perdu se montre", () => {
+    const hud = a(16);
+    hud.maj([r(P.RESULT_MISS)], serie(0));
+    expect(hud.vue().perte).toEqual({ multiplicateur: 3, prochain: 4, notes: 0 });
+  });
+
+  it("au plus haut, une jauge pleine se vide ; en Euphoria, avec les valeurs doublées", () => {
+    const hud = a(40);
+    hud.maj([r(P.RESULT_MISS)], serie(0));
+    expect(hud.vue().perte).toEqual({ multiplicateur: 4, prochain: 4, notes: 8 });
+    const double = a(18, { euphoriaActive: true });
+    double.maj([r(P.RESULT_MISS)], serie(0, { euphoriaActive: true }));
+    expect(double.vue().perte).toEqual({ multiplicateur: 6, prochain: 8, notes: 2 });
+  });
+
+  it("compte les Notes du tick qui casse la série, et ne perd rien sans série", () => {
+    const hud = a(7);
+    hud.maj([r(P.RESULT_PERFECT), r(P.RESULT_MISS), r(P.RESULT_GOOD)], serie(1));
+    expect(hud.vue()).toMatchObject({ perte: { multiplicateur: 2, prochain: 3, notes: 0 }, prochain: { notes: 1 } });
+    const vide = a(0);
+    vide.maj([r(P.RESULT_MISS)], serie(0));
+    expect(vide.vue().perte).toBeNull();
   });
 });
 

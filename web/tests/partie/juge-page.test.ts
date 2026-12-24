@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as F from "../../src/moteur/format";
 import * as P from "../../src/partie/format";
+import { Hud } from "../../src/jeu/hud";
 import { JugePage } from "../../src/partie/juge-page";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
 
@@ -95,6 +96,25 @@ describe("JugePage", () => {
     const ZONE = 2 | (P.LANE_RED << 8);
     const active = juge.juger(events([F.EVT_ZONE_ENTER, ZONE, 100], [F.EVT_ZONE_EXIT, ZONE, 200], [F.EVT_EUPHORIA_BUTTON, 1, 300]), 3, 300);
     expect(active.etat).toMatchObject({ euphoriaActive: true, euphoriaSegments: 0, euphoriaTemps: 16 });
+  });
+
+  it("les paliers de la jauge du HUD sont ceux du Judge", () => {
+    const juge = JugePage.creer(module, chart("rewind", "expert"), EXPERT, MIX);
+    const hud = new Hud();
+    let annonce = hud.vue();
+    const montees: number[] = [];
+    for (const { lane, start } of juge.notes().slice(0, 30)) {
+      const { etat, resultats } = juge.juger(events([F.EVT_BUTTON_DOWN, lane, start], [F.EVT_BUTTON_UP, lane, start + 100]), 2, start + 100);
+      hud.maj(resultats, etat);
+      const vue = hud.vue();
+      // Le multiplicateur du Judge monte à la Note qui remplit la jauge, et seulement à elle, à la valeur annoncée.
+      const pleine = annonce.prochain?.notes === 7;
+      expect(etat.multiplier).toBe(pleine ? annonce.prochain!.multiplicateur : annonce.multiplicateur);
+      if (pleine) montees.push(etat.streak);
+      annonce = vue;
+    }
+    expect(montees).toEqual([8, 16, 24]);
+    expect(annonce).toMatchObject({ serie: 30, prochain: null });
   });
 
   it("juge plusieurs fois de suite, même si la mémoire du WASM grandit entre deux appels", () => {

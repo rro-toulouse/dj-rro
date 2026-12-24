@@ -2,6 +2,7 @@
   "score": "Score",
   "serie": "Streak",
   "multiplicateur": "Multiplier",
+  "multiplicateur.prochain": "Next multiplier",
   "multiplicateur.valeur": "x{multiplicateur}",
   "rewind": "Rewind",
   "euphoria": "Euphoria",

@@ -58,7 +58,7 @@ function rectangles(page: Page) {
         }
       }
     }
-    document.querySelectorAll(".segment, .charge, .rappel svg").forEach((e) => ajouter(e.getAttribute("class") ?? e.tagName, e.getBoundingClientRect()));
+    document.querySelectorAll(".segment, .charge, .rappel svg, .barreau").forEach((e) => ajouter(e.getAttribute("class") ?? e.tagName, e.getBoundingClientRect()));
     return rects;
   });
 }
@@ -91,6 +91,67 @@ test("en Euphoria, la jauge et le multiplicateur prennent sa couleur", async ({ 
   const [multiplicateur, segment] = await couleurs();
   expect(multiplicateur).toBe(segment);
   expect(multiplicateur).not.toBe("rgb(255, 255, 255)");
+});
+
+test("le prochain multiplicateur se remplit, un barreau par Note, à sa vraie valeur en Euphoria", async ({ page }) => {
+  await ouvrir(page);
+  const jauge = page.getByTestId("prochain-multiplicateur");
+  await expect(jauge).toHaveAccessibleName("Prochain multiplicateur");
+  await expect(jauge).toHaveAttribute("aria-valuenow", "7");
+  await expect(jauge).toHaveText("x4");
+  await expect(jauge.locator(".barreau")).toHaveCount(8);
+  await expect(jauge.locator(".barreau.plein")).toHaveCount(7);
+  const plein = () => jauge.locator("b").evaluate((e) => getComputedStyle(e, "::after").color);
+  expect(await plein()).toBe("rgb(255, 255, 255)");
+  await ouvrir(page, "&euphorie");
+  await expect(jauge).toHaveText("x8");
+  expect(await plein()).toBe(await page.getByTestId("multiplicateur").evaluate((e) => getComputedStyle(e).color));
+});
+
+test("en mouvement réduit, le multiplicateur ne monte pas et les barreaux ne rebondissent pas", async ({ page }) => {
+  await ouvrir(page);
+  // Les classes d'une série qui vient de monter.
+  await page.locator(".multiplicateur, .prochain").evaluateAll((l) => l.forEach((e) => e.classList.add("monte")));
+  const animations = () =>
+    page.locator(".multiplicateur, .prochain, .barreau.plein").evaluateAll((l) => [...new Set(l.map((e) => getComputedStyle(e).animationName !== "none"))]);
+  expect(await animations()).toEqual([true]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await animations()).toEqual([false]);
+  await expect(page.locator(".barreau.plein")).toHaveCount(7);
+});
+
+test("une série cassée montre le multiplicateur perdu en rouge, puis x1 et une jauge vide", async ({ page }) => {
+  const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
+  const module = new WebAssembly.Module(readFileSync(new URL("../public/rro_web.wasm", import.meta.url)));
+  // 40 Notes réussies, puis des Strays.
+  const script = entreesDuScript(module, readFileSync(golden("judge/rewind/script.json"), "utf8"));
+  await page.setViewportSize({ width: 480, height: 270 });
+  await page.goto("/?test&nettete=basse");
+  await importerDossier(page, golden("mixes/judge/rewind"));
+  await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
+  // Relevés dans la page : la perte dure moins d'une demi-seconde.
+  const etats = await page.evaluateHandle(() => {
+    const hud = document.querySelector('[data-testid="hud"]')!;
+    const vus: string[] = [];
+    const relever = (): void => {
+      const actuel = hud.querySelector(".multiplicateur")!;
+      const etat = [
+        hud.querySelector('[data-testid="multiplicateur"]')!.textContent,
+        actuel.classList.contains("perdu") ? "perdu" : "",
+        hud.querySelector(".prochain") ? "jauge" : "",
+      ].filter(Boolean).join(" ");
+      if (vus.at(-1) !== etat) vus.push(etat);
+    };
+    relever();
+    new MutationObserver(relever).observe(hud, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+    return vus;
+  });
+  expect(await page.evaluate((mots) => window.rroJeu!.scripter(mots), script)).toBe(0);
+  await expect
+    .poll(async () => (await etats.jsonValue()).slice(0, 6), { timeout: 40_000 })
+    .toEqual(["x1 jauge", "x2 jauge", "x3 jauge", "x4", "x4 perdu jauge", "x1 jauge"]);
 });
 
 test("pendant l'Euphoria, la jauge montre les temps restants, et à part le segment gagné entre-temps", async ({ page }) => {
@@ -155,8 +216,8 @@ for (const { locale, jouer, score, serie, jugement } of LANGUES) {
       test(`en ${nom}, aucun texte du HUD n'en recouvre un autre ni le Highway`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await ouvrir(page);
-        for (const [id, texte] of [["score", score], ["serie", serie], ["multiplicateur", "x8"], ["jugement", jugement]]) {
-          await page.getByTestId(id).evaluate((e, t) => (e.textContent = t), texte);
+        for (const [id, texte] of [["score", score], ["serie", serie], ["multiplicateur", "x8"], ["prochain-multiplicateur", "x8"], ["jugement", jugement]]) {
+          await page.getByTestId(id).evaluate((e, t) => ((e.querySelector("b") ?? e).textContent = t), texte);
         }
         const rects = await rectangles(page);
         expect(rects.length).toBeGreaterThan(8);
@@ -187,7 +248,7 @@ for (const { locale, jouer, score, serie, jugement } of LANGUES) {
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("pause")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
-      for (const id of ["euphoria", "jugement", "rappel-rewind"]) {
+      for (const id of ["euphoria", "prochain-multiplicateur", "jugement", "rappel-rewind"]) {
         await expect(page.getByTestId(id)).toBeHidden();
       }
       await expect(page.locator(".charge")).toBeHidden();

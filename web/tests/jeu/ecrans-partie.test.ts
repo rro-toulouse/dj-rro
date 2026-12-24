@@ -70,6 +70,15 @@ describe("écrans de la Partie en anglais", () => {
     );
   });
 
+  it("le HUD montre le prochain multiplicateur, et le dit aux lecteurs d'écran", async () => {
+    await utiliserLangue("en");
+    const hud = new ModeleHud();
+    hud.maj([], { ...ETAT, streak: 13, multiplier: 4 });
+    const { body } = render(Hud, { props: { vue: hud.vue() } });
+    expect(texte(body)).toContain("Multiplier x4 x6 Rewind");
+    expect(body).toMatch(/role="meter" aria-label="Next multiplier" aria-valuemin="0" aria-valuemax="8" aria-valuenow="5"/);
+  });
+
   it("la pause", async () => {
     await utiliserLangue("en");
     expect(texte(render(Pause, { props: { actions } }).body)).toBe("Pause Resume Restart Quit");
