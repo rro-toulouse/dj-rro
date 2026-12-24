@@ -15,7 +15,6 @@ import Fin from "../../src/jeu/ui/Fin.svelte";
 import Hud from "../../src/jeu/ui/Hud.svelte";
 import Pause from "../../src/jeu/ui/Pause.svelte";
 import Recapitulatif from "../../src/jeu/ui/Recapitulatif.svelte";
-import Transition from "../../src/jeu/ui/Transition.svelte";
 
 const ETAT: EtatJuge = {
   score: 123_456,
@@ -45,7 +44,7 @@ function vueBilan() {
   return bilan.vue();
 }
 
-const PLAYLIST: VueEnchainement = { nom: "Soirée", rang: "2 / 3", titre: "Ascend", artiste: "Tricks & Traps", dernier: 1_000, cumul: 98_765, recapitulatif: null };
+const PLAYLIST: VueEnchainement = { nom: "Soirée", cumul: 98_765, recapitulatif: null };
 
 const RECAPITULATIF: VueRecapitulatif = { page: 0, pages: 3, mixes: [{ titre: "Ascend", score: 1_234 }, { titre: "", score: 5 }], detail: null };
 
@@ -90,13 +89,6 @@ describe("écrans de la Partie en anglais", () => {
     expect(texte(render(Hud, { props: { vue: vueHud(), total: 222_221 } }).body)).toContain("Score 123,456 Total 222,221 Streak");
   });
 
-  it("la transition d'une Playlist annonce le Mix suivant, sans rien à valider", async () => {
-    await utiliserLangue("en");
-    const html = render(Transition, { props: { vue: PLAYLIST } }).body;
-    expect(texte(html)).toBe("Next Mix · 2 / 3 Ascend Tricks &amp; Traps Last score 1,000 Total 98,765");
-    expect(html).not.toContain("<button");
-  });
-
   it("le récapitulatif d'une Playlist : le total et chaque Mix, puis une page par Mix", async () => {
     await utiliserLangue("en");
     const props = { vue: PLAYLIST, recapitulatif: RECAPITULATIF, tourner: rien, playlists: rien };
@@ -123,7 +115,6 @@ describe("écrans de la Partie en français", () => {
     expect(texte(render(Fin, { props: { vue: vueBilan(), menu: rien } }).body)).toBe(
       `Mix terminé 123${espace}456 Perfect 1 Good 1 Miss 0 Stray 0 Tenue réussie 0 Tenue rompue 1 Meilleure série 2${espace}345 Menu`,
     );
-    expect(texte(render(Transition, { props: { vue: PLAYLIST } }).body)).toContain(`Mix suivant · 2 / 3 Ascend`);
     const props = { vue: PLAYLIST, recapitulatif: RECAPITULATIF, tourner: rien, playlists: rien };
     expect(texte(render(Recapitulatif, { props }).body)).toContain(`Playlist terminée · Soirée 98${espace}765`);
   });

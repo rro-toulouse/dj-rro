@@ -26,8 +26,8 @@
 // l'origine du contenu de `config.json` (lue au premier téléchargement), avec sa progression.
 //
 // Les Playlists (PRD M17, ticket 7) : leur écran s'ouvre depuis le menu. Lancer une Playlist
-// télécharge ses Mix livrés, puis enchaîne ses Parties, sans transition audio : à la fin de chacune,
-// l'écran de transition annonce le Mix suivant pendant qu'il se charge, puis sa Partie part d'elle-même,
+// télécharge ses Mix livrés, puis enchaîne ses Parties, sans transition audio ni écran : le Mix suivant
+// se lit pendant la fin de celui qui joue, et sa Partie part d'elle-même dès que celle-ci finit,
 // avec le Pré-roll et une jauge d'Euphoria neuve (une Partie neuve). Un décompte précède la première
 // Note de chacune (decompte.ts). Après la dernière, le récapitulatif montre le total et les scores. Chaque
 // Partie garde son score comme une Partie ordinaire ; le Passage de Playlist n'est gardé qu'à la fin
@@ -72,7 +72,7 @@ import { Bibliotheque, ErreurQuota, type ExamenMix, type ResultatImport } from "
 import { ErreurJoueur, texteErreur } from "../i18n/erreurs";
 import { lireConfiguration, type Configuration } from "../distribution/configuration";
 import { chargerManifeste, type MixLivre } from "../distribution/manifeste";
-import { DIFFICULTES, fichierDuChart } from "../moteur/chargement";
+import { DIFFICULTES, fichierDuChart, type MessageChargement } from "../moteur/chargement";
 import { encoderEnregistrement } from "../partie/enregistrement";
 import { Stockage, type PassagePlaylist } from "../sauvegarde/stockage";
 import { appliquerSauvegarde, exporterSauvegarde, lireSauvegarde, profilVierge } from "../sauvegarde/archive";
@@ -93,8 +93,9 @@ import type { ReglagesJoueur } from "../reglages/reglages";
 /** Ce que le jeu demande à la page. */
 export interface PageJeu {
   /** Une scène neuve sur `timeline`, mise à la place de la précédente ; `enveloppes` fait bouger
-   * ses Fils et son Signal. `recommence` : la Partie est relancée, sans l'alignement du départ. */
-  scene(timeline: Timeline, enveloppes: Enveloppes | null, recommence: boolean): SceneJeu;
+   * ses Fils et son Signal. `filsEnPlace` : sans l'alignement du départ, quand la
+   * Partie est relancée, ou dans une Playlist, dont le décompte se lit devant le Highway. */
+  scene(timeline: Timeline, enveloppes: Enveloppes | null, filsEnPlace: boolean): SceneJeu;
   /** La Partie de la scène courante est finie, jouée jusqu'au bout. */
   finie(): void;
   /** Rend la scène courante. */
@@ -127,12 +128,21 @@ const FRAMES_DEBUG = 30;
 const POSE_TELECHARGEMENT = 400;
 /** À l'écran de fin, en ms : les derniers gestes de la Partie ne le ferment pas. */
 const GARDE_FIN = 1_000;
-/** Entre deux Parties d'une Playlist, en ms : le temps de lire les scores, même si le Mix se charge vite. */
-const DUREE_TRANSITION = 3_000;
+/** Avance de la lecture du Mix suivant d'une Playlist sur la fin de celui qui joue, en frames : 20 s. Plus
+ * tôt, deux Mix décodés occuperaient la mémoire pendant toute la Partie. */
+const AVANCE_LECTURE = 20 * 48_000;
 const SANS_COURBE: readonly number[] = [];
+
+/** Un Mix lu et décodé, prêt à charger, avec son Chart. */
+interface MixLu {
+  message: MessageChargement;
+  chart: Uint8Array<ArrayBuffer>;
+}
 
 interface Session {
   demande: DemandePartie;
+  /** La durée du Mix, en frames. */
+  frames: number;
   partie: Partie;
   juge: JugePage;
   scene: SceneJeu;
@@ -155,6 +165,8 @@ export class Jeu {
   private readonly ecranPlaylists: EcranPlaylists;
   /** La Playlist en cours de jeu. */
   private enchainement: EnchainementPlaylist | null = null;
+  /** Le Mix suivant de la Playlist, lu pendant la fin de celui qui joue. */
+  private avance: { demande: DemandePartie; mix: Promise<MixLu> } | null = null;
   /** L'Import en attente de vérification (#12). */
   private verification: VerificationImport | null = null;
   /** Le mix.json contrôlé, avant son ajout : ses fichiers et les noms en cours de saisie. */
@@ -538,6 +550,9 @@ export class Jeu {
 
   /** Une touche dans les menus. En pleine Partie, elle va au Clavier ; Échap est à `ecouterPause`. */
   private clavier(e: KeyboardEvent): void {
+    if (this.ecran === "transition") {
+      return;
+    }
     const partie = this.ecran === "partie";
     if (e.ctrlKey || e.metaKey || e.altKey || (partie && (!this.session?.partie.enPause || e.code === "Escape"))) {
       return;
@@ -571,6 +586,7 @@ export class Jeu {
   private retour(): Ecran {
     const playlist = this.enchainement !== null;
     this.enchainement = null;
+    this.avance = null;
     return playlist ? "playlists" : "menu";
   }
 
@@ -832,6 +848,7 @@ export class Jeu {
       if (etat) {
         s.scene.frame(etat, maintenant / 1000);
       }
+      this.lireLaProchaine(s);
       if (tick.vientDeFinir) {
         s.debrancher();
         this.page.finie();
@@ -842,7 +859,6 @@ export class Jeu {
         void this.garderPartie(s, partie, this.enchainement?.passage(crypto.randomUUID(), Date.now()) ?? null);
         const suivante = this.enchainement?.suivante();
         if (suivante) {
-          this.fermer();
           void this.demarrer(suivante, { transition: true });
         }
       }
@@ -856,7 +872,8 @@ export class Jeu {
         this.navigation.tick();
       }
       this.page.rendre();
-    } else {
+    } else if (this.ecran !== "transition") {
+      // En transition, la dernière image de la Partie finie reste à l'écran.
       this.navigation.tick();
       this.page.signal(this.etatDuSignal(), dt / 1000);
     }
@@ -914,12 +931,34 @@ export class Jeu {
     return this.session ? encoderEnregistrement(this.session.partie.enregistrement()) : null;
   }
 
-  /** Lance la Partie de `demande` : relancée (`recommence`), ou la suivante d'une Playlist, derrière
-   * l'écran de transition. */
+  /** Lit et décode le Mix de `demande`, et son Chart, sans toucher à la Partie en cours. */
+  private async lire(moteur: MoteurWeb, demande: DemandePartie): Promise<MixLu> {
+    const fichiers = await (await this.bibliotheque).fichiers(demande.empreinte);
+    const fichierChart = fichiers.get(fichierDuChart(DIFFICULTES[demande.difficulte - 1]));
+    if (!fichierChart) {
+      throw new ErreurJoueur("erreurs.partie.chartManquant", { difficulte: DIFFICULTES[demande.difficulte - 1], titre: demande.titre });
+    }
+    const message = await moteur.lireMix(fichiers, demande.difficulte);
+    return { message, chart: new Uint8Array(await fichierChart.arrayBuffer()) };
+  }
+
+  /** Vers la fin du Mix de `s`, lit d'avance le suivant de la Playlist, une fois. */
+  private lireLaProchaine(s: Session): void {
+    const demande = this.enchainement?.prochaine;
+    if (!demande || !this.moteur || this.avance?.demande === demande || s.partie.position < s.frames - AVANCE_LECTURE) {
+      return;
+    }
+    const mix = this.lire(this.moteur, demande);
+    // Un échec se dit au lancement de cette Partie, pas pendant celle-ci.
+    mix.catch(() => {});
+    this.avance = { demande, mix };
+  }
+
+  /** Lance la Partie de `demande` : relancée (`recommence`), ou la suivante d'une Playlist
+   * (`transition`) ; celle qui vient de finir reste alors à l'écran jusqu'à ce que la nouvelle soit prête. */
   private async demarrer(demande: DemandePartie, { recommence = false, transition = false } = {}): Promise<void> {
     clearTimeout(this.poseTelechargement);
     this.ecran = transition ? "transition" : "chargement";
-    const lisible = transition ? new Promise((fini) => setTimeout(fini, DUREE_TRANSITION)) : null;
     this.erreur = null;
     try {
       // L'AudioContext est créé dans le geste de l'utilisateur (le clic sur Jouer).
@@ -927,18 +966,12 @@ export class Jeu {
       const reglages = this.page.reglages;
       moteur.setOffsets(reglages.offsets);
       moteur.setVolume(reglages.volume);
-      const fichiers = await (await this.bibliotheque).fichiers(demande.empreinte);
-      const fichierChart = fichiers.get(fichierDuChart(DIFFICULTES[demande.difficulte - 1]));
-      if (!fichierChart) {
-        throw new ErreurJoueur("erreurs.partie.chartManquant", { difficulte: DIFFICULTES[demande.difficulte - 1], titre: demande.titre });
-      }
-      const framesMix = await moteur.loadMix(fichiers, demande.difficulte);
-      const chart = new Uint8Array(await fichierChart.arrayBuffer());
+      const { message, chart } = await (this.avance?.demande === demande ? this.avance.mix : this.lire(moteur, demande));
+      const framesMix = await moteur.chargerMix(message);
       const modulePage = await this.modulePage;
-      await lisible;
       const juge = JugePage.creer(modulePage, chart, demande.difficulte, framesMix);
       const notes = juge.notes();
-      const scene = this.page.scene(timelineDePage(notes, juge.zones(), juge.markers()), moteur.enveloppes, recommence);
+      const scene = this.page.scene(timelineDePage(notes, juge.zones(), juge.markers()), moteur.enveloppes, recommence || this.enchainement !== null);
       const partie = new Partie(moteur, juge);
       const aiguillage = new AiguillagePlatine(moteur, this.navigation);
       const debrancherAppareil = this.appareils.brancher(aiguillage);
@@ -946,6 +979,7 @@ export class Jeu {
       const lumiere = new LumiereEuphoria();
       const session: Session = {
         demande,
+        frames: framesMix,
         partie,
         juge,
         scene,
@@ -963,6 +997,8 @@ export class Jeu {
           lumiere.eteindre();
         },
       };
+      this.liberer();
+      this.avance = null;
       this.session = session;
       this.mesure.reinitialiser();
       this.debug = null;
@@ -976,6 +1012,7 @@ export class Jeu {
         this.jouer(session);
       }
     } catch (e) {
+      this.liberer();
       this.moteur?.fermer();
       this.erreur = e;
       this.ecran = this.retour();
@@ -1048,14 +1085,17 @@ export class Jeu {
 
   /** Arrête la Partie en cours et libère son Mix et son Judge. */
   private fermer(): void {
-    const s = this.session;
-    if (!s) {
-      return;
+    if (this.session) {
+      this.session.debrancher();
+      this.liberer();
+      this.moteur?.fermer();
     }
-    s.debrancher();
-    s.partie.detruire();
-    s.juge.liberer();
-    this.moteur?.fermer();
+  }
+
+  /** Libère la Partie et le Judge de la session, déjà débranchée, sans toucher au moteur. */
+  private liberer(): void {
+    this.session?.partie.detruire();
+    this.session?.juge.liberer();
     this.session = null;
   }
 
@@ -1070,7 +1110,7 @@ export class Jeu {
       morceau: this.morceau?.vue() ?? null,
       hud: (s?.hud ?? new Hud()).vue(),
       decompte: s?.decompte?.chiffre(s.partie.position) ?? null,
-      pause: s?.partie.enPause ?? false,
+      pause: this.ecran === "partie" && (s?.partie.enPause ?? false),
       bilan: (s?.bilan ?? new Bilan()).vue(),
       debug: this.page.debug ? this.vueDebug() : null,
       reglages: this.ecranReglages?.vue() ?? null,

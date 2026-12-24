@@ -234,10 +234,10 @@ _Avoid_: Judgment line, strike line
 - The **Import** of a **Song** goes through a **Separation**, then five **Generated Charts** (one per **Difficulty**), and adds a **Mix** to the **Library**.
 - Regenerating the **Charts** of an imported **Mix** gives a new **Fingerprint**: the scores of the replaced **Charts** no longer show.
 - A **Performance** plays a **Mix** at one **Difficulty**; its score is attached to the **Fingerprint** of the **Mix**, and its **Recording** lets it be replayed.
-- A **Playlist** chains **Performances**, one per **Mix**, each starting by itself after a **Countdown**, with no audio transition between them; a **Playlist Run** groups them with their total score, and ends on a **Recap**.
+- A **Playlist** chains **Performances**, one per **Mix**, each starting by itself as soon as the previous one ends, with its **Countdown** and with no screen or audio transition between them; a **Playlist Run** groups them with their total score, and ends on a **Recap**.
 - A **Shipped Mix** has the same **Fingerprint** in the manifest, in the Docker image and in the browser: that of its published Opus Stems.
 - The **Signal** draws one wave per **Lane**, from the **Stem** of the same colour: in the **Preview** of the selected **Mix**, or in the **Mix** being played.
-- When a **Performance** starts, the waves of the **Signal** become the **Wires** of the **Highway**, one per **Lane**.
+- When a **Performance** starts, the waves of the **Signal** become the **Wires** of the **Highway**, one per **Lane**; in a **Playlist**, the **Wires** are in place at once, behind the **Countdown**.
 - The **Theme** colours the **Signal**, the **Highway** and their assets.
 
 ## Example dialogue

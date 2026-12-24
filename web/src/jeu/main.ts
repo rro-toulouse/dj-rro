@@ -186,9 +186,9 @@ async function lancer(): Promise<void> {
   let ui: InterfaceMontee | null = null;
   const partie = new Jeu(
     {
-      scene: (timeline, enveloppes, recommence) => {
+      scene: (timeline, enveloppes, filsEnPlace) => {
         qualite.commencer();
-        return nouvelleScene(timeline, enveloppes, { ondes: signal.instantane(), aspect: () => camera.aspect, recommence });
+        return nouvelleScene(timeline, enveloppes, { ondes: signal.instantane(), aspect: () => camera.aspect, recommence: filsEnPlace });
       },
       finie: () => {
         if (qualite.finir()) {

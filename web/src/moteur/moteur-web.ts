@@ -12,7 +12,7 @@ import processeurUrl from "../temps-reel/processeur.ts?worker&url";
 import { FileSab } from "../temps-reel/file";
 import { SnapshotSab } from "../temps-reel/snapshot";
 import type { Enveloppes } from "../signal/enveloppe";
-import { type MessageProcesseur, preparerMix, type ReponseProcesseur } from "./chargement";
+import { lireMix, type MessageChargement, type MessageProcesseur, preparerMix, type ReponseProcesseur } from "./chargement";
 import { encodeur } from "./commandes";
 import { lireSnapshot, type Snapshot } from "./etat";
 import * as F from "./format";
@@ -75,15 +75,26 @@ export class MoteurWeb implements MoteurDePartie, CiblePlatine {
   enveloppes: Enveloppes | null = null;
 
   /**
+   * Lit et décode un Mix sans toucher à celui qui joue ; {@link chargerMix} le prend ensuite.
+   */
+  lireMix(fichiers: Map<string, Blob>, difficulte: number): Promise<MessageChargement> {
+    return lireMix(fichiers, difficulte, (octets) => this.contexte.decodeAudioData(octets));
+  }
+
+  /**
    * Charge le Mix dont `fichiers` donne les fichiers, par chemin relatif à son dossier, avec le
    * Chart de `difficulte` (0 : sans Chart). Renvoie sa durée en frames ; l'erreur du moteur est
    * levée en `Error`.
    */
   async loadMix(fichiers: Map<string, Blob>, difficulte = 0): Promise<number> {
     this.fermer();
-    const { message, transfert, enveloppes } = await preparerMix(fichiers, difficulte, (octets) =>
-      this.contexte.decodeAudioData(octets),
-    );
+    return this.chargerMix(await this.lireMix(fichiers, difficulte));
+  }
+
+  /** Charge un Mix déjà lu par {@link lireMix}, à la place du précédent ; ses tampons partent au worklet. */
+  async chargerMix(lu: MessageChargement): Promise<number> {
+    this.fermer();
+    const { message, transfert, enveloppes } = preparerMix(lu);
     const frames = message.audios.find((a) => a.slot === F.SLOT_GREEN)?.frames ?? 0;
     const sabs = {
       commandes: FileSab.creer(F.INBOX_CAPACITY, F.MOTS_COMMANDE),

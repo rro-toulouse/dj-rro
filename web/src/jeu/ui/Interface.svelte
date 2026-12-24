@@ -18,7 +18,6 @@
   import Recapitulatif from "./Recapitulatif.svelte";
   import Reglages from "./Reglages.svelte";
   import Titre from "./Titre.svelte";
-  import Transition from "./Transition.svelte";
   import { appliquerGeste } from "./gestes";
   import Verification from "./Verification.svelte";
   import MixJson from "./MixJson.svelte";
@@ -48,8 +47,9 @@
 </script>
 
 <!-- Le HUD vient avant : le voile de la pause est peint par-dessus. -->
-{#if vue.ecran === "partie"}
-  <Hud vue={vue.hud} pause={vue.pause} total={vue.enchainement && vue.enchainement.cumul + vue.hud.score} />
+{#if vue.ecran === "partie" || vue.ecran === "transition"}
+  <!-- Entre deux Mix, le score affiché est déjà dans le cumul. -->
+  <Hud vue={vue.hud} pause={vue.pause} total={vue.enchainement && vue.enchainement.cumul + (vue.ecran === "partie" ? vue.hud.score : 0)} />
   {#if vue.decompte !== null && !vue.pause}
     <Decompte chiffre={vue.decompte} />
   {/if}
@@ -78,8 +78,6 @@
     {:else}
       <Fin vue={vue.bilan} menu={actions.quitter} />
     {/if}
-  {:else if vue.ecran === "transition" && vue.enchainement}
-    <Transition vue={vue.enchainement} />
   {:else if vue.pause}
     <Pause {actions} />
   {/if}

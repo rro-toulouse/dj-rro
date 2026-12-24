@@ -29,8 +29,6 @@ declare module "../types" {
       "score": never;
       "serie": never;
       "total": never;
-      "transition.dernier": never;
-      "transition.suivant": never;
     };
   }
 }
