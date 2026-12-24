@@ -47,13 +47,17 @@ async function jouerAuRalenti(page: Page, reglage: string): Promise<void> {
   await jouer(page);
 }
 
-/** Joue le Mix choisi dans la Bibliothèque, au ralenti. */
+/** Joue le Mix choisi dans la Bibliothèque, au ralenti : seule l'attente ajoutée fait la durée des frames. */
 async function jouer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Jouer" }).click();
   await expect(page.getByTestId("hud")).toBeVisible({ timeout: 30_000 });
-  // Une petite image : sans carte graphique, une grande ne laisserait pas à la Partie le temps de baisser.
-  await page.setViewportSize({ width: 480, height: 270 });
   await page.evaluate(() => {
+    // Rien ne se dessine plus : sans carte graphique, une machine chargée mettrait plus d'une seconde par
+    // image, que la mesure ignore, et le Mix finirait avant une fenêtre de mesure complète.
+    const p = WebGL2RenderingContext.prototype;
+    for (const nom of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "blitFramebuffer"] as const) {
+      p[nom] = () => {};
+    }
     const suivante = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (f) =>
       suivante((t) => {
