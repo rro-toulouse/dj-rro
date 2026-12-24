@@ -69,6 +69,7 @@ import { ERREUR_SANS_SORTIE, VeilleSortieSon } from "./sortie-son";
 import type { ActionsJeu, Ecran, VueDebug, VueJeu } from "./vue";
 import { unAvis, type Avis } from "./avis";
 import { Bibliotheque, ErreurQuota, type ExamenMix, type ResultatImport } from "../bibliotheque/bibliotheque";
+import { ErreurNavigateur, exigerNavigateur } from "../bibliotheque/navigateur";
 import { ErreurJoueur, texteErreur } from "../i18n/erreurs";
 import { lireConfiguration, type Configuration } from "../distribution/configuration";
 import { chargerManifeste, type MixLivre } from "../distribution/manifeste";
@@ -665,7 +666,7 @@ export class Jeu {
     } catch (e) {
       // Une configuration illisible sera relue au prochain essai.
       this.configuration = null;
-      this.erreur = e instanceof ErreurQuota ? e : new ErreurJoueur("erreurs.livre.nonTelecharge", { titre: livre.titre, cause: e });
+      this.erreur = e instanceof ErreurQuota || e instanceof ErreurNavigateur ? e : new ErreurJoueur("erreurs.livre.nonTelecharge", { titre: livre.titre, cause: e });
     } finally {
       this.telechargement = null;
       this.ecranBibliotheque.finTelechargement();
@@ -756,6 +757,8 @@ export class Jeu {
     this.avis = [];
     this.morceau = new ImportMorceau(this.outilsMorceau());
     try {
+      // Avant de télécharger le modèle de Séparation.
+      exigerNavigateur();
       const pret = await this.morceau.lancer(fichier);
       if (pret) {
         this.verifier(pret);

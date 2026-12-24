@@ -50,6 +50,7 @@ declare module "../types" {
       "mix.StemsDeDureesDifferentes": never;
       "mix.TempoIntrouvable": never;
       "mix.TexteNonUtf8": "fichier";
+      "navigateur.tropAncien": never;
       "partie.chartManquant": "difficulte" | "titre";
       "partie.scoreNonGarde": "cause";
       "playlist.lancement": "cause";
