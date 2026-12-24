@@ -5,8 +5,8 @@
   Euphoria, la jauge et le multiplicateur prennent sa couleur ; la jauge se vide au fil des temps, et un
   trait blanc sous un segment dit qu'il est gagné pour la suivante. Une Rewind Charge est un disque :
   éteint sans elle ; gagnée, il blanchit, fait deux tours à l'envers, puis recule d'un cran à chaque
-  temps. Sous le multiplicateur, le prochain se remplit, un barreau par Note ; plein, il monte prendre sa
-  place, et une série qui casse le vide en rouge. Quand une série casse, un rappel le remontre sous le jugement. En pause, les jauges, le Rewind et le
+  temps. À droite du multiplicateur, une jauge se remplit, un barreau par Note ; pleine, elle se vide
+  et le multiplicateur monte ; au plus haut, elle reste pleine, et une série qui casse la vide en rouge. Quand une série casse, un rappel le remontre sous le jugement. En pause, les jauges, le Rewind et le
   jugement laissent leur place aux mots du menu ; le reste passe sous son voile. Les textes viennent du catalogue
   `partie`, les nombres sont écrits dans la langue du joueur (PRD M18).
 -->
@@ -23,8 +23,8 @@
   /** Degrés par temps : le disque du HUD recule par crans, celui du rappel tourne sans s'arrêter. */
   const CRAN = -45;
   const CRAN_RAPPEL = -90;
-  /** Le chiffre n'occupe que le milieu de sa ligne : où finit sa Note `i`, en % depuis le bas. */
-  const hauteur = (i: number) => 10.5 + (83.5 / NOTES_PAR_PALIER) * i;
+  /** Le chiffre n'occupe que le milieu de sa ligne : où commence le barreau `i` de sa jauge, en % depuis le bas. */
+  const hauteur = (i: number) => 12 + (83.5 / NOTES_PAR_PALIER) * i;
   const x = (multiplicateur: number) => t("partie.multiplicateur.valeur", { multiplicateur });
   const RATES: Cle[] = ["partie.jugement.miss", "partie.jugement.stray", "partie.jugement.holdBroken"];
 </script>
@@ -48,27 +48,23 @@
       <span class="visuellement-cache">{t("partie.multiplicateur")}</span>
       <strong data-testid="multiplicateur">{x(vue.perte?.multiplicateur ?? vue.multiplicateur)}</strong>
     </div>
-    {#if vue.prochain}
-      {@const chiffre = x(vue.perte?.prochain ?? vue.prochain.multiplicateur)}
-      {@const niveau = vue.perte?.notes ?? vue.prochain.notes}
-      <div
-        class="prochain"
-        class:monte={vue.monte}
-        class:suspendue={vue.suspendue}
-        class:perdu={vue.perte}
-        data-testid="prochain-multiplicateur"
-        role="meter"
-        aria-label={t("partie.multiplicateur.prochain")}
-        aria-valuemin="0"
-        aria-valuemax={NOTES_PAR_PALIER}
-        aria-valuenow={vue.prochain.notes}
-      >
-        <b data-chiffre={chiffre} style:--vide={`${niveau > 0 ? 100 - hauteur(niveau) : 100}%`}>{chiffre}</b>
-        {#each { length: NOTES_PAR_PALIER }, i}
-          <i class="barreau" class:plein={i < niveau} style:bottom={`${hauteur(i) + 1.5}%`}></i>
-        {/each}
-      </div>
-    {/if}
+    {@const niveau = vue.perte?.notes ?? vue.notes}
+    <div
+      class="progression"
+      class:monte={vue.monte}
+      class:suspendue={vue.suspendue}
+      class:perdu={vue.perte}
+      data-testid="jauge-multiplicateur"
+      role="meter"
+      aria-label={t("partie.multiplicateur.progression")}
+      aria-valuemin="0"
+      aria-valuemax={NOTES_PAR_PALIER}
+      aria-valuenow={vue.notes}
+    >
+      {#each { length: NOTES_PAR_PALIER }, i}
+        <i class="barreau" class:plein={i < niveau} style:bottom={`${hauteur(i)}%`}></i>
+      {/each}
+    </div>
   {/key}
   <div class="rewind">
     {#each { length: vue.rewindMax }, i}
@@ -291,71 +287,55 @@
     font-size: 15vh;
     line-height: 1;
   }
-  .prochain {
+  /* À droite du chiffre, sur sa ligne. */
+  .progression {
+    --plein: #fff;
     right: calc(var(--bord) + 1vh);
-    top: 68vh;
-    padding-right: 5vh;
-    font-size: 15vh;
-    line-height: 1;
-    font-weight: 800;
+    top: 51vh;
+    width: 3vh;
+    height: 15vh;
   }
-  .prochain.suspendue {
+  .progression.suspendue {
     opacity: 0.4;
-  }
-  /* Le contour attend ; le même chiffre, plein, le recouvre depuis le bas. */
-  .prochain b {
-    position: relative;
-    display: block;
-    color: transparent;
-    -webkit-text-stroke: 0.28vh var(--retrait);
-    text-shadow: none;
-  }
-  .prochain b::after {
-    content: attr(data-chiffre);
-    position: absolute;
-    inset: 0;
-    color: #fff;
-    -webkit-text-stroke: 0;
-    clip-path: inset(var(--vide) 0 0 0);
   }
   .barreau {
     position: absolute;
     right: 0;
-    width: 3vh;
+    width: 100%;
     height: 7.4%;
     background: var(--filet);
     transform-origin: left;
   }
   .barreau.plein {
-    background: #fff;
+    background: var(--plein);
     animation: note 0.25s ease-out;
   }
-  .multiplicateur.monte {
-    animation: montee 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+  /* Un palier atteint : la jauge se montre pleine, puis se vide, pendant que le nouveau chiffre rebondit. */
+  .progression.monte .barreau:not(.plein) {
+    animation: vidange 0.35s ease-in;
   }
-  /* Le suivant paraît quand l'ancien a fini de monter. */
-  .prochain.monte {
-    animation: parait 0.2s 0.2s backwards;
+  .multiplicateur.monte {
+    animation: rebond 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   @keyframes note {
     from {
       transform: scaleX(1.4);
     }
   }
-  @keyframes montee {
+  @keyframes vidange {
     from {
-      transform: translateY(17vh);
+      background: var(--plein);
     }
   }
-  @keyframes parait {
+  @keyframes rebond {
     from {
-      opacity: 0;
+      transform: scale(1.2);
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .barreau.plein,
-    .multiplicateur.monte,
-    .prochain.monte {
+    .progression.monte .barreau:not(.plein),
+    .multiplicateur.monte {
       animation: none;
     }
   }
@@ -373,31 +353,33 @@
     color: var(--retrait);
   }
 
-  .en-pause :is(.jauge, .prochain, .rewind, .rappel),
+  .en-pause :is(.jauge, .progression, .rewind, .rappel),
   .jugement.en-pause {
     visibility: hidden;
     transition: none;
   }
 
   .en-euphoria .multiplicateur strong,
-  .en-euphoria .prochain b::after,
   .en-euphoria .jauge span {
     color: var(--euphoria);
   }
   .en-euphoria .segment {
     background: color-mix(in srgb, var(--euphoria) 30%, var(--filet));
   }
-  .en-euphoria .segment b,
-  .en-euphoria .barreau.plein {
+  .en-euphoria .segment b {
     background: var(--euphoria);
   }
+  .en-euphoria .progression {
+    --plein: var(--euphoria);
+  }
   /* Après l'Euphoria : une perte est rouge, même pendant elle. */
-  .hud .multiplicateur.perdu strong,
-  .hud .prochain.perdu b::after {
+  .hud .multiplicateur.perdu strong {
     color: var(--danger);
   }
-  .hud .prochain.perdu .barreau.plein {
-    background: var(--danger);
+  .hud .progression.perdu {
+    --plein: var(--danger);
+  }
+  .hud .progression.perdu .barreau.plein {
     animation: none;
   }
 </style>

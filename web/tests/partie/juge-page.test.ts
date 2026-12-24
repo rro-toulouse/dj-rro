@@ -107,14 +107,14 @@ describe("JugePage", () => {
       const { etat, resultats } = juge.juger(events([F.EVT_BUTTON_DOWN, lane, start], [F.EVT_BUTTON_UP, lane, start + 100]), 2, start + 100);
       hud.maj(resultats, etat);
       const vue = hud.vue();
-      // Le multiplicateur du Judge monte à la Note qui remplit la jauge, et seulement à elle, à la valeur annoncée.
-      const pleine = annonce.prochain?.notes === 7;
-      expect(etat.multiplier).toBe(pleine ? annonce.prochain!.multiplicateur : annonce.multiplicateur);
+      // Le multiplicateur du Judge monte à la Note qui remplit la jauge, et seulement à elle.
+      const pleine = annonce.notes === 7;
+      expect(etat.multiplier).toBe(annonce.multiplicateur + (pleine ? 1 : 0));
       if (pleine) montees.push(etat.streak);
       annonce = vue;
     }
     expect(montees).toEqual([8, 16, 24]);
-    expect(annonce).toMatchObject({ serie: 30, prochain: null });
+    expect(annonce).toMatchObject({ serie: 30, multiplicateur: 4, notes: 8 });
   });
 
   it("juge plusieurs fois de suite, même si la mémoire du WASM grandit entre deux appels", () => {
