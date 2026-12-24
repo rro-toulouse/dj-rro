@@ -5,7 +5,8 @@
   Euphoria, la jauge et le multiplicateur prennent sa couleur ; la jauge se vide au fil des temps, et un
   trait blanc sous un segment dit qu'il est gagné pour la suivante. Une Rewind Charge est un disque :
   éteint sans elle ; gagnée, il blanchit, fait deux tours à l'envers, puis recule d'un cran à chaque
-  temps. Quand une série casse, un rappel le remontre sous le jugement. En pause, la jauge, le Rewind et le
+  temps. Sous le multiplicateur, le prochain se remplit, un barreau par Note ; plein, il monte prendre sa
+  place, et une série qui casse le vide en rouge. Quand une série casse, un rappel le remontre sous le jugement. En pause, les jauges, le Rewind et le
   jugement laissent leur place aux mots du menu ; le reste passe sous son voile. Les textes viennent du catalogue
   `partie`, les nombres sont écrits dans la langue du joueur (PRD M18).
 -->
@@ -13,7 +14,7 @@
   import { langue, t } from "../../i18n/i18n.svelte";
   import { nombre } from "../../i18n/traduire";
   import type { Cle } from "../../i18n/types";
-  import type { VueHud } from "../hud";
+  import { NOTES_PAR_PALIER, type VueHud } from "../hud";
   import "./signal.css";
 
   /** `total` : le total de la Playlist, score de la Partie en cours compris ; `null` hors d'une Playlist. */
@@ -22,6 +23,9 @@
   /** Degrés par temps : le disque du HUD recule par crans, celui du rappel tourne sans s'arrêter. */
   const CRAN = -45;
   const CRAN_RAPPEL = -90;
+  /** Le chiffre n'occupe que le milieu de sa ligne : où finit sa Note `i`, en % depuis le bas. */
+  const hauteur = (i: number) => 10.5 + (83.5 / NOTES_PAR_PALIER) * i;
+  const x = (multiplicateur: number) => t("partie.multiplicateur.valeur", { multiplicateur });
   const RATES: Cle[] = ["partie.jugement.miss", "partie.jugement.stray", "partie.jugement.holdBroken"];
 </script>
 
@@ -39,10 +43,33 @@
     <div class="total"><span>{t("partie.total")}</span> <strong data-testid="total">{n(total)}</strong></div>
   {/if}
   <div class="serie"><span>{t("partie.serie")}</span><strong data-testid="serie">{n(vue.serie)}</strong></div>
-  <div class="multiplicateur">
-    <span class="visuellement-cache">{t("partie.multiplicateur")}</span>
-    <strong data-testid="multiplicateur">{t("partie.multiplicateur.valeur", { multiplicateur: vue.multiplicateur })}</strong>
-  </div>
+  {#key vue.palier}
+    <div class="multiplicateur" class:monte={vue.monte} class:perdu={vue.perte?.multiplicateur}>
+      <span class="visuellement-cache">{t("partie.multiplicateur")}</span>
+      <strong data-testid="multiplicateur">{x(vue.perte?.multiplicateur ?? vue.multiplicateur)}</strong>
+    </div>
+    {#if vue.prochain}
+      {@const chiffre = x(vue.perte?.prochain ?? vue.prochain.multiplicateur)}
+      {@const niveau = vue.perte?.notes ?? vue.prochain.notes}
+      <div
+        class="prochain"
+        class:monte={vue.monte}
+        class:suspendue={vue.suspendue}
+        class:perdu={vue.perte}
+        data-testid="prochain-multiplicateur"
+        role="meter"
+        aria-label={t("partie.multiplicateur.prochain")}
+        aria-valuemin="0"
+        aria-valuemax={NOTES_PAR_PALIER}
+        aria-valuenow={vue.prochain.notes}
+      >
+        <b data-chiffre={chiffre} style:--vide={`${niveau > 0 ? 100 - hauteur(niveau) : 100}%`}>{chiffre}</b>
+        {#each { length: NOTES_PAR_PALIER }, i}
+          <i class="barreau" class:plein={i < niveau} style:bottom={`${hauteur(i) + 1.5}%`}></i>
+        {/each}
+      </div>
+    {/if}
+  {/key}
   <div class="rewind">
     {#each { length: vue.rewindMax }, i}
       <i class="charge" class:pleine={i < vue.rewind} aria-hidden="true">{@render disque(CRAN * vue.crans)}</i>
@@ -257,12 +284,80 @@
     }
   }
   .multiplicateur {
-    right: calc(var(--bord) + 3vh);
-    top: 62vh;
+    right: calc(var(--bord) + 6vh);
+    top: 51vh;
   }
   .multiplicateur strong {
     font-size: 15vh;
     line-height: 1;
+  }
+  .prochain {
+    right: calc(var(--bord) + 1vh);
+    top: 68vh;
+    padding-right: 5vh;
+    font-size: 15vh;
+    line-height: 1;
+    font-weight: 800;
+  }
+  .prochain.suspendue {
+    opacity: 0.4;
+  }
+  /* Le contour attend ; le même chiffre, plein, le recouvre depuis le bas. */
+  .prochain b {
+    position: relative;
+    display: block;
+    color: transparent;
+    -webkit-text-stroke: 0.28vh var(--retrait);
+    text-shadow: none;
+  }
+  .prochain b::after {
+    content: attr(data-chiffre);
+    position: absolute;
+    inset: 0;
+    color: #fff;
+    -webkit-text-stroke: 0;
+    clip-path: inset(var(--vide) 0 0 0);
+  }
+  .barreau {
+    position: absolute;
+    right: 0;
+    width: 3vh;
+    height: 7.4%;
+    background: var(--filet);
+    transform-origin: left;
+  }
+  .barreau.plein {
+    background: #fff;
+    animation: note 0.25s ease-out;
+  }
+  .multiplicateur.monte {
+    animation: montee 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  /* Le suivant paraît quand l'ancien a fini de monter. */
+  .prochain.monte {
+    animation: parait 0.2s 0.2s backwards;
+  }
+  @keyframes note {
+    from {
+      transform: scaleX(1.4);
+    }
+  }
+  @keyframes montee {
+    from {
+      transform: translateY(17vh);
+    }
+  }
+  @keyframes parait {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .barreau.plein,
+    .multiplicateur.monte,
+    .prochain.monte {
+      animation: none;
+    }
   }
   .jugement {
     left: var(--bord);
@@ -278,20 +373,31 @@
     color: var(--retrait);
   }
 
-  .en-pause :is(.jauge, .rewind, .rappel),
+  .en-pause :is(.jauge, .prochain, .rewind, .rappel),
   .jugement.en-pause {
     visibility: hidden;
     transition: none;
   }
 
   .en-euphoria .multiplicateur strong,
+  .en-euphoria .prochain b::after,
   .en-euphoria .jauge span {
     color: var(--euphoria);
   }
   .en-euphoria .segment {
     background: color-mix(in srgb, var(--euphoria) 30%, var(--filet));
   }
-  .en-euphoria .segment b {
+  .en-euphoria .segment b,
+  .en-euphoria .barreau.plein {
     background: var(--euphoria);
+  }
+  /* Après l'Euphoria : une perte est rouge, même pendant elle. */
+  .hud .multiplicateur.perdu strong,
+  .hud .prochain.perdu b::after {
+    color: var(--danger);
+  }
+  .hud .prochain.perdu .barreau.plein {
+    background: var(--danger);
+    animation: none;
   }
 </style>

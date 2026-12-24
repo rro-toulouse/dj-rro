@@ -2,6 +2,7 @@
   "score": "Score",
   "serie": "Série",
   "multiplicateur": "Multiplicateur",
+  "multiplicateur.prochain": "Prochain multiplicateur",
   "multiplicateur.valeur": "x{multiplicateur}",
   "rewind": "Rewind",
   "euphoria": "Euphoria",

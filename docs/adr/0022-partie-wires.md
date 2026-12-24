@@ -8,7 +8,7 @@ The menus are "the Signal" (ADR 0021): three waves on black, one per Lane. A Per
 - **Signal**: its waves stay on the horizon during the Performance.
 - **Beats**: faint lines across the Highway come towards the player.
 - **Start**: the waves align during the 2 s of the Pre-roll, without delaying the Mix, and early enough to read the first Note. There is no alignment on a restart, nor in a Playlist, whose Countdown is read in front of the Highway.
-- **HUD**: in scope, in the type of the menus. The Euphoria gauge shows the Judge's three segments, then drains with the beats left while Euphoria is on (amended on 2026-12-23), and the Rewind Charge is a record that turns white when it is earned, then steps backwards on each beat; a reminder shows under the judgement for 3 s when a streak breaks with a charge ready (amended on 2026-12-23).
+- **HUD**: in scope, in the type of the menus. The Euphoria gauge shows the Judge's three segments, then drains with the beats left while Euphoria is on (amended on 2026-12-23), and the Rewind Charge is a record that turns white when it is earned, then steps backwards on each beat; a reminder shows under the judgement for 3 s when a streak breaks with a charge ready (amended on 2026-12-23). Under the Multiplier, the next one fills up with each hit Note, with one rung per Note beside it; full, it rises and takes the place of the current one. It shows its real value when the Multiplier is doubled, is dimmed during the passage replayed after a Rewind, disappears at the highest Multiplier, and drains in red when the Streak breaks (amended on 2026-12-24).
 
 **Euphoria**: a light filter in the `Euphoria` colour of the Theme.
 - It opens as a ring from the Hit Line in under a second, and closes back to it.
@@ -28,7 +28,7 @@ The menus are "the Signal" (ADR 0021): three waves on black, one per Lane. A Per
 
 **Going back up** (amended on 2026-12-23): after a finished Performance with no slow measurement, the game goes back up one step, never during a Performance. If the step just regained is lost again during the next Performance, it stops going up until the page reloads, so that the image does not oscillate. A Performance that is still too slow at the bottom of the scale has nothing left to drop, but does not go up either. With a forced Sharpness, only the effects come back. The step reached is kept from one visit to the next in `localStorage`, outside the save export (ADR 0017); an unreadable value starts from the top. The demonstration and the `nettete` URL setting neither read nor write it.
 
-**`prefers-reduced-motion`**: no shockwave, glitch, chromatic aberration, camera roll or animated alignment. Vibration and particles are reduced, and the Euphoria filter fades in. The hit flashes stay: they inform the player.
+**`prefers-reduced-motion`**: no shockwave, glitch, chromatic aberration, camera roll or animated alignment. Vibration and particles are reduced, and the Euphoria filter fades in. The gauge of the next Multiplier keeps its fill and its colours, without the rise nor the bounce of its rungs (amended on 2026-12-24). The hit flashes stay: they inform the player.
 
 **Rejected alternatives**:
 - **B the Braid**: ribbons of filaments that untangle in front of the player. Distant Notes read later.
