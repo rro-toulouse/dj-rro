@@ -336,7 +336,7 @@ The Judge (`rro-judge`) is a pure crate: no I/O, no clock, no network. Positions
 
 - **Points**: 100 per Perfect, 50 per Good, and 25 per Beat Grid beat for each held Note in progress, all multiplied.
 - **Multiplier**: ×1, then ×2, ×3 and ×4 from streaks of 8, 16 and 24 hit Notes; doubled during Euphoria or during the replayed passage after a Rewind (not cumulative). It already counts the Note that just extended the streak.
-- **Streak**: reset by a Miss or a stray press.
+- **Streak**: reset by a Miss or a stray press, except during the replayed passage (10.5).
 
 ### 10.4 Euphoria
 
@@ -348,7 +348,7 @@ The Judge (`rro-judge`) is a pure crate: no I/O, no clock, no network. Positions
 
 - **Charge**: at most one, earned by a streak of hit Notes: 20 on Beginner, 40 on Easy and Medium, 50 on Hard, 60 on Expert. A Miss or a stray press resets the count.
 - **Gesture**: with a charge, `RewindGesture` spends it and asks for `TriggerRewind`.
-- **Replay**: on `RewindDone`, the Notes from the Checkpoint on can be judged again. Up to the position of the gesture, the replayed passage scores double and its Notes do not affect the streak.
+- **Replay**: on `RewindDone`, the Notes from the Checkpoint on can be judged again. Up to the position of the gesture, the replayed passage scores double, and nothing in it affects the streak nor the count towards the next charge: no hit Note, no Miss, no stray press.
 
 ## 11. Tests and oracles
 
