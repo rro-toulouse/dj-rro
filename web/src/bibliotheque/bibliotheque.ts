@@ -479,7 +479,7 @@ export class Bibliotheque {
     await supprimer(await this.opfs.getDirectoryHandle(MIXES, { create: true }), empreinte);
   }
 
-  /** Les fichiers du Mix importé `empreinte`, par chemin relatif, pour `preparerMix`. */
+  /** Les fichiers du Mix importé `empreinte`, par chemin relatif, pour `lireMix`. */
   async fichiers(empreinte: string): Promise<Map<string, Blob>> {
     const mixes = await this.opfs.getDirectoryHandle(MIXES);
     return lire(await mixes.getDirectoryHandle(empreinte));

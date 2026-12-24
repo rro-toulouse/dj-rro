@@ -1,7 +1,6 @@
 // L'enchaînement des Parties d'une Playlist (PRD M17, ticket 7) : une Partie par Mix, dans l'ordre,
-// à la Difficulté choisie au lancement. À la fin de chacune, l'écran de transition annonce le Mix
-// suivant, avec le score du Mix fini et le cumul, pendant que la Partie suivante se charge ; elle part
-// d'elle-même. Après la dernière, le récapitulatif montre le total et le score de chaque Mix, puis une
+// à la Difficulté choisie au lancement. À la fin de chacune, la suivante part aussitôt, sans écran entre
+// les deux. Après la dernière, le récapitulatif montre le total et le score de chaque Mix, puis une
 // page par Mix. Chaque Partie reste une Partie ordinaire : le jeu garde son score. Le Passage de
 // Playlist n'existe que si toutes les Parties sont finies.
 
@@ -31,13 +30,6 @@ export interface VueRecapitulatif {
 
 export interface VueEnchainement {
   nom: string;
-  /** « 2 / 3 » : la Partie en cours sur le nombre de Parties. */
-  rang: string;
-  /** Le Mix de la Partie en cours, ou qui se charge. */
-  titre: string;
-  artiste: string;
-  /** Le score de la dernière Partie finie, `null` avant. */
-  dernier: number | null;
   /** La somme des scores des Parties finies. */
   cumul: number;
   recapitulatif: VueRecapitulatif | null;
@@ -55,6 +47,11 @@ export class EnchainementPlaylist {
   /** La Partie en cours. */
   get partie(): DemandePartie {
     return this.lancement.parties[this.index];
+  }
+
+  /** La Partie d'après celle en cours, à préparer d'avance ; `null` s'il n'y en a pas. */
+  get prochaine(): DemandePartie | null {
+    return this.lancement.parties[this.index + 1] ?? null;
   }
 
   private get terminee(): boolean {
@@ -122,13 +119,8 @@ export class EnchainementPlaylist {
   }
 
   vue(): VueEnchainement {
-    const { titre, artiste } = this.partie;
     return {
       nom: this.lancement.nom,
-      rang: this.rang(this.index),
-      titre,
-      artiste,
-      dernier: this.finies.at(-1)?.bilan.score ?? null,
       cumul: this.cumul,
       recapitulatif: this.terminee ? this.recapitulatif() : null,
     };

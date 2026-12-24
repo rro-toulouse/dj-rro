@@ -6,6 +6,7 @@ import {
   type AudioDecode,
   difficultesDisponibles,
   type MessageChargement,
+  lireMix,
   preparerMix,
 } from "../src/moteur/chargement";
 import * as F from "../src/moteur/format";
@@ -49,7 +50,7 @@ describe("preparerMix", () => {
   it("range chaque fichier du Mix dans son slot, avec le Chart de la Difficulté", async () => {
     const { decoder, decodes, canaux } = fauxDecodeur();
 
-    const { message, enveloppes } = await preparerMix(dossier(), 5, decoder);
+    const { message, enveloppes } = preparerMix(await lireMix(dossier(), 5, decoder));
     expect(Object.keys(enveloppes)).toEqual(["green", "blue", "red"]);
 
     expect(message.difficulte).toBe(5);
@@ -78,18 +79,18 @@ describe("preparerMix", () => {
       ["blue.opus", texte("blue")],
       ["red.opus", texte("red")],
     ]);
-    const { message } = await preparerMix(opus, 0, fauxDecodeur().decoder);
+    const { message } = preparerMix(await lireMix(opus, 0, fauxDecodeur().decoder));
     expect(message.audios.map((a) => a.slot).sort()).toEqual([F.SLOT_GREEN, F.SLOT_BLUE, F.SLOT_RED]);
   });
 
   it("sans Difficulté, ne transmet aucun Chart", async () => {
-    const { message } = await preparerMix(dossier(), 0, fauxDecodeur().decoder);
+    const { message } = preparerMix(await lireMix(dossier(), 0, fauxDecodeur().decoder));
 
     expect(textes(message)).toEqual([[F.SLOT_MIX_JSON, '{"format": 1}']]);
   });
 
   it("liste pour le transfert chaque tampon du message", async () => {
-    const { message, transfert } = await preparerMix(dossier(), 2, fauxDecodeur().decoder);
+    const { message, transfert } = preparerMix(await lireMix(dossier(), 2, fauxDecodeur().decoder));
 
     const attendus = [
       ...message.fichiers.map((f) => f.octets),

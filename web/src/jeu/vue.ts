@@ -18,7 +18,7 @@ export type VueMixJson = ExamenMix;
 
 /** `titre` : l'écran titre ; `menu` : l'écran de Bibliothèque, le choix du Mix ; `reglages` : l'écran des réglages ; `playlists` : l'écran des
  * Playlists ; `chargement` : le Mix se charge ; `partie` : le HUD (et la pause) ; `transition` : entre deux
- * Parties d'une Playlist, la suivante se charge ; `fin` : l'écran de fin, ou le récapitulatif d'une Playlist. */
+ * Parties d'une Playlist, la dernière image du Highway et le HUD restent le temps de passer à la suivante ; `fin` : l'écran de fin, ou le récapitulatif d'une Playlist. */
 export type Ecran = "titre" | "menu" | "reglages" | "playlists" | "chargement" | "partie" | "transition" | "fin";
 
 /** L'overlay de debug : temps de frame et Engine Events jetés, en texte. */

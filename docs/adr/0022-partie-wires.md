@@ -7,7 +7,7 @@ The menus are "the Signal" (ADR 0021): three waves on black, one per Lane. A Per
 - **Hit Line**: a white line and the three rings of the logo on each Wire. The Crossfader marker is a small white bar on its own rail, in front of the Hit Line: on the line, it hid the ring and the Note at the moment to play it (amended on 2026-12-23).
 - **Signal**: its waves stay on the horizon during the Performance.
 - **Beats**: faint lines across the Highway come towards the player.
-- **Start**: the waves align during the 2 s of the Pre-roll, without delaying the Mix, and early enough to read the first Note. There is no alignment on a restart.
+- **Start**: the waves align during the 2 s of the Pre-roll, without delaying the Mix, and early enough to read the first Note. There is no alignment on a restart, nor in a Playlist, whose Countdown is read in front of the Highway.
 - **HUD**: in scope, in the type of the menus. The Euphoria gauge shows the Judge's three segments, then drains with the beats left while Euphoria is on (amended on 2026-12-23), and the Rewind Charge is a record that turns white when it is earned, then steps backwards on each beat; a reminder shows under the judgement for 3 s when a streak breaks with a charge ready (amended on 2026-12-23).
 
 **Euphoria**: a light filter in the `Euphoria` colour of the Theme.

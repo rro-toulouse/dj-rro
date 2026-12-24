@@ -63,18 +63,17 @@ function slotAudio(chemin: string): number | undefined {
 }
 
 /**
- * Prépare le Mix dont `fichiers` donne les fichiers, par chemin relatif au dossier du Mix : lit
+ * Lit le Mix dont `fichiers` donne les fichiers, par chemin relatif au dossier du Mix : lit
  * `mix.json` et le Chart de `difficulte`, décode les Stems et les samples. Les autres fichiers
  * sont ignorés. Les règles du Mix (fichiers manquants, durées des Stems…) sont vérifiées en Rust.
  *
- * Renvoie le message et ses tampons, à transférer au worklet sans copie, et les enveloppes des Stems
- * (ADR 0022), calculées avant le transfert.
+ * Le décodage se fait hors du thread principal : un Mix peut se lire d'avance pendant une Partie.
  */
-export async function preparerMix(
+export async function lireMix(
   fichiers: Map<string, Blob>,
   difficulte: number,
   decoder: Decodeur,
-): Promise<{ message: MessageChargement; transfert: ArrayBuffer[]; enveloppes: Enveloppes }> {
+): Promise<MessageChargement> {
   const textes: [string, number][] = [["mix.json", F.SLOT_MIX_JSON]];
   if (difficulte > 0) {
     textes.push([chart(difficulte), F.SLOT_CHART]);
@@ -101,11 +100,16 @@ export async function preparerMix(
         ),
     ];
   });
-  const message: MessageChargement = {
+  return {
     difficulte,
     fichiers: await Promise.all(lectures),
     audios: await Promise.all(decodages),
   };
+}
+
+/** Un Mix prêt pour le worklet : le message, ses tampons, à transférer sans copie, et les enveloppes des
+ * Stems (ADR 0022), calculées avant le transfert. */
+export function preparerMix(message: MessageChargement): { message: MessageChargement; transfert: ArrayBuffer[]; enveloppes: Enveloppes } {
   const transfert = [
     ...message.fichiers.map((f) => f.octets),
     ...message.audios.flatMap((a) => a.canaux.map((c) => c.buffer as ArrayBuffer)),

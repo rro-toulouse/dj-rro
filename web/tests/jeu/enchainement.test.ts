@@ -1,5 +1,5 @@
 // L'enchaînement des Parties d'une Playlist (PRD M17, ticket 7) : la Partie en cours, le cumul des
-// scores des Parties finies, ce que montre l'écran entre deux Parties, le récapitulatif page par page,
+// scores des Parties finies, la Partie à préparer d'avance, le récapitulatif page par page,
 // et le Passage de Playlist, seulement quand toutes sont finies.
 
 import { describe, expect, it } from "vitest";
@@ -37,17 +37,17 @@ describe("EnchainementPlaylist", () => {
   it("commence par la première Partie, sans cumul", () => {
     const e = new EnchainementPlaylist(LANCEMENT);
     expect(e.partie).toEqual(partie("a"));
-    expect(e.vue()).toEqual({ nom: "Soirée", rang: "1 / 3", titre: "A", artiste: "artiste a", dernier: null, cumul: 0, recapitulatif: null });
+    expect(e.vue()).toEqual({ nom: "Soirée", cumul: 0, recapitulatif: null });
   });
 
-  it("passe à la suivante, avec le score de la Partie finie et le cumul", () => {
+  it("passe à la suivante, avec le cumul", () => {
     const e = new EnchainementPlaylist(LANCEMENT);
     e.finie(finie("p1", 100));
     expect(e.suivante()).toEqual(partie("b"));
-    expect(e.vue()).toEqual({ nom: "Soirée", rang: "2 / 3", titre: "B", artiste: "artiste b", dernier: 100, cumul: 100, recapitulatif: null });
+    expect(e.vue()).toEqual({ nom: "Soirée", cumul: 100, recapitulatif: null });
     e.finie(finie("p2", 0));
     e.suivante();
-    expect(e.vue()).toMatchObject({ rang: "3 / 3", dernier: 0, cumul: 100 });
+    expect(e.vue()).toMatchObject({ cumul: 100 });
     e.finie(finie("p3", 250));
     expect(e.suivante()).toBeNull();
     expect(e.vue().cumul).toBe(350);
@@ -57,6 +57,13 @@ describe("EnchainementPlaylist", () => {
     const e = new EnchainementPlaylist(LANCEMENT);
     expect(e.suivante()).toBeNull();
     expect(e.partie).toEqual(partie("a"));
+  });
+
+  it("donne d'avance la Partie à préparer, sans y passer", () => {
+    const e = new EnchainementPlaylist(LANCEMENT);
+    expect(e.prochaine).toEqual(partie("b"));
+    expect(e.partie).toEqual(partie("a"));
+    expect(toutesFinies().prochaine).toBeNull();
   });
 
   it("ne compte qu'une fois une Partie finie", () => {

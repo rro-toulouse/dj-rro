@@ -2,8 +2,8 @@
 // sert sous /content-test/ (Judge Taps : Easy et Expert ; Effets : Expert seul). CA-4 : une Playlist
 // de trois Mix (un Mix y figure deux fois) se joue d'affilée, à une seule Difficulté, celle que tous
 // ses Mix possèdent, avec un score total. Les Mix livrés se téléchargent avant la première Partie ;
-// entre deux Parties, l'écran de transition montre le score et le cumul, puis la suivante part
-// d'elle-même, après un décompte. Le récapitulatif montre le total, puis chaque Mix. Le Passage de
+// à la fin d'une Partie, la suivante part d'elle-même, sans écran entre les deux, avec un
+// décompte. Le récapitulatif montre le total, puis chaque Mix. Le Passage de
 // Playlist est enregistré avec ses trois Parties, et l'écran de la Playlist affiche le meilleur total.
 //
 // Les Parties de Judge Taps sont jouées par le script de la Partie golden `taps`, recalé par le
@@ -55,22 +55,24 @@ async function jouer(page: Page, script: number[] | null): Promise<void> {
   }
 }
 
-/** Attend la transition vers la Partie `rang` ; rend le score de celle qui vient de finir. */
-async function transition(page: Page, rang: string, titre: string): Promise<number> {
-  await expect(page.getByTestId("transition")).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId("playlist-rang")).toHaveText(rang);
-  await expect(page.getByTestId("transition-titre")).toHaveText(titre);
-  return nombre(page, "transition-score");
+/** Attend que la Playlist passe à la Partie suivante, la `rang`-ième : son décompte commence. */
+async function suivante(page: Page, rang: number): Promise<void> {
+  await expect.poll(async () => (await decompte(page)).filter((c) => c.chiffre === "3").length, { timeout: 60_000 }).toBe(rang);
 }
 
-/** Note dans `window.chiffres` les chiffres du décompte, avec l'instant de leur arrivée. */
+/** Note dans `window.chiffres` les chiffres du décompte, avec l'instant de leur arrivée, et
+ * dans `window.sansHud` si le HUD a quitté l'écran entre la première Partie et le récapitulatif. */
 async function noterLeDecompte(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const chiffres: { chiffre: string; a: number }[] = ((window as unknown as { chiffres: unknown }).chiffres = []);
     let dernier = "";
     const lire = (): void => {
-      const chiffre = document.querySelector("[data-testid=decompte]")?.textContent?.trim() ?? "";
+      const element = document.querySelector("[data-testid=decompte]");
+      const chiffre = element?.textContent?.trim() ?? "";
       if (chiffre !== dernier && chiffre) chiffres.push({ chiffre, a: performance.now() });
+      if (chiffres.length > 0 && !document.querySelector("[data-testid=hud], [data-testid=recapitulatif], [data-testid=playlist]")) {
+        (window as unknown as { sansHud: boolean }).sansHud = true;
+      }
       dernier = chiffre;
       requestAnimationFrame(lire);
     };
@@ -108,15 +110,12 @@ test("CA-4 : une Playlist de trois Mix se joue d'affilée, à une seule Difficul
   // Lancement : les Mix livrés se téléchargent d'abord.
   await page.getByRole("button", { name: "Lancer" }).click();
   await jouer(page, TAPS);
-  const premier = await transition(page, "2 / 3", "Effets");
-  expect(premier).toBeGreaterThan(0);
-  await expect(page.getByTestId("playlist-cumul")).toHaveText(ecrit(premier));
-
   // Les suivantes partent sans rien valider ; le HUD montre le total.
-  await jouer(page, null);
-  await expect(page.getByTestId("total")).toHaveText(ecrit(premier + (await nombre(page, "score"))));
-  const deuxieme = await transition(page, "3 / 3", "Judge Taps");
-  await expect(page.getByTestId("playlist-cumul")).toHaveText(ecrit(premier + deuxieme));
+  await suivante(page, 2);
+  const premier = await nombre(page, "total");
+  expect(premier).toBeGreaterThan(0);
+  await suivante(page, 3);
+  const deuxieme = (await nombre(page, "total")) - premier;
   await jouer(page, TAPS);
 
   // Le récapitulatif : le total, puis une page par Mix.
@@ -142,6 +141,8 @@ test("CA-4 : une Playlist de trois Mix se joue d'affilée, à une seule Difficul
   // la seconde exacte est vérifiée par decompte.test.ts.
   const chiffres = await decompte(page);
   expect(chiffres.map((c) => c.chiffre).join("")).toBe("321321321");
+  // Jamais d'écran entre deux Mix.
+  expect(await page.evaluate(() => (window as unknown as { sansHud?: boolean }).sansHud ?? false)).toBe(false);
   const ecarts = [1, 2, 4, 5, 7, 8].map((i) => Math.round(chiffres[i].a - chiffres[i - 1].a));
   expect(ecarts.filter((ecart) => ecart < 300 || ecart > 3_000), `écarts : ${ecarts.join(", ")} ms`).toEqual([]);
 
@@ -159,6 +160,7 @@ test("CA-4 : une Playlist de trois Mix se joue d'affilée, à une seule Difficul
 test("un abandon ne laisse que les Parties finies, sans Passage", async ({ page }) => {
   test.setTimeout(180_000);
   const erreurs = erreursDe(page);
+  await noterLeDecompte(page);
   // Netteté basse : sans carte graphique, la haute ralentit trop une Partie jouée en temps réel.
   await page.goto("/?test&contenu=/content-test/&nettete=basse");
   await page.waitForFunction(() => window.rroJeu !== undefined, undefined, { timeout: 60_000 });
@@ -176,8 +178,7 @@ test("un abandon ne laisse que les Parties finies, sans Passage", async ({ page 
   await page.getByTestId("difficulte-playlist").getByRole("radio", { name: /^Expert/ }).click();
   await page.getByRole("button", { name: "Lancer" }).click();
   await jouer(page, TAPS);
-  await transition(page, "2 / 2", "Judge Taps");
-  await expect(page.getByTestId("hud")).toBeVisible({ timeout: 60_000 });
+  await suivante(page, 2);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Quitter" }).click();
   await expect(page.getByRole("button", { name: "Lancer" })).toBeVisible();
@@ -187,9 +188,10 @@ test("un abandon ne laisse que les Parties finies, sans Passage", async ({ page 
   expect(erreurs).toEqual([]);
 });
 
-test("dans un onglet caché pendant la transition, la Partie suivante attend le joueur en pause", async ({ page }) => {
+test("dans un onglet caché entre deux Mix, la Partie suivante attend le joueur en pause", async ({ page }) => {
   test.setTimeout(180_000);
   const erreurs = erreursDe(page);
+  await noterLeDecompte(page);
   await page.addInitScript(() => {
     Object.defineProperty(document, "hidden", { get: () => (window as unknown as { cache?: boolean }).cache ?? false });
   });
@@ -204,8 +206,8 @@ test("dans un onglet caché pendant la transition, la Partie suivante attend le 
     await page.getByRole("button", { name: "Ajouter" }).click();
   }
   await page.getByRole("button", { name: "Lancer" }).click();
-  await jouer(page, null);
-  await transition(page, "2 / 2", "Judge Taps");
+  // Le premier décompte passé, l'onglet se cache sans événement : la Partie en cours continue.
+  await suivante(page, 1);
   await page.evaluate(() => ((window as unknown as { cache: boolean }).cache = true));
   await expect(page.getByTestId("pause")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("decompte")).toHaveCount(0);
