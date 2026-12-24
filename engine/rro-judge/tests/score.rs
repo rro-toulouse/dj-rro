@@ -398,6 +398,41 @@ fn le_passage_rejoue_compte_double_sans_toucher_a_la_serie() {
 }
 
 #[test]
+fn un_appui_en_trop_pendant_le_passage_rejoue_ne_touche_pas_a_la_serie() {
+    let mut judge = judge_beginner(50);
+    // 25 Notes : une charge, et 5 Notes déjà comptées vers la suivante.
+    judge.update(
+        &concat(&frapper(1, 25), &[geste(25 * T + 100)]),
+        25 * T + 100,
+    );
+    judge.take_commands();
+    let serie = judge.streak();
+
+    let resultats = judge.update(
+        &[
+            rewind_fait(24 * T - 1_000),
+            down(Lane::Red, 24 * T + 10_000),
+        ],
+        24 * T + 10_000,
+    );
+
+    assert!(judge.replaying());
+    assert!(resultats.iter().any(|r| r.kind == JudgeResultKind::Stray));
+    assert_eq!(judge.streak(), serie);
+
+    // Le compte vers la prochaine charge non plus : 15 Notes de plus la donnent.
+    judge.update(&frapper(25, 15), 39 * T);
+    assert!(!judge.replaying());
+    assert_eq!(judge.rewind_charges(), 0);
+    judge.update(&frapper(40, 1), 40 * T);
+    assert_eq!(judge.rewind_charges(), 1);
+
+    // Le passage rejoué fini, un appui en trop casse de nouveau la série.
+    judge.update(&[down(Lane::Red, 40 * T + 10_000)], 40 * T + 10_000);
+    assert_eq!(judge.streak(), 0);
+}
+
+#[test]
 fn euphoria_et_passage_rejoue_ne_se_cumulent_pas() {
     let mut judge = judge_beginner(30);
     let partie = concat(

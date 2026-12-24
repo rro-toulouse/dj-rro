@@ -221,8 +221,11 @@ impl Judge {
                 s.phrase_clean = false;
             }
             JudgeResultKind::Stray => {
-                self.score.streak = 0;
-                self.score.rewind_progress = 0;
+                let s = &mut self.score;
+                if !s.replaying {
+                    s.streak = 0;
+                    s.rewind_progress = 0;
+                }
             }
             JudgeResultKind::HoldComplete | JudgeResultKind::HoldBroken => {}
         }
