@@ -10,4 +10,4 @@ The server only listens on `127.0.0.1`. It writes to `engine/tests/hardware/ps3/
 
 Each line of a capture is an input report, without a report identifier: `{"t_us": <µs since the start>, "data": "<bytes in hex>"}`.
 
-`node --test prototypes/ps3-webhid/rapport.test.js` checks the layout, taken from [PlasticBand](https://github.com/TheNathannator/PlasticBand/blob/main/Docs/Instruments/Turntable/PS3.md), on hand-made reports: only the captures can confirm it.
+`node --test prototypes/ps3-webhid/rapport.test.js` checks the layout, taken from PlasticBand (`Docs/Instruments/Turntable/PS3.md`), on hand-made reports: only the captures can confirm it.

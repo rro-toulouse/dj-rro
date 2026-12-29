@@ -14,7 +14,7 @@ Trials run on 2026-12-29 with `prototypes/ps3-webhid/` (ADR 0018), on Windows 11
 
 ## Report
 
-27 bytes, no report identifier. The layout is the one documented by [PlasticBand](https://github.com/TheNathannator/PlasticBand/blob/main/Docs/Instruments/Turntable/PS3.md).
+27 bytes, no report identifier. The layout is the one documented by PlasticBand (`Docs/Instruments/Turntable/PS3.md`).
 
 | Bytes | Content | Seen in the captures |
 |---|---|---|
