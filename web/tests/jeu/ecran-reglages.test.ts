@@ -183,12 +183,27 @@ describe("EcranReglages : platines Xbox 360 déclarées (PRD M15, ticket 1)", ()
   it("garde la déclaration dans les réglages et l'applique à la découverte", async () => {
     const { ecran: e, reglages, xbox } = await avecManettes();
     e.declarerPlatineXbox(1, true);
-    expect(reglages.platinesXbox).toEqual([1]);
+    expect(reglages.platineXbox).toBe(1);
     expect(xbox.vues.at(-1)).toEqual([1]);
     expect(e.vue().platines?.manettes[1].platine).toBe(true);
     e.declarerPlatineXbox(1, false);
-    expect(reglages.platinesXbox).toEqual([]);
+    expect(reglages.platineXbox).toBeNull();
     expect(xbox.vues.at(-1)).toEqual([]);
+  });
+
+  it("n'a qu'une platine Xbox 360 : en déclarer une autre remplace la première, et le choix la suit", async () => {
+    const { ecran: e, reglages, xbox } = await avecManettes();
+    e.declarerPlatineXbox(0, true);
+    e.choisirInputDevice("xbox:0");
+    e.declarerPlatineXbox(1, true);
+    expect(xbox.vues.at(-1)).toEqual([1]);
+    expect(reglages.inputDevice).toBe("xbox:1");
+    // Décocher une manette qui n'est pas la platine ne change rien.
+    e.declarerPlatineXbox(0, false);
+    expect(reglages.platineXbox).toBe(1);
+    e.declarerPlatineXbox(1, false);
+    expect(reglages.platineXbox).toBeNull();
+    expect(reglages.inputDevice).toBeNull();
   });
 
   it("ne liste aucune manette sans découverte de l'API Gamepad", async () => {
@@ -380,6 +395,30 @@ describe("EcranReglages : calibration des platines (PRD M15, ticket 4)", () => {
     );
     e.fermerCalibration();
     expect(e.vue().calibration).toBeNull();
+  });
+
+  it("calibre une platine connectée qui n'est pas active, sans changer l'active (ADR 0021)", async () => {
+    const { ecran: e, reglages, appareils } = await avecXbox();
+    appareils.ajouter({ ...appareil("wii", "wii", WII, false), calibration: calibrable() });
+    e.choisirInputDevice("clavier");
+    e.calibrer("wii");
+    expect(e.vue().calibration).toBeNull();
+    e.calibrer("xbox:0");
+    expect(ecrite(e.vue().calibration)).toMatchObject({ appareil: "Platine Xbox 360 (manette n°1)" });
+    e.commencerEtape();
+    await e.validerEtape();
+    expect(reglages.calibrationXbox).toEqual(XBOX);
+    expect(appareils.actif.id).toBe("clavier");
+  });
+
+  it("donne la fiche de chaque Input Device (ADR 0021)", async () => {
+    const { ecran: e } = await avecXbox();
+    expect(e.vue().appareils?.map((f) => [f.cle, f.etat])).toEqual([
+      ["clavier", "pret"],
+      ["xbox", "actif"],
+      ["wii", "indisponible"],
+      ["ps3", "indisponible"],
+    ]);
   });
 
   it("garde et décrit la calibration de la platine PS3 (ADR 0018)", async () => {

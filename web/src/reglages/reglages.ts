@@ -102,14 +102,15 @@ export function inputDeviceLu(brut: unknown): string | null {
   return typeof brut === "string" && brut !== "" ? brut : null;
 }
 
-/** Les manettes déclarées platines Xbox 360, relues : leurs index (`Gamepad.index`), entiers positifs,
- * sans doublon et triés ; aucune pour une valeur illisible. */
-export function platinesXboxLues(brut: unknown): number[] {
+/** La manette déclarée platine Xbox 360, relue : son index (`Gamepad.index`), ou `null`. Le réglage
+ * garde une liste, d'avant l'ADR 0021 (amendement du 2026-12-29) : s'il en reste plusieurs, celle choisie
+ * comme Input Device l'emporte, sinon la première. */
+export function platineXboxLue(brut: unknown, inputDevice: string | null): number | null {
   if (!Array.isArray(brut)) {
-    return [];
+    return null;
   }
-  const index = brut.filter((i): i is number => Number.isInteger(i) && i >= 0);
-  return [...new Set(index)].sort((a, b) => a - b);
+  const index = brut.filter((i): i is number => Number.isInteger(i) && i >= 0).sort((a, b) => a - b);
+  return index.find((i) => inputDevice === `xbox:${i}`) ?? index[0] ?? null;
 }
 
 /** Le choix de la netteté, relu : un niveau inconnu donne « auto ». */
@@ -122,7 +123,7 @@ type Lus = [
   Mapping,
   number,
   string | null,
-  number[],
+  number | null,
   boolean,
   Calibrations,
   ReglageLangue,
@@ -149,7 +150,7 @@ async function lireReglages(magasin: MagasinReglages): Promise<Lus> {
     mappingLu(mapping),
     volumeLu(volume),
     inputDeviceLu(inputDevice),
-    platinesXboxLues(platinesXbox),
+    platineXboxLue(platinesXbox, inputDeviceLu(inputDevice)),
     platinePs3Connue === true,
     calibrationsLues(calibrations),
     langueLue(langue),
@@ -167,7 +168,7 @@ export class ReglagesJoueur {
     private mapping_: Mapping,
     private volume_: number,
     private inputDevice_: string | null,
-    private platinesXbox_: number[],
+    private platineXbox_: number | null,
     private platinePs3Connue_: boolean,
     private calibrations_: Calibrations,
     private langue_: ReglageLangue,
@@ -178,7 +179,7 @@ export class ReglagesJoueur {
   /** Lit les réglages de `magasin` ; `null` : réglages en mémoire. */
   static async charger(magasin: (MagasinReglages & { fermer?(): void }) | null): Promise<ReglagesJoueur> {
     if (magasin === null) {
-      return new ReglagesJoueur(null, { ...OFFSETS_NULS }, MAPPING_PAR_DEFAUT, VOLUME_PAR_DEFAUT, null, [], false, {}, LANGUE_PAR_DEFAUT, DIFFICULTE_PAR_DEFAUT, "auto");
+      return new ReglagesJoueur(null, { ...OFFSETS_NULS }, MAPPING_PAR_DEFAUT, VOLUME_PAR_DEFAUT, null, null, false, {}, LANGUE_PAR_DEFAUT, DIFFICULTE_PAR_DEFAUT, "auto");
     }
     return new ReglagesJoueur(magasin, ...(await lireReglages(magasin)));
   }
@@ -186,7 +187,7 @@ export class ReglagesJoueur {
   /** Relit le magasin, que l'import d'une sauvegarde vient de réécrire, et prévient les abonnés. */
   async recharger(): Promise<void> {
     if (this.magasin) {
-      [this.offsets_, this.mapping_, this.volume_, this.inputDevice_, this.platinesXbox_, this.platinePs3Connue_, this.calibrations_, this.langue_, this.difficulte_, this.nettete_] =
+      [this.offsets_, this.mapping_, this.volume_, this.inputDevice_, this.platineXbox_, this.platinePs3Connue_, this.calibrations_, this.langue_, this.difficulte_, this.nettete_] =
         await lireReglages(this.magasin);
     }
     this.prevenir();
@@ -220,10 +221,10 @@ export class ReglagesJoueur {
     return this.inputDevice_;
   }
 
-  /** Les manettes déclarées platines Xbox 360, par leur index : l'API Gamepad ne distingue pas la
-   * platine d'une manette. */
-  get platinesXbox(): readonly number[] {
-    return this.platinesXbox_;
+  /** La manette déclarée platine Xbox 360, par son index ; `null` : aucune. L'API Gamepad ne distingue
+   * pas la platine d'une manette. */
+  get platineXbox(): number | null {
+    return this.platineXbox_;
   }
 
   /** Le joueur a déjà choisi une platine PS3 : Chrome oublie son dongle dès qu'il est débranché, et
@@ -297,9 +298,9 @@ export class ReglagesJoueur {
     return this.garder(REGLAGES.inputDevice, this.inputDevice_);
   }
 
-  changerPlatinesXbox(indices: readonly number[]): Promise<void> {
-    this.platinesXbox_ = platinesXboxLues(indices);
-    return this.garder(REGLAGES.platinesXbox, this.platinesXbox_);
+  changerPlatineXbox(index: number | null): Promise<void> {
+    this.platineXbox_ = index;
+    return this.garder(REGLAGES.platinesXbox, index === null ? [] : [index]);
   }
 
   /** Retient que le joueur a une platine PS3. */

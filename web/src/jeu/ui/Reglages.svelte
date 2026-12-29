@@ -168,7 +168,7 @@
         <p data-testid="input-device-actif">{t("reglages.platines.actif", { appareil: tm(p.actif) })}</p>
         {#if p.calibration}
           <p data-testid="calibration-gardee">{tm(p.calibration.etat)}</p>
-          <button type="button" data-calibrer onclick={actions.calibrerPlatine}
+          <button type="button" data-calibrer onclick={() => actions.calibrerPlatine()}
             >{t("platines.calibrer", { appareil: tm(p.calibration.appareil) })}</button
           >
         {/if}

@@ -13,6 +13,14 @@ declare module "../types" {
       "action.rewind": never;
       "action.scratchArriere": never;
       "action.scratchAvant": never;
+      "appareils.calibrer": never;
+      "appareils.clavier": never;
+      "appareils.connecterPs3": never;
+      "appareils.connecterWii": never;
+      "appareils.navigateur": never;
+      "appareils.pret": never;
+      "appareils.quelleManette": never;
+      "appareils.xboxEteinte": never;
       "clavier.capture": never;
       "clavier.echap": never;
       "clavier.parDefaut": never;

@@ -9,6 +9,7 @@ import { VERSION } from "../distribution/version";
 import type { ReglageLangue } from "../i18n/langues";
 import { message, type Message } from "../i18n/message";
 import { EcranCalibration, type VueCalibration } from "./ecran-calibration";
+import { type FicheAppareil, fichesAppareils } from "./fiches-appareils";
 import type { FluxSauvegarde, VueSauvegarde } from "./flux-sauvegarde";
 import type { InputDevice, InputDevices } from "./input-devices";
 import { decrireCalibrationPs3 } from "./ps3/calibration";
@@ -117,6 +118,8 @@ export interface VueReglages {
   offsets: Message;
   /** `null` sans registre des Input Devices. */
   platines: VuePlatines | null;
+  /** Une fiche par Input Device (ADR 0021) ; `null` sans registre. */
+  appareils: FicheAppareil[] | null;
   touches: VueToucheReglage[];
   /** De 0 à 100 %. */
   volume: number;
@@ -141,6 +144,9 @@ const TYPES_CALIBRABLES: readonly string[] = ["xbox", "wii", "ps3"] satisfies Ty
 function typeCalibrable(appareil: InputDevice): TypeCalibrable | null {
   return appareil.calibration && TYPES_CALIBRABLES.includes(appareil.type) ? (appareil.type as TypeCalibrable) : null;
 }
+
+/** Ce que la découverte Xbox attend : la manette déclarée, seule, ou aucune. */
+export const manettesXbox = (index: number | null): number[] => (index === null ? [] : [index]);
 
 const PAS_CALIBREE = message("reglages.platines.pasCalibree");
 
@@ -231,12 +237,20 @@ export class EcranReglages {
     this.reglages.changerInputDevice(id).catch(signaler);
   }
 
-  /** Déclare (ou non) la manette `index` comme platine Xbox 360. */
+  /** Déclare (ou non) la manette `index` comme platine Xbox 360. Il n'y en a qu'une : une autre la
+   * remplace, et le choix de l'Input Device la suit. */
   declarerPlatineXbox(index: number, platine: boolean): void {
-    const autres = this.reglages.platinesXbox.filter((i) => i !== index);
-    const indices = platine ? [...autres, index] : autres;
-    this.reglages.changerPlatinesXbox(indices).catch(signaler);
-    this.xbox?.declarer(this.reglages.platinesXbox);
+    const avant = this.reglages.platineXbox;
+    if (!platine && index !== avant) {
+      return;
+    }
+    const apres = platine ? index : null;
+    const choisie = avant !== null && this.reglages.inputDevice === `xbox:${avant}`;
+    this.reglages.changerPlatineXbox(apres).catch(signaler);
+    this.xbox?.declarer(manettesXbox(apres));
+    if (choisie) {
+      this.choisirInputDevice(apres === null ? "" : `xbox:${apres}`);
+    }
   }
 
   /** Ouvre le sélecteur de WebHID pour la platine Wii. */
@@ -251,10 +265,11 @@ export class EcranReglages {
     }
   }
 
-  /** « Calibrer » : l'écran guidé, sur l'Input Device actif s'il se calibre. */
-  calibrer(): void {
-    const appareil = this.appareils?.actif;
-    const type = appareil ? typeCalibrable(appareil) : null;
+  /** « Calibrer » : l'écran guidé, sur l'Input Device `id`, l'actif par défaut, s'il est connecté et se
+   * calibre. L'actif ne change pas. */
+  calibrer(id: string | undefined = this.appareils?.actif.id): void {
+    const appareil = this.appareils?.appareils.find((a) => a.id === id);
+    const type = appareil?.connecte ? typeCalibrable(appareil) : null;
     if (!appareil?.calibration || type === null) {
       return;
     }
@@ -286,6 +301,7 @@ export class EcranReglages {
     return {
       offsets: offsets({ audioUs, videoUs }),
       platines: this.vuePlatines(),
+      appareils: this.vueAppareils(),
       touches: ACTIONS.map((action) => {
         const enCapture = this.capture.enCours === action;
         return {
@@ -315,6 +331,29 @@ export class EcranReglages {
     };
   }
 
+  private vueAppareils(): FicheAppareil[] | null {
+    if (this.appareils === null) {
+      return null;
+    }
+    return fichesAppareils({
+      appareils: this.appareils.appareils,
+      actif: this.appareils.actif,
+      choix: this.reglages.inputDevice,
+      calibrations: this.reglages.calibrations,
+      manettes: this.vueManettes(),
+      wii: this.wii && { etat: this.wii.etat },
+      ps3: this.vuePs3(),
+    });
+  }
+
+  private vueManettes(): VueManette[] {
+    return (this.xbox?.manettes() ?? []).map((m) => ({
+      index: m.index,
+      nom: message("reglages.platines.manette", { n: m.index + 1, id: m.id }),
+      platine: m.platine,
+    }));
+  }
+
   private vuePlatines(): VuePlatines | null {
     if (this.appareils === null) {
       return null;
@@ -330,17 +369,12 @@ export class EcranReglages {
     if (choix !== null && !options.some((o) => o.valeur === choix)) {
       options.push({ valeur: choix, nom: message("reglages.platines.absent", { appareil: choix }) });
     }
-    const manettes = (this.xbox?.manettes() ?? []).map((m) => ({
-      index: m.index,
-      nom: message("reglages.platines.manette", { n: m.index + 1, id: m.id }),
-      platine: m.platine,
-    }));
     const actif = this.appareils.actif;
     return {
       choix: choix ?? "",
       options,
       actif: actif.nom,
-      manettes,
+      manettes: this.vueManettes(),
       wii: this.wii ? { etat: this.wii.etat } : null,
       ps3: this.vuePs3(),
       calibration: this.calibrationGardee(actif),
