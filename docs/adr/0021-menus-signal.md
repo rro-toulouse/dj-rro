@@ -31,3 +31,15 @@ The menus were plain HTML forms over the game scene. Five neon directions were p
 Source: grill on the menus and choice of the prototype (2026-12-21).
 
 **Amendment of 2026-12-22 (ADR 0022)**: the HUD and the look of a Performance are decided there. The Signal no longer stops at the menus: its waves become the Wires when a Performance starts, and stay on the horizon.
+
+**Amendment of 2026-12-29 (grill on the Controls section)**: Controls becomes a list of Input Devices, each with its own page. It used to stack one block per kind of turntable, each with its own logic, and a MIDI controller would have added a sixth.
+- **List, then page.** One line per Input Device, the keyboard included, with its name and its state. Green opens the page, Red goes back to the list, then to the word. Every page has the same rows in the same order, and leaves out those its device does not have: state, "Always use this device", connection, Turntable Calibration, Mapping.
+- **Five states**: active, ready (connected, but another one drives the game), off (known, but not answering), to connect (never set up), unavailable (the browser cannot read it). An error is shown on the page, under the state.
+- **Every supported kind is always listed**, even one never connected. The Wii and PS3 turntables used to vanish without a word in a browser without WebHID; they now say that they need Chrome or Edge.
+- **Automatic stays the default**: a connected turntable wins over the keyboard. "Always use this device" replaces the device menu; unticked, the choice is automatic again.
+- **Any connected turntable can be calibrated**, not only the active one. This replaces "the Turntable Calibration of the active Input Device only" above.
+- **A single Xbox 360 turntable**: its page asks which controller it is, with one answer. Several controllers could be declared, but they shared one Turntable Calibration.
+- **Connecting a Wii or PS3 turntable takes the mouse or the keyboard**: the browser only opens its picker after a real click or key, never after a turntable button. The page says so.
+- **MIDI later**: one line per controller, under its own name, because each has its own Mapping. The list therefore accepts several devices of one kind. Nothing about MIDI is shown until it works.
+
+Rejected: everything on one screen in folding blocks (as long as before), a connection wizard (it hides the state of the devices), and making the last device touched the active one (a turntable that drifts at rest would take over).
