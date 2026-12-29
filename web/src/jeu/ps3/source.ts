@@ -10,7 +10,8 @@
 import { message, type Message } from "../../i18n/message";
 import type { AppareilHid, ConnexionHid, Hid } from "../hid";
 import type { DecouverteInputDevices, SourceInputDevices } from "../input-devices";
-import { DecodeurPs3 } from "./decodeur";
+import { CalibreurPs3 } from "./calibration";
+import { CALIBRATION_PS3_PAR_DEFAUT, type CalibrationPs3, DecodeurPs3 } from "./decodeur";
 import { estUnDonglePs3, FILTRE_PS3, PlatinePs3 } from "./platine";
 
 export class SourcePs3 {
@@ -33,10 +34,12 @@ export class SourcePs3 {
     }
   };
 
-  /** `module` : rro_web.wasm compilé, demandé au premier dongle. */
+  /** `module` : rro_web.wasm compilé, demandé au premier dongle ; `calibration` : celle des
+   * Réglages, relue à chaque rapport. */
   constructor(
     private readonly hid: Hid,
     private readonly module: () => Promise<WebAssembly.Module>,
+    private readonly calibration: () => CalibrationPs3 = () => CALIBRATION_PS3_PAR_DEFAUT,
   ) {}
 
   readonly source: SourceInputDevices = (registre) => {
@@ -92,7 +95,10 @@ export class SourcePs3 {
   private async ouvrir(appareil: AppareilHid): Promise<boolean> {
     if (this.platine === null) {
       const module = await this.module();
-      this.platine ??= new PlatinePs3(() => DecodeurPs3.creer(module));
+      this.platine ??= new PlatinePs3((c) => DecodeurPs3.creer(module, c), {
+        calibration: this.calibration,
+        creerCalibreur: () => CalibreurPs3.creer(module),
+      });
     }
     this.appareil = appareil;
     this.registre?.ajouter(this.platine);

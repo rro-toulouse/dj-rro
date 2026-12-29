@@ -483,7 +483,7 @@ export class Jeu {
     if (this.wii) {
       this.appareils.ajouterSource(this.wii.source);
     }
-    this.ps3 = hid ? new SourcePs3(hid, () => this.moduleDecodeurs()) : null;
+    this.ps3 = hid ? new SourcePs3(hid, () => this.moduleDecodeurs(), () => page.reglages.calibrationPs3) : null;
     if (this.ps3) {
       this.appareils.ajouterSource(this.ps3.source);
     }

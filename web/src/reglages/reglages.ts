@@ -13,6 +13,8 @@ import { LANGUE_PAR_DEFAUT, langueLue, type ReglageLangue } from "../i18n/langue
 import { OFFSETS_NULS, offsetsLus, type OffsetsUs } from "../calibration/offsets";
 import { DIFFICULTE_PAR_DEFAUT, difficulteLue } from "../jeu/difficulte";
 import { MAPPING_PAR_DEFAUT, type Mapping, mappingLu } from "../jeu/mapping";
+import { calibrationPs3Lue } from "../jeu/ps3/calibration";
+import { CALIBRATION_PS3_PAR_DEFAUT, type CalibrationPs3 } from "../jeu/ps3/decodeur";
 import { calibrationWiiLue } from "../jeu/wii/calibration";
 import { CALIBRATION_WII_PAR_DEFAUT, type CalibrationWii } from "../jeu/wii/decodeur";
 import { CALIBRATION_XBOX_PAR_DEFAUT, type CalibrationXbox, calibrationXboxLue } from "../jeu/xbox";
@@ -44,6 +46,7 @@ export const REGLAGES = {
 export interface Calibrations {
   wii?: CalibrationWii;
   xbox?: CalibrationXbox;
+  ps3?: CalibrationPs3;
 }
 
 export type TypeCalibrable = keyof Calibrations;
@@ -52,6 +55,7 @@ export type TypeCalibrable = keyof Calibrations;
 const CALIBRATIONS_LUES: { [T in TypeCalibrable]: (brut: unknown) => Calibrations[T] | null } = {
   wii: calibrationWiiLue,
   xbox: calibrationXboxLue,
+  ps3: calibrationPs3Lue,
 };
 
 /** Les calibrations gardées, relues : chaque type à part, une illisible est oubliée. */
@@ -63,11 +67,15 @@ export function calibrationsLues(brut: unknown): Calibrations {
   const gardees = brut as Record<string, unknown>;
   const wii = calibrationWiiLue(gardees.wii);
   const xbox = calibrationXboxLue(gardees.xbox);
+  const ps3 = calibrationPs3Lue(gardees.ps3);
   if (wii) {
     lues.wii = wii;
   }
   if (xbox) {
     lues.xbox = xbox;
+  }
+  if (ps3) {
+    lues.ps3 = ps3;
   }
   return lues;
 }
@@ -239,6 +247,12 @@ export class ReglagesJoueur {
    * pas. */
   get calibrationWii(): CalibrationWii {
     return this.calibrations_.wii ?? CALIBRATION_WII_PAR_DEFAUT;
+  }
+
+  /** La calibration de la platine PS3, ou sa valeur par défaut. Le même objet tant qu'elle ne change
+   * pas. */
+  get calibrationPs3(): CalibrationPs3 {
+    return this.calibrations_.ps3 ?? CALIBRATION_PS3_PAR_DEFAUT;
   }
 
   /** La langue de l'interface : « auto » suit le navigateur. */

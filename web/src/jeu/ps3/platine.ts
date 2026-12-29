@@ -5,13 +5,17 @@
 // neutre, que le décodeur de Rust reconnaît en une demi-seconde. La platine est alors déconnectée,
 // et le registre passe au clavier ; elle revient seule au premier rapport qui n'est plus neutre.
 //
+// La calibration (calibration.ts) écoute les rapports bruts. La platine relit celle des Réglages à
+// chaque rapport, comme la platine Wii : une nouvelle s'applique à chaud.
+//
 // Pas de lumière d'Euphoria : aucune commande essayée ne l'allume (docs/hardware/ps3-webhid.md).
 
 import { ErreurJoueur, texteErreur } from "../../i18n/erreurs";
 import { message } from "../../i18n/message";
 import type { AppareilHid, FiltreHid, RapportHid } from "../hid";
-import type { CiblePlatine, InputDevice } from "../input-devices";
-import type { DecodeurPs3 } from "./decodeur";
+import type { Calibrable, CiblePlatine, InputDevice } from "../input-devices";
+import { calibrablePs3, type CalibreurPs3 } from "./calibration";
+import { CALIBRATION_PS3_PAR_DEFAUT, type CalibrationPs3, type DecodeurPs3 } from "./decodeur";
 
 /** Le dongle de la platine PS3. */
 export const FILTRE_PS3: Readonly<FiltreHid> = Object.freeze({ vendorId: 0x12ba, productId: 0x0140 });
@@ -35,8 +39,31 @@ export class PlatinePs3 implements InputDevice {
 
   private readonly lireRapport = (e: Event) => this.recevoir(e as RapportHid);
 
-  /** `creerDecodeur` : un décodeur neuf, à chaque ouverture. */
-  constructor(private readonly creerDecodeur: () => DecodeurPs3) {}
+  private readonly calibrationLue: () => CalibrationPs3;
+  /** La calibration du décodeur en cours. */
+  private calibrationDecodeur: CalibrationPs3 | null = null;
+  private readonly ecouteurs = new Set<(data: Uint8Array, tUs: number) => void>();
+
+  /** La calibration guidée, si la platine a un calibreur. */
+  readonly calibration?: Calibrable<CalibrationPs3>;
+
+  /**
+   * `creerDecodeur` : un décodeur neuf, à chaque ouverture et à chaque nouvelle calibration ;
+   * `calibration` : celle des Réglages, relue à chaque rapport ; `creerCalibreur` : la capacité
+   * calibration.
+   */
+  constructor(
+    private readonly creerDecodeur: (calibration: CalibrationPs3) => DecodeurPs3,
+    options: { calibration?: () => CalibrationPs3; creerCalibreur?: () => CalibreurPs3 } = {},
+  ) {
+    this.calibrationLue = options.calibration ?? (() => CALIBRATION_PS3_PAR_DEFAUT);
+    if (options.creerCalibreur) {
+      this.calibration = calibrablePs3((ecouteur) => {
+        this.ecouteurs.add(ecouteur);
+        return () => void this.ecouteurs.delete(ecouteur);
+      }, options.creerCalibreur);
+    }
+  }
 
   /** La platine est allumée, et son dongle ouvert. */
   get connecte(): boolean {
@@ -77,7 +104,7 @@ export class PlatinePs3 implements InputDevice {
     }
     this.erreur = "";
     // Le premier rapport dit si la platine est allumée.
-    this.decodeur = this.creerDecodeur();
+    this.nouveauDecodeur();
     this.appareil = appareil;
     appareil.addEventListener("inputreport", this.lireRapport);
     return true;
@@ -87,6 +114,14 @@ export class PlatinePs3 implements InputDevice {
   deconnecter(): void {
     this.fermer();
     this.changerConnexion(false);
+  }
+
+  /** Un décodeur neuf, avec la calibration des Réglages. */
+  private nouveauDecodeur(): DecodeurPs3 {
+    this.decodeur?.liberer();
+    this.calibrationDecodeur = this.calibrationLue();
+    this.decodeur = this.creerDecodeur(this.calibrationDecodeur);
+    return this.decodeur;
   }
 
   private fermer(): void {
@@ -107,12 +142,19 @@ export class PlatinePs3 implements InputDevice {
   }
 
   private recevoir(e: RapportHid): void {
-    const decodeur = this.decodeur;
+    let decodeur = this.decodeur;
     if (decodeur === null) {
       return;
     }
     const data = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
-    const etat = decodeur.pousser(data, Math.round(e.timeStamp * 1000));
+    const tUs = Math.round(e.timeStamp * 1000);
+    for (const ecouteur of this.ecouteurs) {
+      ecouteur(data, tUs);
+    }
+    if (this.calibrationLue() !== this.calibrationDecodeur) {
+      decodeur = this.nouveauDecodeur();
+    }
+    const etat = decodeur.pousser(data, tUs);
     // La connexion d'abord : le registre branche la cible qui reçoit ce premier état.
     this.changerConnexion(decodeur.allumee);
     if (etat !== null) {

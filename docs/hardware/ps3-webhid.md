@@ -53,3 +53,10 @@ The Rust `Ps3Decoder` (`rro-adapters`, exposed by `rro-web`) turns these reports
 ## In the game
 
 The transport is in `web/src/jeu/ps3/`. The player chooses the turntable in the Settings, under Controls, and chooses it again after each time the dongle is unplugged. When the turntable is turned off, the keyboard takes over; the turntable comes back on its own once it is on again. `web/e2e/ps3.e2e.ts` replays the captures through a fake dongle.
+
+## Calibration
+
+The guided calibration has four steps: rest, Crossfader, 5 turns clockwise, 5 turns anticlockwise. The Rust `Ps3Calibrator` measures the raw reports, and `web/src/jeu/ps3/calibration.ts` turns them into the settings:
+- the dead zone is the largest speed seen at rest, refused above 3 units;
+- the Crossfader ends are 12 units inside the extremes, so that the noise against a stop still gives ±1;
+- each direction has its own scale: 5 turns divided by the accumulated speed. On the captures, 0.0898 turn/s per unit clockwise and 0.1079 anticlockwise.

@@ -19,6 +19,7 @@
   "platines.reconnecterPs3": "Reconnecter la platine PS3",
   "platines.calibrationXbox": "Platine Xbox 360 : {calibration}",
   "platines.calibrationWii": "Platine Wii : {calibration}",
+  "platines.calibrationPs3": "Platine PS3 : {calibration}",
   "platines.pasCalibree": "réglages par défaut (pas encore calibrée)",
   "clavier.titre": "Touches du clavier",
   "clavier.capture": "Appuie sur une touche (Échap : annuler)",

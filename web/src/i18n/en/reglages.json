@@ -19,6 +19,7 @@
   "platines.reconnecterPs3": "Reconnect the PS3 turntable",
   "platines.calibrationXbox": "Xbox 360 turntable: {calibration}",
   "platines.calibrationWii": "Wii turntable: {calibration}",
+  "platines.calibrationPs3": "PS3 turntable: {calibration}",
   "platines.pasCalibree": "default settings (not calibrated yet)",
   "clavier.titre": "Keyboard keys",
   "clavier.capture": "Press a key (Esc to cancel)",

@@ -1,6 +1,6 @@
 use rro_core::{buttons, TurntableState};
 
-use super::{Ps3Calibration, REPORT_LEN};
+use super::{Ps3Calibration, RawReport};
 use crate::circular::CircularMedian;
 use crate::ReportDecoder;
 
@@ -11,9 +11,6 @@ const DIAL_MEDIAN: usize = 5;
 /// Écart que la médiane doit dépasser pour entraîner le dial : au repos, le bruit fait 15 positions.
 const DIAL_HYSTERESIS: i32 = 8;
 
-/// Crossfader et dial d'une platine éteinte : le dongle continue d'envoyer un état neutre. Allumée,
-/// leur bruit ne les laisse jamais figés plus de 32 ms (`docs/hardware/ps3-webhid.md`).
-const OFF_POSITION: u16 = 512;
 /// Durée de l'état neutre au bout de laquelle la platine est éteinte.
 const OFF_AFTER_US: u64 = 500_000;
 
@@ -56,8 +53,8 @@ impl Ps3Decoder {
 
     /// Crossfader et dial normalisés. Un état neutre garde les précédents, pour que le Crossfader
     /// ne saute pas au centre avant que la platine soit dite éteinte.
-    fn positions(&mut self, crossfader: u16, dial: u16, t_us: u64) -> Option<(f32, f32)> {
-        if (crossfader, dial) == (OFF_POSITION, OFF_POSITION) {
+    fn positions(&mut self, raw: &RawReport, t_us: u64) -> Option<(f32, f32)> {
+        if raw.is_neutral() {
             let since = *self.neutral_since.get_or_insert(t_us);
             if t_us.saturating_sub(since) >= OFF_AFTER_US {
                 self.last = None;
@@ -66,16 +63,14 @@ impl Ps3Decoder {
         } else {
             self.neutral_since = None;
             self.last = Some((
-                self.crossfader(crossfader),
-                self.dial.push(i32::from(dial)) as f32 / DIAL_POSITIONS as f32,
+                self.crossfader(raw.crossfader),
+                self.dial.push(i32::from(raw.effects_dial)) as f32 / DIAL_POSITIONS as f32,
             ));
         }
         self.last
     }
 
-    fn platter_speed(&self, report: &[u8; REPORT_LEN]) -> f32 {
-        // Le plateau absent reste à 128.
-        let units = i32::from(report[5]) + i32::from(report[6]) - 256;
+    fn platter_speed(&self, units: i32) -> f32 {
         if units.unsigned_abs() <= u32::from(self.calibration.dead_zone) {
             0.0
         } else if units > 0 {
@@ -97,11 +92,10 @@ impl Ps3Decoder {
 
 impl ReportDecoder for Ps3Decoder {
     fn push(&mut self, report: &[u8], t_us: u64) -> Option<TurntableState> {
-        let report: &[u8; REPORT_LEN] = report.try_into().ok()?;
-        let ten_bits = |i: usize| u16::from_le_bytes([report[i], report[i + 1]]) & 0x3FF;
-        let (crossfader, effects_dial) = self.positions(ten_bits(21), ten_bits(19), t_us)?;
+        let raw = RawReport::read(report)?;
+        let (crossfader, effects_dial) = self.positions(&raw, t_us)?;
         Some(TurntableState {
-            platter_speed: self.platter_speed(report),
+            platter_speed: self.platter_speed(raw.platter),
             buttons: BUTTONS
                 .iter()
                 .filter(|(byte, mask, _)| report[*byte] & mask != 0)

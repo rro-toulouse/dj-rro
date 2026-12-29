@@ -19,12 +19,15 @@ declare module "../types" {
       "cote.gauche": never;
       "crossfader.consigne": never;
       "crossfader.titre": never;
+      "decrire.ps3": "antihoraire" | "horaire" | "max" | "min" | "zone";
       "decrire.wii": "cote" | "crans" | "max" | "min";
       "decrire.xbox": "facteur" | "max" | "min" | "zone";
+      "erreur.autreSens": never;
       "erreur.course": never;
       "erreur.crossfaderImmobile": never;
       "erreur.muette": never;
       "erreur.pasTourne": "n";
+      "erreur.pasTourneAntihoraire": "n";
       "erreur.plateauBouge": never;
       "etape": "n" | "titre" | "total";
       "nonGardee": "raison";
@@ -38,7 +41,10 @@ declare module "../types" {
       "resultat": "calibration";
       "terminer": never;
       "tours.consigne": "n";
+      "tours.consigneAntihoraire": "n";
       "tours.titre": "n";
+      "tours.titreAntihoraire": "n";
+      "tours.titreHoraire": "n";
       "valider": never;
       "wii": never;
       "wii.connectee": never;

@@ -37,7 +37,7 @@ interface ExportsPs3 {
 }
 
 /** `PS3_REPORT_CAPACITY` : la taille d'un rapport. */
-const TAILLE_RAPPORT = 27;
+export const TAILLE_RAPPORT = 27;
 
 export class DecodeurPs3 {
   private constructor(

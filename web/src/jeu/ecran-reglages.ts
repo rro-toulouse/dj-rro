@@ -11,6 +11,7 @@ import { message, type Message } from "../i18n/message";
 import { EcranCalibration, type VueCalibration } from "./ecran-calibration";
 import type { FluxSauvegarde, VueSauvegarde } from "./flux-sauvegarde";
 import type { InputDevice, InputDevices } from "./input-devices";
+import { decrireCalibrationPs3 } from "./ps3/calibration";
 import { decrireCalibrationWii } from "./wii/calibration";
 import { decrireCalibrationXbox, type ManetteConnectee } from "./xbox";
 import type { ReglagesJoueur, TypeCalibrable } from "../reglages/reglages";
@@ -134,7 +135,7 @@ export interface VueReglages {
   calibration: VueCalibration | null;
 }
 
-const TYPES_CALIBRABLES: readonly string[] = ["xbox", "wii"] satisfies TypeCalibrable[];
+const TYPES_CALIBRABLES: readonly string[] = ["xbox", "wii", "ps3"] satisfies TypeCalibrable[];
 
 /** Le type de l'Input Device, s'il se calibre et que les Réglages gardent sa calibration. */
 function typeCalibrable(appareil: InputDevice): TypeCalibrable | null {
@@ -355,7 +356,7 @@ export class EcranReglages {
   }
 
   private calibrationGardee(appareil: InputDevice): VuePlatines["calibration"] {
-    const { xbox, wii } = this.reglages.calibrations;
+    const { xbox, wii, ps3 } = this.reglages.calibrations;
     switch (typeCalibrable(appareil)) {
       case "xbox":
         return {
@@ -366,6 +367,11 @@ export class EcranReglages {
         return {
           appareil: appareil.nom,
           etat: message("reglages.platines.calibrationWii", { calibration: wii ? decrireCalibrationWii(wii) : PAS_CALIBREE }),
+        };
+      case "ps3":
+        return {
+          appareil: appareil.nom,
+          etat: message("reglages.platines.calibrationPs3", { calibration: ps3 ? decrireCalibrationPs3(ps3) : PAS_CALIBREE }),
         };
       case null:
         return null;
