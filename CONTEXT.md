@@ -143,8 +143,12 @@ Physical or logical controller (Wii turntable, Xbox 360 turntable, PS3 turntable
 _Avoid_: Controller (for the port), gamepad (in general)
 
 **Turntable Calibration** — `Calibration`, `CalibrationWii`, `CalibrationXbox`, `CalibrationPs3`:
-Values specific to a type of Input Device (mounted side, Crossfader bounds, platter turns per unit, dead zone) used to normalise its Turntable States; measured by a guided screen and kept in the Settings. Not to be confused with the latency offsets.
+Values specific to a type of Input Device (mounted side, Crossfader bounds, platter turns per unit, dead zone) used to normalise its Turntable States; measured by a guided screen and kept in the Settings. Not to be confused with the latency offsets, nor with the **Mapping**.
 _Avoid_: Calibration (alone, ambiguous with latency)
+
+**Mapping** — `Mapping`:
+Which key or MIDI message produces each control of a Turntable State, for an Input Device whose controls are not fixed: the keyboard, or a MIDI controller. The Mapping of a MIDI controller also holds the steps per turn and the direction of its jog, learnt with it: a MIDI controller has no Turntable Calibration. The Wii, Xbox 360 and PS3 turntables have no Mapping.
+_Avoid_: Bindings, key configuration, Calibration (for a MIDI controller)
 
 **Turntable State**:
 Normalised state of an Input Device at one instant: Platter Speed, buttons, Crossfader position, effects dial.
