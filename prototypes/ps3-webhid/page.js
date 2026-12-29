@@ -16,13 +16,14 @@ const GESTES = [
 
 const $ = (id) => document.getElementById(id);
 const CLE = "ps3-webhid-verdict";
-const verdict = { journal: [], gestes: {}, ...JSON.parse(localStorage.getItem(CLE) ?? "{}") };
+const verdict = { journal: [], gestes: {}, vus: [], lumieres: {}, reconnexion: {}, ...JSON.parse(localStorage.getItem(CLE) ?? "{}") };
 
 let appareil = null;
 let dernier = null; // { t, octets }
 let muet = true;
 let cadence = new Cadence();
 let capture = null; // { nom, lignes, t0, cadence }
+let attente = null; // "extinction" ou "debranchement" : le bouton vert le termine
 let stabilite = null; // { debut, cadence }
 
 async function envoyer(nom, texte) {
@@ -55,12 +56,47 @@ function surRapport(e) {
     noter(`données reçues (${octets.length} octets, identifiant ${e.reportId})`);
   }
   dernier = { t, octets };
+  suivreBoutons(lire(octets));
   cadence.ajouter(t);
   stabilite?.cadence.ajouter(t);
   if (capture) {
     capture.t0 ??= t;
     capture.cadence.ajouter(t);
     capture.lignes.push(JSON.stringify({ t_us: Math.round((t - capture.t0) * 1000), data: hexa(octets) }));
+  }
+}
+
+const BOUTONS = ["vert", "rouge", "bleu", "Euphoria", "start", "select"];
+
+function suivreBoutons(e) {
+  if (!e) {
+    return;
+  }
+  const plateau = e.boutonsGauche | e.boutonsDroite;
+  const appuyes = [plateau & 1, plateau & 2, plateau & 4, e.boutons & 8, e.systeme & 2, e.systeme & 1];
+  for (let i = 0; i < BOUTONS.length; i++) {
+    if (appuyes[i] && !verdict.vus.includes(BOUTONS[i])) {
+      verdict.vus.push(BOUTONS[i]);
+      noter(`bouton vu : ${BOUTONS[i]}`);
+      afficherFaits();
+    }
+  }
+  if (attente && appuyes[0]) {
+    valider(attente);
+    attente = null;
+  }
+}
+
+function valider(essai) {
+  verdict.reconnexion[essai] = true;
+  noter(`reconnexion validée : ${essai}`);
+  afficherFaits();
+}
+
+function afficherFaits() {
+  $("vus").textContent = BOUTONS.map((b) => `${verdict.vus.includes(b) ? "✓" : "✗"} ${b}`).join("  ");
+  for (const essai of ["rechargement", "extinction", "debranchement"]) {
+    $(`fait-${essai}`).textContent = verdict.reconnexion[essai] ? "✓" : "✗";
   }
 }
 
@@ -101,17 +137,86 @@ async function choisir(filters) {
   }
 }
 
-async function lumiere(allumee) {
-  if (!appareil) {
-    $("lumiere").textContent = "Aucune platine.";
-    return;
-  }
-  try {
-    await appareil.sendReport(0, rapportLumiere(allumee));
-    $("lumiere").textContent = allumee ? "Ordre d'allumage envoyé." : "Ordre d'extinction envoyé.";
-  } catch (e) {
-    $("lumiere").textContent = `Refusé : ${e.message}`;
-    noter(`lumière refusée : ${e.message}`);
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const sortie = (octets) => appareil.sendReport(0, octets);
+const LUMIERES = [
+  ["sortie", "Rapport de sortie, une fois", () => sortie(rapportLumiere(true)), () => sortie(rapportLumiere(false))],
+  [
+    "repete",
+    "Rapport de sortie, répété pendant 5 secondes",
+    async () => {
+      for (let i = 0; i < 20; i++) {
+        await sortie(rapportLumiere(true));
+        await pause(250);
+      }
+    },
+    () => sortie(rapportLumiere(false)),
+  ],
+  [
+    "joueur",
+    "Voyant du joueur 1, puis rapport de sortie",
+    async () => {
+      // PlasticBand, Docs/Base Reports/PS3.md : type 0x01, longueur 8, joueur 1.
+      await sortie(new Uint8Array([0x01, 0x08, 0x01, 0, 0, 0, 0, 0]));
+      await pause(200);
+      await sortie(rapportLumiere(true));
+    },
+    () => sortie(rapportLumiere(false)),
+  ],
+  [
+    "feature",
+    "Rapport feature (transfert de contrôle)",
+    () => appareil.sendFeatureReport(0, rapportLumiere(true)),
+    () => appareil.sendFeatureReport(0, rapportLumiere(false)),
+  ],
+];
+
+function construireLumieres() {
+  for (const [nom, titre, allumer, eteindre] of LUMIERES) {
+    const li = document.createElement("li");
+    const etat = document.createElement("span");
+    etat.className = "etat";
+    etat.role = "status";
+    etat.textContent = verdict.lumieres[nom] ?? "";
+    const bouton = (texte, action) => {
+      const b = document.createElement("button");
+      b.textContent = texte;
+      b.dataset.lumiere = `${nom}-${texte}`;
+      b.onclick = async () => {
+        if (!appareil) {
+          etat.textContent = "Aucune platine.";
+          return;
+        }
+        try {
+          etat.textContent = (await action()) ?? "Ordre envoyé.";
+        } catch (e) {
+          etat.textContent = `Refusé : ${e.message}`;
+          noter(`lumière ${nom} refusée : ${e.message}`);
+        }
+      };
+      return b;
+    };
+    const repondre = (reponse) => () => {
+      verdict.lumieres[nom] = reponse;
+      noter(`lumière ${nom} : ${reponse}`);
+      return reponse;
+    };
+    li.append(
+      `${titre} `,
+      document.createElement("br"),
+      bouton("Essayer", async () => {
+        noter(`lumière ${nom} : essai`);
+        await allumer();
+      }),
+      " ",
+      bouton("Éteindre", eteindre),
+      " ",
+      bouton("Je l'ai vue", repondre("vue")),
+      " ",
+      bouton("Rien vu", repondre("rien vu")),
+      etat,
+    );
+    $("essais-lumiere").append(li);
   }
 }
 
@@ -217,8 +322,9 @@ function afficher() {
 }
 
 construireGestes();
+construireLumieres();
+afficherFaits();
 $("journal").textContent = verdict.journal.join("\n");
-$("vue").checked = verdict.lumiereVue ?? false;
 if (verdict.stabilite) {
   $("etat-stabilite").textContent = `Dernier essai : ${decrire(verdict.stabilite)}`;
 }
@@ -243,20 +349,23 @@ if (!navigator.hid) {
     if (e.device === appareil) {
       appareil = null;
       muet = true;
+      attente = "debranchement";
       $("connexion").textContent = "Débranchée.";
     }
   });
   const a = (await navigator.hid.getDevices()).find(connue);
   if (a) {
     await ouvrir(a, "au chargement, sans sélecteur");
+    if (appareil) {
+      valider("rechargement");
+    }
   }
 }
 
-$("allumer").onclick = () => lumiere(true);
-$("eteindre").onclick = () => lumiere(false);
-$("vue").onchange = () => {
-  verdict.lumiereVue = $("vue").checked;
-  void sauver();
+$("eteinte").onclick = () => {
+  attente = "extinction";
+  const e = dernier && lire(dernier.octets);
+  noter(`platine éteinte, ${muet ? "dongle muet" : "le dongle envoie toujours"} : ${e ? hexa(dernier.octets) : "–"}`);
 };
 $("stabilite").onclick = () => {
   if (stabilite) {

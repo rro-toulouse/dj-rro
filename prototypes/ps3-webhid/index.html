@@ -26,16 +26,15 @@
 <h2>2. Ce que la page lit</h2>
 <table id="valeurs"></table>
 <pre id="brut">–</pre>
+<p>Boutons déjà vus : <span id="vus"></span></p>
 
 <h2>3. Captures</h2>
 <p>Pour chacune : clique sur Démarrer, attends une seconde, fais le geste, puis clique sur Arrêter.</p>
 <ol id="gestes"></ol>
 
 <h2>4. Lumière d'Euphoria</h2>
-<p>
-  <button id="allumer">Allumer</button> <button id="eteindre">Éteindre</button>
-  <label><input type="checkbox" id="vue" /> Je la vois s'allumer et s'éteindre</label>
-</p>
+<p>Essaie chaque façon. Après « Essayer », regarde le bouton Euphoria pendant 5 secondes, puis réponds.</p>
+<ol id="essais-lumiere"></ol>
 <p id="lumiere" role="status"></p>
 
 <h2>5. Stabilité : 10 minutes</h2>
@@ -44,11 +43,13 @@
 
 <h2>6. Reconnexion</h2>
 <ol>
-  <li>Recharge la page (F5). La platine doit revenir sans le sélecteur.</li>
-  <li>Éteins la platine, attends 5 secondes, rallume-la.</li>
-  <li>Débranche le dongle, attends 5 secondes, rebranche-le.</li>
+  <li><span id="fait-rechargement"></span> Recharge la page (F5). La platine doit revenir sans le sélecteur.</li>
+  <li>
+    <span id="fait-extinction"></span> Éteins la platine, attends 5 secondes, clique sur
+    <button id="eteinte">Elle est éteinte</button>, rallume-la, puis appuie sur le bouton vert.
+  </li>
+  <li><span id="fait-debranchement"></span> Débranche le dongle, attends 5 secondes, rebranche-le, puis appuie sur le bouton vert.</li>
 </ol>
-<p>Le journal garde chaque silence et chaque retour, même après un rechargement.</p>
 
 <h2>Journal</h2>
 <p><button id="effacer">Effacer le journal</button></p>
