@@ -36,11 +36,14 @@ declare module "../types" {
       "platines.automatique": never;
       "platines.calibrationWii": "calibration";
       "platines.calibrationXbox": "calibration";
+      "platines.choisirPs3": never;
       "platines.choisirWii": never;
       "platines.debranchee": "appareil";
       "platines.estPlatine": "manette";
       "platines.manette": "id" | "n";
       "platines.pasCalibree": never;
+      "platines.ps3": never;
+      "platines.reconnecterPs3": never;
       "platines.wii": never;
       "platines.xbox": never;
       "retour": never;

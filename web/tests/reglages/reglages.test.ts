@@ -109,6 +109,16 @@ describe("ReglagesJoueur", () => {
     expect((await ReglagesJoueur.charger(m)).platinesXbox).toEqual([0, 2]);
   });
 
+  it("retient que le joueur a déjà utilisé une platine PS3 (ADR 0018), non par défaut", async () => {
+    const m = magasin();
+    const r = await ReglagesJoueur.charger(m);
+    expect(r.platinePs3Connue).toBe(false);
+    await r.retenirPlatinePs3();
+    expect((await ReglagesJoueur.charger(m)).platinePs3Connue).toBe(true);
+    m.valeurs.set(REGLAGES.platinePs3Connue, "oui");
+    expect((await ReglagesJoueur.charger(m)).platinePs3Connue).toBe(false);
+  });
+
   it.each([["0"], [[-1]], [[1.5]], [null], [[0, 0, "1"]]])("relit %j en ne gardant que des index de manette", (brut) => {
     expect(platinesXboxLues(brut)).toEqual(Array.isArray(brut) && brut.length === 3 ? [0] : []);
   });

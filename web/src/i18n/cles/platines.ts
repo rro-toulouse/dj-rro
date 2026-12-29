@@ -28,6 +28,11 @@ declare module "../types" {
       "erreur.plateauBouge": never;
       "etape": "n" | "titre" | "total";
       "nonGardee": "raison";
+      "ps3": never;
+      "ps3.connectee": never;
+      "ps3.deconnectee": never;
+      "ps3.erreur": "erreur";
+      "ps3.eteinte": never;
       "repos.consigne": never;
       "repos.titre": never;
       "resultat": "calibration";

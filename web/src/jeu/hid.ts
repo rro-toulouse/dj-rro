@@ -1,6 +1,6 @@
-// Ce que la platine Wii lit de WebHID : le sous-ensemble de `navigator.hid` et de `HIDDevice` dont
-// elle se sert (la lib DOM de TypeScript n'a pas WebHID). Les tests le donnent par un faux
-// (e2e/faux-hid.ts).
+// Ce que les platines Wii et PS3 lisent de WebHID : le sous-ensemble de `navigator.hid` et de
+// `HIDDevice` dont elles se servent (la lib DOM de TypeScript n'a pas WebHID). Les tests le donnent
+// par un faux (e2e/faux-hid.ts, e2e/faux-hid-ps3.ts).
 
 export interface FiltreHid {
   vendorId: number;

@@ -55,6 +55,7 @@ declare module "../types" {
       "partie.scoreNonGarde": "cause";
       "playlist.lancement": "cause";
       "playlist.livreAbsent": "empreinte";
+      "ps3.ouverture": "detail";
       "quota": "libre" | "necessaire";
       "sauvegarde.bibliothequeIndisponible": never;
       "sauvegarde.mixNonRestaure": "cause" | "titre";

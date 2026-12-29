@@ -87,6 +87,9 @@ export interface VuePlatines {
   /** Où en est la platine Wii (`null` avant tout choix) ; `null` sans WebHID : pas de bouton pour
    * la choisir (PRD M15, ticket 3). */
   wii: { etat: Message | null } | null;
+  /** Où en est la platine PS3, et si le bouton propose de la reconnecter plutôt que de la choisir ;
+   * `null` sans WebHID (ADR 0018). */
+  ps3: { etat: Message | null; reconnecter: boolean } | null;
   /** Le nom de l'Input Device actif et sa calibration gardée, en une ligne ; `null` s'il ne se calibre pas. */
   calibration: { appareil: Message; etat: Message } | null;
 }
@@ -94,6 +97,15 @@ export interface VuePlatines {
 /** La découverte de la platine Wii par WebHID, vue des Réglages (`SourceWii`). */
 export interface ChoixPlatineWii {
   readonly etat: Message | null;
+  /** Le sélecteur de WebHID ; à appeler dans le geste du joueur. */
+  choisir(): Promise<boolean>;
+}
+
+/** La découverte de la platine PS3 par WebHID, vue des Réglages (`SourcePs3`). */
+export interface ChoixPlatinePs3 {
+  readonly etat: Message | null;
+  /** Le dongle est ouvert, platine allumée ou non. */
+  readonly ouvert: boolean;
   /** Le sélecteur de WebHID ; à appeler dans le geste du joueur. */
   choisir(): Promise<boolean>;
 }
@@ -158,6 +170,7 @@ export class EcranReglages {
     private readonly appareils: InputDevices | null = null,
     private readonly xbox: ManettesDeclarables | null = null,
     private readonly wii: ChoixPlatineWii | null = null,
+    private readonly ps3: ChoixPlatinePs3 | null = null,
     private readonly netteteAuto: () => Nettete = () => "haute",
   ) {
     this.capture = new CaptureTouche(reglages.mapping);
@@ -228,6 +241,13 @@ export class EcranReglages {
   /** Ouvre le sélecteur de WebHID pour la platine Wii. */
   choisirPlatineWii(): void {
     this.wii?.choisir().catch(signaler);
+  }
+
+  /** Ouvre le sélecteur de WebHID pour la platine PS3, et retient qu'elle a été choisie. */
+  async choisirPlatinePs3(): Promise<void> {
+    if (await this.ps3?.choisir()) {
+      await this.reglages.retenirPlatinePs3();
+    }
   }
 
   /** « Calibrer » : l'écran guidé, sur l'Input Device actif s'il se calibre. */
@@ -321,8 +341,17 @@ export class EcranReglages {
       actif: actif.nom,
       manettes,
       wii: this.wii ? { etat: this.wii.etat } : null,
+      ps3: this.vuePs3(),
       calibration: this.calibrationGardee(actif),
     };
+  }
+
+  private vuePs3(): VuePlatines["ps3"] {
+    if (this.ps3 === null) {
+      return null;
+    }
+    const reconnecter = this.reglages.platinePs3Connue && !this.ps3.ouvert;
+    return { etat: this.ps3.etat ?? (reconnecter ? message("platines.ps3.deconnectee") : null), reconnecter };
   }
 
   private calibrationGardee(appareil: InputDevice): VuePlatines["calibration"] {

@@ -8,7 +8,7 @@ import { message } from "../../src/i18n/message";
 import { ecrit } from "../i18n/ecrit";
 import { installerFauxHid } from "../../e2e/faux-hid";
 import { type InputDevice, InputDevices } from "../../src/jeu/input-devices";
-import type { Hid } from "../../src/jeu/wii/hid";
+import type { Hid } from "../../src/jeu/hid";
 import { SourceWii } from "../../src/jeu/wii/source";
 import { moduleRro } from "./wii-aide";
 

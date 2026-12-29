@@ -199,6 +199,15 @@
             <span data-testid="platine-wii">{p.wii.etat ? tm(p.wii.etat) : ""}</span>
           </p>
         {/if}
+        {#if p.ps3 !== null}
+          <h4>{t("reglages.platines.ps3")}</h4>
+          <p>
+            <button type="button" onclick={actions.choisirPlatinePs3}
+              >{t(p.ps3.reconnecter ? "reglages.platines.reconnecterPs3" : "reglages.platines.choisirPs3")}</button
+            >
+            <span data-testid="platine-ps3">{p.ps3.etat ? tm(p.ps3.etat) : ""}</span>
+          </p>
+        {/if}
       {/if}
       <h4>
         <button type="button" aria-expanded={clavierDeplie} onclick={() => (clavierDeplie = !clavierDeplie)}

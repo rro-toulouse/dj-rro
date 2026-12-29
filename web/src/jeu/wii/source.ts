@@ -12,7 +12,7 @@ import { message, type Message } from "../../i18n/message";
 import type { DecouverteInputDevices, SourceInputDevices } from "../input-devices";
 import { CalibreurWii } from "./calibration";
 import { CALIBRATION_WII_PAR_DEFAUT, type CalibrationWii, DecodeurWii } from "./decodeur";
-import type { AppareilHid, ConnexionHid, Hid } from "./hid";
+import type { AppareilHid, ConnexionHid, Hid } from "../hid";
 import { estUneWiimote, FILTRES_WII, PlatineWii } from "./platine";
 
 export class SourceWii {
