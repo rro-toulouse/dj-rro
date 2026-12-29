@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { installerFauxHid, type LigneFauxHid } from "./faux-hid";
 import { type Brut, installerFausseManette } from "./fausse-manette";
+import { ouvrirFiche } from "./commandes";
 
 function erreursDe(page: Page): string[] {
   const erreurs: string[] = [];
@@ -45,15 +46,15 @@ test("CA-8 : la platine Xbox 360 se calibre par l'écran guidé, et sa calibrati
   await page.addInitScript(installerFausseManette);
   await page.goto("/?test");
   await ouvrirReglages(page);
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await ouvrirFiche(page, "xbox");
   await expect(page.getByTestId("calibration-gardee")).toHaveCount(0);
   await page.getByTestId("manette-0").check();
   await expect(page.getByTestId("calibration-gardee")).toHaveText(
-    "Platine Xbox 360 : réglages par défaut (pas encore calibrée)",
+    "réglages par défaut (pas encore calibrée)",
   );
-  await expect(page.getByTestId("input-device-actif")).toContainText("Actif : Platine Xbox 360 (manette n°1)");
+  await expect(page.getByTestId("etat-appareil")).toHaveText("Active");
 
-  await page.getByRole("button", { name: "Calibrer : Platine Xbox 360 (manette n°1)" }).click();
+  await page.getByRole("button", { name: "Calibrer", exact: true }).click();
   await etape(page, "Étape 1 sur 3 : Repos", async () => {
     await regler(page, { lx: 1 });
     await expect(page.getByTestId("calibration-apercu")).toHaveText("Plateau au repos : ±1");
@@ -74,15 +75,15 @@ test("CA-8 : la platine Xbox 360 se calibre par l'écran guidé, et sa calibrati
   await expect(resultat).toHaveText(/^Calibration gardée : 1 unité = \d,\d{4} tour\/s · Crossfader de −30000 à 30000 · zone morte ±1$/);
   const garde = (await resultat.textContent())!.replace("Calibration gardée : ", "");
   await page.getByRole("button", { name: "Terminer" }).click();
-  await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine Xbox 360 : ${garde}`);
-  await expect(page.getByRole("button", { name: "Calibrer : Platine Xbox 360 (manette n°1)" })).toBeFocused();
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(garde);
+  await expect(page.getByRole("button", { name: "Recalibrer", exact: true })).toBeFocused();
 
   await page.reload();
   await ouvrirReglages(page);
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine Xbox 360 : ${garde}`);
+  await ouvrirFiche(page, "xbox");
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(garde);
   // La platine relit cette calibration : le Crossfader à sa borne mesurée donne −1.
-  await expect(page.getByTestId("input-device-actif")).toContainText("Platine Xbox 360");
+  await expect(page.getByTestId("etat-appareil")).toHaveText("Active");
   const crossfader = await page.evaluate(async () => {
     const recus: number[] = [];
     const debrancher = window.rroJeu!.appareils.brancher({ input: (e) => void recus.push(e.crossfader) });
@@ -113,10 +114,10 @@ test("CA-8 : la platine Wii se calibre sur les captures rejouées, et sa calibra
   await page.addInitScript(installerFauxHid, { autorisee: true, installer: true });
   await page.goto("/?test");
   await ouvrirReglages(page);
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await expect(page.getByTestId("platine-wii")).toHaveText("Platine Wii connectée.", { timeout: 30_000 });
+  await ouvrirFiche(page, "wii");
+  await expect(page.getByTestId("etat-appareil")).toHaveText("Active", { timeout: 30_000 });
 
-  await page.getByRole("button", { name: "Calibrer : Platine Wii" }).click();
+  await page.getByRole("button", { name: "Calibrer", exact: true }).click();
   const rejouer = async (nom: string) => {
     await page.evaluate((l) => window.fauxHid!.rejouer(l, "immediat"), capture(nom));
   };
@@ -133,8 +134,8 @@ test("CA-8 : la platine Wii se calibre sur les captures rejouées, et sa calibra
 
   await page.reload();
   await ouvrirReglages(page);
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine Wii : ${garde}`);
+  await ouvrirFiche(page, "wii");
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(garde);
   expect(erreurs).toEqual([]);
 });
 

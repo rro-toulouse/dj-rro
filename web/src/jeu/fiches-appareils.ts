@@ -135,7 +135,7 @@ function fichePlatine(e: EntreesFiches, type: TypeCalibrable, p: Platine): Fiche
   // Une platine Xbox 360 est connue quand sa manette est déclarée : elle est alors dans le registre.
   const connue = appareil !== undefined || (type !== "xbox" && (e.choix === type || decrite !== null || p.connue === true));
   const etat: EtatAppareil =
-    p.connexion === null ? "indisponible" : appareil ? etatDe(e, appareil) : connue ? "eteint" : "aConnecter";
+    appareil ? etatDe(e, appareil) : p.connexion === null ? "indisponible" : connue ? "eteint" : "aConnecter";
   const id = appareil?.id ?? type;
   const configuree = etat !== "indisponible" && etat !== "aConnecter";
   const conseils: Record<EtatAppareil, Message | null> = {

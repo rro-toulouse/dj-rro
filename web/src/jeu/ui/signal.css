@@ -84,6 +84,8 @@
   height: 1.1em;
   flex: none;
   accent-color: #fff;
+  /* Décochée, elle est sombre : blanche, elle semblait cochée. */
+  color-scheme: dark;
 }
 .signal input[type="checkbox"]:focus {
   outline: 3px solid #fff;

@@ -11,6 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { capturePs3 } from "../tests/jeu/ps3-aide";
 import { importerDossier } from "./dossier";
 import { installerFauxHidPs3 } from "./faux-hid-ps3";
+import { ouvrirFiche } from "./commandes";
 
 const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
 
@@ -30,7 +31,7 @@ async function ouvrir(page: Page, autorise: boolean): Promise<void> {
 
 async function ouvrirCommandes(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  await ouvrirFiche(page, "ps3");
 }
 
 const rejouer = (page: Page, nom: string) =>
@@ -42,30 +43,34 @@ test("la platine PS3 se choisit dans les Réglages, puis se reconnecte après un
   const erreurs = erreursDe(page);
   await ouvrir(page, false);
   await ouvrirCommandes(page);
-  const etat = page.getByTestId("platine-ps3");
-  await expect(etat).toHaveText("");
+  const etat = page.getByTestId("etat-appareil");
+  const conseil = page.getByTestId("conseil-appareil");
+  await expect(etat).toHaveText("À connecter");
 
   await page.getByRole("button", { name: "Choisir la platine PS3…" }).click();
-  await expect(etat).toContainText("éteinte");
+  await expect(etat).toHaveText("Éteinte");
+  await expect(conseil).toContainText("éteinte");
   await rejouer(page, "repos");
-  await expect(etat).toHaveText("Platine PS3 connectée.");
-  await expect(page.getByTestId("input-device-actif")).toHaveText("Actif : Platine PS3");
+  await expect(etat).toHaveText("Active");
 
   await rejouer(page, "eteinte");
-  await expect(etat).toContainText("éteinte");
-  await expect(page.getByTestId("input-device-actif")).toHaveText("Actif : Clavier");
+  await expect(etat).toHaveText("Éteinte");
+  await expect(conseil).toContainText("éteinte");
+  await expect.poll(() => actif(page)).toBe("clavier");
 
   await page.evaluate(() => window.fauxHidPs3!.debrancher());
-  await expect(etat).toContainText("déconnectée");
+  await expect(etat).toHaveText("Éteinte");
+  await expect(conseil).toContainText("déconnectée");
   await expect(page.getByRole("button", { name: "Reconnecter la platine PS3" })).toBeVisible();
 
   // Une page neuve, sans autorisation : le réglage gardé suffit à proposer la reconnexion.
   await page.reload();
   await ouvrirCommandes(page);
-  await expect(etat).toContainText("déconnectée");
+  await expect(etat).toHaveText("Éteinte");
+  await expect(conseil).toContainText("déconnectée");
   await page.getByRole("button", { name: "Reconnecter la platine PS3" }).click();
   await rejouer(page, "repos");
-  await expect(etat).toHaveText("Platine PS3 connectée.");
+  await expect(etat).toHaveText("Active");
   expect(erreurs).toEqual([]);
 });
 
@@ -135,11 +140,11 @@ test("la platine PS3 se calibre par l'écran guidé, et sa calibration est relue
   const erreurs = erreursDe(page);
   await ouvrir(page, true);
   await ouvrirCommandes(page);
-  await expect(page.getByTestId("platine-ps3")).toContainText("éteinte");
+  await expect(page.getByTestId("conseil-appareil")).toContainText("éteinte");
   await rejouer(page, "repos");
-  await expect(page.getByTestId("calibration-gardee")).toHaveText("Platine PS3 : réglages par défaut (pas encore calibrée)");
+  await expect(page.getByTestId("calibration-gardee")).toHaveText("réglages par défaut (pas encore calibrée)");
 
-  await page.getByRole("button", { name: "Calibrer : Platine PS3" }).click();
+  await page.getByRole("button", { name: "Calibrer", exact: true }).click();
   for (const [titre, nom] of [
     ["Étape 1 sur 4 : Repos", "repos"],
     ["Étape 2 sur 4 : Crossfader", "crossfader"],
@@ -159,9 +164,9 @@ test("la platine PS3 se calibre par l'écran guidé, et sa calibration est relue
 
   await page.reload();
   await ouvrirCommandes(page);
-  await expect(page.getByTestId("platine-ps3")).toContainText("éteinte");
+  await expect(page.getByTestId("conseil-appareil")).toContainText("éteinte");
   await rejouer(page, "repos");
-  await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine PS3 : ${calibration}`);
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(calibration);
   expect(erreurs).toEqual([]);
 });
 
