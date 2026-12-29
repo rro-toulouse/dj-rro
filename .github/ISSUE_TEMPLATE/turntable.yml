@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before reporting, check the steps in docs/joueur/platines.md (connecting, declaring and calibrating the turntable in **Settings › Turntables**). Fixes to turntable support are usually checked by hand, with the device.
+        Before reporting, check the steps in docs/joueur/platines.md (connecting, declaring and calibrating the turntable in **Settings › Controls**). Fixes to turntable support are usually checked by hand, with the device.
   - type: dropdown
     id: device
     attributes:
@@ -12,6 +12,7 @@ body:
       options:
         - Xbox 360 DJ turntable (wireless receiver, Gamepad API)
         - Wii DJ turntable (WebHID)
+        - PS3 DJ turntable (USB dongle, WebHID)
         - MIDI controller (native test bench)
         - Another device (not supported yet)
     validations:
@@ -25,7 +26,7 @@ body:
     id: what
     attributes:
       label: What happens
-      description: Is it detected in Settings › Turntables? Which control misbehaves (platter, buttons, Crossfader, effects dial, Euphoria button), and how?
+      description: Is it detected in Settings › Controls? Which control misbehaves (platter, buttons, Crossfader, effects dial, Euphoria button), and how?
     validations:
       required: true
   - type: input
