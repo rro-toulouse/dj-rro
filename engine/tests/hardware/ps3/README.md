@@ -9,3 +9,5 @@ Recorded on 2026-12-29 with `prototypes/ps3-webhid/` under Chrome, turntable **m
 | `platine-horaire.jsonl` | 14 s | 5 turns clockwise. |
 | `platine-antihoraire.jsonl` | 13 s | 5 turns anticlockwise. |
 | `dial.jsonl` | 9 s | Effects dial turned one way, then the other. |
+| `boutons.jsonl` | 7 s | One button at a time: green, blue, Euphoria, start, select. The red button of this turntable sends nothing. |
+| `eteinte.jsonl` | 7 s | Turntable turned off, dongle plugged in. |

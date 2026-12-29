@@ -55,7 +55,7 @@ The Wii turntable therefore goes through WebHID, and the native bridge is abando
 
 **Verdict of 2026-12-29 (`docs/hardware/ps3-webhid.md`)**: WebHID is kept for the PS3 turntable, although one condition fails: Chrome forgets the permission as soon as the dongle is unplugged.
 - **One click per plug-in.** The dongle has no serial number, so Chrome only grants a temporary permission. The Settings offer to reconnect the turntable to a player who has already used it. The Gamepad API is not a fallback: on Windows, Chrome leaves out the Crossfader and the effects dial of this device. A native bridge would ask every player to install a program.
-- **Turntable turned off.** The dongle seems to keep sending a perfectly neutral report. Crossfader and effects dial both at exactly 512 for half a second count as a disconnection, and the keyboard takes over. To be confirmed on the hardware.
+- **Turntable turned off.** The dongle keeps sending a perfectly neutral report. Crossfader and effects dial both at exactly 512 for half a second count as a disconnection, and the keyboard takes over.
 - **Both platter sides are merged**, speeds and buttons: only one is mounted, so the side is neither asked nor detected.
 - **No smoothing of the Platter Speed** in the decoder: the engine already smooths it. The effects dial goes through the principle of the Wii filter (circular median, then hysteresis), tuned for 1024 positions.
 - **Turntable Calibration**: rest, Crossfader, then 5 turns **in each direction**, because the two directions differed by 20 % in the captures.
