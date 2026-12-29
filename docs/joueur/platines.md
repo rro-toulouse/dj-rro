@@ -1,10 +1,26 @@
 # Playing with a turntable
 
-The game is played with the keyboard, the Xbox 360 turntable, the Wii turntable and the PS3 turntable. A single device drives the Performance: the one chosen in **Settings › Controls**. In "Automatic" mode, a connected turntable wins over the keyboard. Escape always pauses the Performance, whatever the device.
+The game is played with the keyboard, the Xbox 360 turntable, the Wii turntable and the PS3 turntable. A single device drives the Performance: by default, a connected turntable, otherwise the keyboard. Escape always pauses the Performance, whatever the device.
+
+## The Controls settings
+
+**Settings › Controls** lists the keyboard and the three turntables, each with its state:
+
+| State | What it means | What to do |
+|---|---|---|
+| Active | It drives the game | Calibrate it, if that is not done yet |
+| Ready | It is connected, but another device drives the game | Tick **Always use this device** on its page to give it the game |
+| Off | The game knows it, but it does not answer | Turn it on, or reconnect it |
+| To connect | It has never been set up | Open its page and follow the instruction |
+| Unavailable | This browser cannot read it | Open the game in Chrome or Edge |
+
+Open a device to see its page: its state, its connection, its [calibration](#calibration), or the keys of the keyboard. Back returns to the list.
+
+**Always use this device** makes a device win over the others. Untick it to go back to the automatic choice. If the chosen device is missing, the choice is automatic until it comes back.
 
 ## In the menus
 
-Every menu can be used from the turntable. The keyboard does the same with the keys set in **Settings › Controls**, under "Keyboard keys" (defaults below).
+Every menu can be used from the turntable. The keyboard does the same with the keys set in **Settings › Controls › Keyboard** (defaults below).
 
 | Turntable | Keyboard | Menus |
 |---|---|---|
@@ -32,9 +48,9 @@ The game reads the turntable through the browser's Gamepad API (Chrome, Edge or 
 
 The browser sees the turntable as an ordinary Xbox 360 controller: it cannot tell them apart. So you have to tell it which controller is the turntable.
 
-1. Open **Settings › Controls**.
-2. Under "Xbox 360 turntable", the controllers seen are listed: "Controller 1", "Controller 2", and so on. Tick **is a turntable** next to yours. If you only have one controller connected, it is number 1. The dongle of a PS3 turntable may be listed here too: leave it unticked, it has [its own section](#ps3-turntable).
-3. The "Device" choice then switches to "Xbox 360 turntable (controller N)" in Automatic mode. You can also choose it explicitly.
+1. Open **Settings › Controls › Xbox 360 turntable**.
+2. Under "Which controller is your turntable?", the controllers seen are listed: "Controller 1", "Controller 2", and so on. Tick yours: only one can be ticked. If you only have one controller connected, it is number 1. The dongle of a PS3 turntable may be listed here too: leave it unticked, it has [its own page](#ps3-turntable).
+3. The state becomes "Active", or "Ready" if another device drives the game.
 
 The declaration is kept: on the next launch, the turntable is recognised as soon as it shows up. If the turntable gets another number (another controller connected before it), tick the right line again.
 
@@ -89,20 +105,20 @@ Dolphin's "Refresh", "Sync" and "Reset" buttons are not used here: the pairing h
 ### Choosing the Wiimote in the game (once only)
 
 1. Check that Dolphin is closed, and press a button on the Wiimote to wake it up.
-2. In the game, open **Settings › Controls**. Under "Wii turntable", click **"Choose the Wii turntable…"**.
+2. In the game, open **Settings › Controls › Wii turntable** and click **"Choose the Wii turntable…"**. Use the mouse or the keyboard: the browser does not open its window from a turntable button.
 3. The browser opens a small window with the devices found. Choose **"Nintendo RVL-CNT-01"** (or a similar name), then **Connect**.
-4. The setting shows "Wii turntable connected.", and "Active: Wii turntable".
+4. The state becomes "Active", or "Ready" if another device drives the game.
 
 The browser remembers it: on later visits, the turntable reconnects by itself when the game opens.
 
 ### During the Performance
 
-- **Sleep**: the Wiimote turns off after a while without playing. The Performance then goes back to the keyboard, and the setting shows "Wii turntable disconnected". Press a button on the Wiimote: it reconnects by itself, without going back through the Settings.
+- **Sleep**: the Wiimote turns off after a while without playing. The Performance then goes back to the keyboard, and the turntable shows as "Off" in the Settings. Press a button on the Wiimote: it reconnects by itself, without going back through the Settings.
 - **Euphoria light**: the turntable's LED lights up when you have at least one segment of Euphoria, and blinks during Euphoria.
 
 ### If it does not work
 
-- **The "Choose the Wii turntable…" button does not appear**: the browser does not know WebHID. Use Chrome or Edge.
+- **The Wii turntable is "Unavailable"**: the browser does not know WebHID. Use Chrome or Edge.
 - **The browser window shows no device**: Dolphin may still be open, or the Wiimote is asleep. Close Dolphin, press a button on the Wiimote, then try again. If it still does not appear, redo the pairing.
 - **"unknown extension"**: the turntable is badly connected to the Wiimote. Unplug it, plug it back in fully, then choose the Wiimote again.
 - **"no answer from the Wiimote"**: bring it closer to the computer, change its batteries, then press a button.
@@ -119,9 +135,9 @@ This is the wireless DJ game turntable for PlayStation 3, the same shape as the 
 ### Connecting the turntable
 
 1. Plug the dongle into a USB port, and turn the turntable on. If they do not find each other, pair them as the turntable's manual says.
-2. In the game, open **Settings › Controls**. Under "PS3 turntable", click **"Choose the PS3 turntable…"**.
+2. In the game, open **Settings › Controls › PS3 turntable** and click **"Choose the PS3 turntable…"**, with the mouse or the keyboard.
 3. The browser opens a small window with the dongle, under the name its maker gave it. Choose it, then **Connect**.
-4. The setting shows "PS3 turntable connected.", and "Active: PS3 turntable".
+4. The state becomes "Active", or "Ready" if another device drives the game. If it stays "Off", turn the turntable on.
 5. [Calibrate](#calibration) it: the default settings come from a single turntable.
 
 **Each time the dongle is unplugged, you have to choose it again**: the browser forgets it, because it has no serial number. Click **"Reconnect the PS3 turntable"** in the same place. As long as the dongle stays plugged in, reloading the page is not a problem.
@@ -134,7 +150,7 @@ This is the wireless DJ game turntable for PlayStation 3, the same shape as the 
 
 ### If it does not work
 
-- **The "Choose the PS3 turntable…" button does not appear**: the browser does not know WebHID. Use Chrome or Edge.
+- **The PS3 turntable is "Unavailable"**: the browser does not know WebHID. Use Chrome or Edge.
 - **The browser window shows no device**: the dongle is not plugged in, or it is not the turntable's own. Try another USB port.
 - **"PS3 turntable off"**: the dongle works, but it does not hear the turntable. Check the batteries, turn the turntable on, and pair them again if needed.
 - **"the dongle does not open"**: another program may be using it. Close the other programs that read controllers, unplug the dongle, plug it back in, then choose it again.
@@ -147,10 +163,10 @@ The calibration is kept with the other settings, and is included in the save exp
 
 ### Calibrating
 
-1. Connect the turntable as described above, and check that it drives the game: **Settings › Controls** shows "Active: Xbox 360 turntable (controller N)", "Active: Wii turntable" or "Active: PS3 turntable".
-2. Below it, click **"Calibrate: …"**. The button calibrates the active device: to calibrate another turntable, choose it first in "Device".
+1. Connect the turntable as described above, then open its page in **Settings › Controls**. It must be "Active" or "Ready": a turntable can be calibrated while another device drives the game.
+2. Click **Calibrate** (**Recalibrate** if it is already done).
 3. The screen gives one step at a time. For each one: read the instruction, click **Start**, make the gesture, then click **Confirm**. Use the mouse or the keyboard: the turntable does not move around the menus during a calibration. During the gesture, a line shows what the game reads: if it does not move, the turntable is not responding.
-4. At the end, the screen shows the saved calibration. Click **Done**. **Settings › Controls** shows it too, while that turntable is the active device.
+4. At the end, the screen shows the saved calibration. Click **Done**. The page of the turntable shows it too.
 
 **Cancel** (or Escape) leaves the screen without changing anything: the previous calibration stays.
 
