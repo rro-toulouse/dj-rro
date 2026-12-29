@@ -45,3 +45,7 @@ The Gamepad API needs no permission, but on Windows Chrome leaves out the axes w
 
 - The red button, the left side and the directional pad.
 - macOS, Linux, Edge, another turntable or dongle.
+
+## Decoder
+
+The Rust `Ps3Decoder` (`rro-adapters`, exposed by `rro-web`) turns these reports into Turntable States. The captures are replayed by `rro-adapters/tests/ps3_decodeur.rs` and `rro-web/tests/ps3.rs`. Its default scale, 0.1 turn/s per unit, comes from this single turntable: the calibration replaces it.

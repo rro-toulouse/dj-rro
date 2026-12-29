@@ -9,6 +9,7 @@ use rro_adapters::wii::{
     decode, normalize, parse_capture, CaptureRecord, DialFilter, PlatterSpeedWindow,
     WiiCalibration, WiiDecoder, PLATTER_WINDOW,
 };
+use rro_adapters::ReportDecoder;
 use rro_core::{buttons, TurntableState};
 
 fn capture(nom: &str) -> Vec<CaptureRecord> {

@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 use rro_core::{CrossfaderResolution, InputCapabilities, InputDevice, TurntableState};
 
 use super::{extension, WiiCalibration, WiiDecoder};
+use crate::ReportDecoder;
 
 /// Identifiant d'extension de la platine Wii (WiiBrew, Dolphin).
 const TURNTABLE_ID: [u8; 6] = [0x03, 0x00, 0xA4, 0x20, 0x01, 0x03];
