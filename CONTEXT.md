@@ -139,10 +139,10 @@ Right to one Rewind, earned by a streak of hit Notes; the player holds at most o
 _Avoid_: Segment (that is the Euphoria), token
 
 **Input Device**:
-Physical or logical controller (Wii turntable, Xbox 360 turntable, keyboard, MIDI) that produces Turntable States; the engine only knows these states. Only one Input Device is active at a time in a Performance, chosen in the Settings (`Reglages`); the keyboard always keeps the pause.
+Physical or logical controller (Wii turntable, Xbox 360 turntable, PS3 turntable, keyboard, MIDI) that produces Turntable States; the engine only knows these states. Only one Input Device is active at a time in a Performance, chosen in the Settings (`Reglages`); the keyboard always keeps the pause.
 _Avoid_: Controller (for the port), gamepad (in general)
 
-**Turntable Calibration** — `Calibration`, `CalibrationWii`, `CalibrationXbox`:
+**Turntable Calibration** — `Calibration`, `CalibrationWii`, `CalibrationXbox`, `CalibrationPs3`:
 Values specific to a type of Input Device (mounted side, Crossfader bounds, platter turns per unit, dead zone) used to normalise its Turntable States; measured by a guided screen and kept in the Settings. Not to be confused with the latency offsets.
 _Avoid_: Calibration (alone, ambiguous with latency)
 

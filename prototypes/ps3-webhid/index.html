@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>Platine PS3 par WebHID</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+  button { font: inherit; padding: .35rem .8rem; }
+  li { margin: .6rem 0; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; padding-right: 2rem; }
+  td { min-width: 12rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .etat { margin-left: .6rem; }
+</style>
+<h1>Platine PS3 par WebHID</h1>
+
+<h2>1. Connexion</h2>
+<p>
+  <button id="choisir">Choisir la platine…</button>
+  <button id="tout">Elle n'apparaît pas : tout afficher</button>
+</p>
+<p id="connexion" role="status">Aucune platine.</p>
+
+<h2>2. Ce que la page lit</h2>
+<table id="valeurs"></table>
+<pre id="brut">–</pre>
+
+<h2>3. Captures</h2>
+<p>Pour chacune : clique sur Démarrer, attends une seconde, fais le geste, puis clique sur Arrêter.</p>
+<ol id="gestes"></ol>
+
+<h2>4. Lumière d'Euphoria</h2>
+<p>
+  <button id="allumer">Allumer</button> <button id="eteindre">Éteindre</button>
+  <label><input type="checkbox" id="vue" /> Je la vois s'allumer et s'éteindre</label>
+</p>
+<p id="lumiere" role="status"></p>
+
+<h2>5. Stabilité : 10 minutes</h2>
+<p>Garde cet onglet au premier plan, et fais bouger le plateau souvent.</p>
+<p><button id="stabilite">Démarrer</button><span class="etat" id="etat-stabilite" role="status"></span></p>
+
+<h2>6. Reconnexion</h2>
+<ol>
+  <li>Recharge la page (F5). La platine doit revenir sans le sélecteur.</li>
+  <li>Éteins la platine, attends 5 secondes, rallume-la.</li>
+  <li>Débranche le dongle, attends 5 secondes, rebranche-le.</li>
+</ol>
+<p>Le journal garde chaque silence et chaque retour, même après un rechargement.</p>
+
+<h2>Journal</h2>
+<p><button id="effacer">Effacer le journal</button></p>
+<pre id="journal"></pre>
+<script type="module" src="/page.js"></script>
+</html>
