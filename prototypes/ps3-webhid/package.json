@@ -1,0 +1,9 @@
+{
+  "name": "ps3-webhid-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serveur.mjs",
+    "test": "node --test"
+  }
+}
