@@ -22,7 +22,7 @@ import { message } from "../../i18n/message";
 import type { Calibrable, CiblePlatine, EtatLumiere, InputDevice } from "../input-devices";
 import { type CalibreurWii, calibrableWii } from "./calibration";
 import { CALIBRATION_WII_PAR_DEFAUT, type CalibrationWii, type DecodeurWii, RAPPORT_ETAT } from "./decodeur";
-import type { AppareilHid, FiltreHid, RapportHid } from "./hid";
+import type { AppareilHid, FiltreHid, RapportHid } from "../hid";
 
 const NINTENDO = 0x057e;
 /** Les Wiimote : RVL-CNT-01 et RVL-CNT-01-TR (Wiimote Plus). */

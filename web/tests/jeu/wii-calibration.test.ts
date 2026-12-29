@@ -9,7 +9,7 @@ import { EcranCalibration } from "../../src/jeu/ecran-calibration";
 import type { CiblePlatine } from "../../src/jeu/input-devices";
 import { CalibreurWii, calibrationWiiLue } from "../../src/jeu/wii/calibration";
 import { CALIBRATION_WII_PAR_DEFAUT, type CalibrationWii, COTE_DROIT, COTE_GAUCHE, DecodeurWii } from "../../src/jeu/wii/decodeur";
-import type { AppareilHid } from "../../src/jeu/wii/hid";
+import type { AppareilHid } from "../../src/jeu/hid";
 import { PlatineWii } from "../../src/jeu/wii/platine";
 import type { EtatPlatine } from "../../src/moteur/commandes";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";

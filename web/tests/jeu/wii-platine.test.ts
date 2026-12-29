@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { installerFauxHid } from "../../e2e/faux-hid";
 import type { CiblePlatine } from "../../src/jeu/input-devices";
 import { DecodeurWii } from "../../src/jeu/wii/decodeur";
-import type { AppareilHid } from "../../src/jeu/wii/hid";
+import type { AppareilHid } from "../../src/jeu/hid";
 import { PlatineWii } from "../../src/jeu/wii/platine";
 import type { EtatPlatine } from "../../src/moteur/commandes";
 import { capture, donnees32, moduleRro } from "./wii-aide";

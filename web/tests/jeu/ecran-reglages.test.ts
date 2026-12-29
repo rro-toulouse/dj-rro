@@ -74,6 +74,7 @@ describe("EcranReglages : Platines (PRD M15, ticket 0)", () => {
       actif: "Platine Wii",
       manettes: [],
       wii: null,
+      ps3: null,
       calibration: null,
     });
   });
@@ -89,6 +90,41 @@ describe("EcranReglages : Platines (PRD M15, ticket 0)", () => {
     expect(choisie).toBe(1);
     wii.etat = message("platines.wii.connectee");
     expect(ecrit(e.vue().platines?.wii?.etat)).toBe("Platine Wii connectée.");
+  });
+
+  describe("platine PS3 (ADR 0018)", () => {
+    async function avecPs3(reponse: boolean) {
+      const reglages = await ReglagesJoueur.charger(magasin());
+      const ps3 = { etat: null as Message | null, ouvert: false, choisir: async () => (ps3.ouvert = reponse) };
+      const appareils = new InputDevices(appareil("clavier", "clavier", CLAVIER));
+      return { reglages, ps3, ecran: new EcranReglages(reglages, null, PERSISTANT, null, appareils, null, null, ps3) };
+    }
+
+    it("propose de la choisir la première fois, puis de la reconnecter une fois le dongle débranché", async () => {
+      const { reglages, ps3, ecran: e } = await avecPs3(true);
+      expect(e.vue().platines?.ps3).toEqual({ etat: null, reconnecter: false });
+      await e.choisirPlatinePs3();
+      expect(reglages.platinePs3Connue).toBe(true);
+      ps3.etat = message("platines.ps3.connectee");
+      expect(e.vue().platines?.ps3).toEqual({ etat: ps3.etat, reconnecter: false });
+
+      ps3.ouvert = false;
+      ps3.etat = message("platines.ps3.deconnectee");
+      expect(e.vue().platines?.ps3).toEqual({ etat: ps3.etat, reconnecter: true });
+    });
+
+    it("après un rechargement, dit à qui l'a déjà utilisée qu'elle est déconnectée", async () => {
+      const { reglages, ecran: e } = await avecPs3(true);
+      await reglages.retenirPlatinePs3();
+      expect(e.vue().platines?.ps3?.reconnecter).toBe(true);
+      expect(ecrit(e.vue().platines?.ps3?.etat)).toMatch(/déconnectée/);
+    });
+
+    it("ne retient rien d'un sélecteur fermé sans choix", async () => {
+      const { reglages, ecran: e } = await avecPs3(false);
+      await e.choisirPlatinePs3();
+      expect(reglages.platinePs3Connue).toBe(false);
+    });
   });
 
   it("garde le choix dans les réglages et l'applique au registre", async () => {
@@ -210,7 +246,7 @@ describe("EcranReglages", () => {
   it("règle la netteté, « auto » par défaut, et dit le niveau qu'Auto utilise", async () => {
     const reglages = await ReglagesJoueur.charger(magasin());
     let auto: "haute" | "moyenne" = "haute";
-    const e = new EcranReglages(reglages, null, PERSISTANT, null, null, null, null, () => auto);
+    const e = new EcranReglages(reglages, null, PERSISTANT, null, null, null, null, null, () => auto);
     expect(e.vue().nettete).toEqual({ choix: "auto", auto: "haute" });
     auto = "moyenne";
     expect(e.vue().nettete).toEqual({ choix: "auto", auto: "moyenne" });

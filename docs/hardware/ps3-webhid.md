@@ -49,3 +49,7 @@ The Gamepad API needs no permission, but on Windows Chrome leaves out the axes w
 ## Decoder
 
 The Rust `Ps3Decoder` (`rro-adapters`, exposed by `rro-web`) turns these reports into Turntable States. The captures are replayed by `rro-adapters/tests/ps3_decodeur.rs` and `rro-web/tests/ps3.rs`. Its default scale, 0.1 turn/s per unit, comes from this single turntable: the calibration replaces it.
+
+## In the game
+
+The transport is in `web/src/jeu/ps3/`. The player chooses the turntable in the Settings, under Controls, and chooses it again after each time the dongle is unplugged. When the turntable is turned off, the keyboard takes over; the turntable comes back on its own once it is on again. `web/e2e/ps3.e2e.ts` replays the captures through a fake dongle.

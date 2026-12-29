@@ -1,6 +1,7 @@
 {
   "clavier": "Keyboard",
   "wii": "Wii turntable",
+  "ps3": "PS3 turntable",
   "xbox": "Xbox 360 turntable (controller {n})",
   "calibrer": "Calibrate: {appareil}",
   "etape": "Step {n} of {total}: {titre}",
@@ -34,5 +35,9 @@
   "cote.droite": "right",
   "wii.connectee": "Wii turntable connected.",
   "wii.deconnectee": "Wii turntable disconnected: press a button on the Wiimote to wake it up.",
-  "wii.erreur": "Wii turntable: {erreur}"
+  "wii.erreur": "Wii turntable: {erreur}",
+  "ps3.connectee": "PS3 turntable connected.",
+  "ps3.eteinte": "PS3 turntable off: turn it on, the game will recognise it.",
+  "ps3.deconnectee": "PS3 turntable disconnected: plug in its dongle, then reconnect it.",
+  "ps3.erreur": "PS3 turntable: {erreur}"
 }

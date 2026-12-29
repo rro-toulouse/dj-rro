@@ -1,6 +1,7 @@
 {
   "clavier": "Clavier",
   "wii": "Platine Wii",
+  "ps3": "Platine PS3",
   "xbox": "Platine Xbox 360 (manette n°{n})",
   "calibrer": "Calibrer : {appareil}",
   "etape": "Étape {n} sur {total} : {titre}",
@@ -34,5 +35,9 @@
   "cote.droite": "droite",
   "wii.connectee": "Platine Wii connectée.",
   "wii.deconnectee": "Platine Wii déconnectée : appuie sur un bouton de la Wiimote pour la réveiller.",
-  "wii.erreur": "Platine Wii : {erreur}"
+  "wii.erreur": "Platine Wii : {erreur}",
+  "ps3.connectee": "Platine PS3 connectée.",
+  "ps3.eteinte": "Platine PS3 éteinte : allume-la, le jeu la reconnaîtra.",
+  "ps3.deconnectee": "Platine PS3 déconnectée : branche son dongle, puis reconnecte-la.",
+  "ps3.erreur": "Platine PS3 : {erreur}"
 }

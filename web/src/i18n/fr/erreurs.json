@@ -76,5 +76,6 @@
   "wii.sansReponse": "pas de réponse de la Wiimote ({etape})",
   "wii.lectureRejetee": "lecture rejetée, code {code} ({etape})",
   "wii.ecritureRejetee": "écriture rejetée, code {code} ({etape})",
-  "wii.envoiRefuse": "sendReport({rapport}) refusé ({etape}) : {detail}"
+  "wii.envoiRefuse": "sendReport({rapport}) refusé ({etape}) : {detail}",
+  "ps3.ouverture": "le dongle ne s'ouvre pas ({detail})"
 }

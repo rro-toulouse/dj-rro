@@ -1,5 +1,5 @@
 // Les Input Devices du navigateur (PRD M15, ticket 0 ; ADR 0018 amendé) : clavier, platine Xbox 360
-// (API Gamepad, #323), platine Wii (WebHID, #324), demain MIDI. Chacun pousse lui-même ses Turntable
+// (API Gamepad, #323), platines Wii (#324) et PS3 (WebHID), demain MIDI. Chacun pousse lui-même ses Turntable
 // States complets sur la CiblePlatine, depuis sa propre boucle (événement ou rAF) ; on ne les fusionne
 // pas : le registre `InputDevices` ne branche que l'Input Device actif.
 //
@@ -20,7 +20,7 @@ export interface CiblePlatine {
 /** Le Turntable State au repos : aucun bouton, plateau immobile, Crossfader et dial au centre. */
 export const REPOS: Readonly<EtatPlatine> = Object.freeze({ buttons: 0, platterSpeed: 0, crossfader: 0, effectsDial: 0 });
 
-export type TypeInputDevice = "clavier" | "xbox" | "wii" | "midi";
+export type TypeInputDevice = "clavier" | "xbox" | "wii" | "ps3" | "midi";
 
 /** La lumière d'Euphoria d'une platine : allumée avec au moins un segment, clignotante pendant
  * l'Euphoria. */

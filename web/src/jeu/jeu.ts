@@ -18,7 +18,7 @@
 // dans les Réglages, ou une platine branchée par défaut, pilote la Partie ; Échap la met toujours en
 // pause. Les sources de découverte des platines s'y ajoutent : l'API Gamepad pour l'Xbox 360
 // (PRD M15, ticket 1), une fois la manette déclarée platine dans les Réglages, et WebHID pour la Wii
-// (#324, SourceWii). Pendant une Partie, la lumière d'Euphoria de l'Input Device actif suit le Judge
+// (#324, SourceWii) et la PS3 (ADR 0018, SourcePs3). Pendant une Partie, la lumière d'Euphoria de l'Input Device actif suit le Judge
 // (LumiereEuphoria), et l'overlay de debug montre la latence de ses échantillons.
 //
 // Les Mix livrés (PRD M17, ticket 3) : le manifeste (`content/manifeste.json`, servi avec le jeu) est
@@ -45,7 +45,8 @@ import { ClavierInputDevice, ecouterPause } from "./clavier";
 import type { MemoireDifficulte } from "./difficulte";
 import { InputDevices, LumiereEuphoria } from "./input-devices";
 import { DecouverteXbox, navigateurGamepad } from "./xbox";
-import { hidDuNavigateur } from "./wii/hid";
+import { hidDuNavigateur } from "./hid";
+import { SourcePs3 } from "./ps3/source";
 import { SourceWii } from "./wii/source";
 import { EcranReglages, etatDuStockage, STOCKAGE_INCONNU } from "./ecran-reglages";
 import { FluxSauvegarde } from "./flux-sauvegarde";
@@ -219,6 +220,8 @@ export class Jeu {
   private readonly xbox: DecouverteXbox;
   /** La platine Wii par WebHID ; `null` hors de Chrome et d'Edge. */
   private readonly wii: SourceWii | null;
+  /** La platine PS3 par WebHID ; `null` hors de Chrome et d'Edge. */
+  private readonly ps3: SourcePs3 | null;
 
   readonly actions: ActionsJeu = {
     entrer: () => {
@@ -406,6 +409,7 @@ export class Jeu {
     choisirInputDevice: (valeur) => this.ecranReglages?.choisirInputDevice(valeur),
     declarerPlatineXbox: (index, platine) => this.ecranReglages?.declarerPlatineXbox(index, platine),
     choisirPlatineWii: () => this.ecranReglages?.choisirPlatineWii(),
+    choisirPlatinePs3: () => void this.ecranReglages?.choisirPlatinePs3().catch((e: unknown) => console.error(e)),
     calibrerPlatine: () => this.ecranReglages?.calibrer(),
     commencerEtapeCalibration: () => this.ecranReglages?.commencerEtape(),
     validerEtapeCalibration: () => void this.ecranReglages?.validerEtape(),
@@ -475,9 +479,13 @@ export class Jeu {
     this.xbox = new DecouverteXbox(navigateurGamepad(), page.reglages.platinesXbox, () => page.reglages.calibrationXbox);
     this.appareils.ajouterSource(this.xbox.source);
     const hid = hidDuNavigateur();
-    this.wii = hid ? new SourceWii(hid, () => this.moduleWii(), () => page.reglages.calibrationWii) : null;
+    this.wii = hid ? new SourceWii(hid, () => this.moduleDecodeurs(), () => page.reglages.calibrationWii) : null;
     if (this.wii) {
       this.appareils.ajouterSource(this.wii.source);
+    }
+    this.ps3 = hid ? new SourcePs3(hid, () => this.moduleDecodeurs()) : null;
+    if (this.ps3) {
+      this.appareils.ajouterSource(this.ps3.source);
     }
     this.brancherMenu();
     page.reglages.abonner(() => {
@@ -508,8 +516,8 @@ export class Jeu {
 
   private moduleRro: Promise<WebAssembly.Module> | null = null;
 
-  /** rro_web.wasm pour le décodeur de la platine Wii, compilé à la première Wiimote. */
-  private moduleWii(): Promise<WebAssembly.Module> {
+  /** rro_web.wasm pour les décodeurs des platines Wii et PS3, compilé au premier appareil trouvé. */
+  private moduleDecodeurs(): Promise<WebAssembly.Module> {
     return (this.moduleRro ??= WebAssembly.compileStreaming(fetch(`${this.base}rro_web.wasm`)));
   }
 
@@ -1069,6 +1077,7 @@ export class Jeu {
       this.appareils,
       this.xbox,
       this.wii,
+      this.ps3,
       () => this.page.netteteAuto(),
     );
     this.ecranReglages = ecran;

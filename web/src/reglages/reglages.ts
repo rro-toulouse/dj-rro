@@ -1,6 +1,6 @@
 // Les réglages du joueur (PRD M16, ticket 4 ; ADR 0017 amendé) : offsets de latence, mapping du
 // clavier, volume général, Input Device choisi (PRD M15, ticket 0), manettes déclarées platines Xbox 360
-// (ticket 1), calibration de chaque type de platine (ticket 4), langue de l'interface (PRD M18), dernière
+// (ticket 1), platine PS3 déjà utilisée (ADR 0018), calibration de chaque type de platine (ticket 4), langue de l'interface (PRD M18), dernière
 // Difficulté choisie et netteté du Highway (ADR 0022). Chacun est une valeur du magasin `reglages` d'IndexedDB (#287), lue
 // avec sa valeur par défaut : un réglage ajouté plus tard (calibration des platines en M15, langue en
 // M18) n'y demande pas de migration.
@@ -32,6 +32,7 @@ export const REGLAGES = {
   volume: "volume",
   inputDevice: "inputDevice",
   platinesXbox: "platinesXbox",
+  platinePs3Connue: "platinePs3Connue",
   calibrations: "calibrations",
   langue: "langue",
   difficulte: "difficulte",
@@ -108,16 +109,28 @@ export function reglageNetteteLu(brut: unknown): ReglageNettete {
   return netteteLue(brut) ?? "auto";
 }
 
-type Lus = [OffsetsUs, Mapping, number, string | null, number[], Calibrations, ReglageLangue, number, ReglageNettete];
+type Lus = [
+  OffsetsUs,
+  Mapping,
+  number,
+  string | null,
+  number[],
+  boolean,
+  Calibrations,
+  ReglageLangue,
+  number,
+  ReglageNettete,
+];
 
 /** Les réglages de `magasin`, chacun relu ou à sa valeur par défaut. */
 async function lireReglages(magasin: MagasinReglages): Promise<Lus> {
-  const [offsets, mapping, volume, inputDevice, platinesXbox, calibrations, langue, difficulte, nettete] = await Promise.all([
+  const [offsets, mapping, volume, inputDevice, platinesXbox, platinePs3Connue, calibrations, langue, difficulte, nettete] = await Promise.all([
     magasin.reglage<unknown>(REGLAGES.offsets, undefined),
     magasin.reglage<unknown>(REGLAGES.clavier, undefined),
     magasin.reglage<unknown>(REGLAGES.volume, undefined),
     magasin.reglage<unknown>(REGLAGES.inputDevice, undefined),
     magasin.reglage<unknown>(REGLAGES.platinesXbox, undefined),
+    magasin.reglage<unknown>(REGLAGES.platinePs3Connue, undefined),
     magasin.reglage<unknown>(REGLAGES.calibrations, undefined),
     magasin.reglage<unknown>(REGLAGES.langue, undefined),
     magasin.reglage<unknown>(REGLAGES.difficulte, undefined),
@@ -129,6 +142,7 @@ async function lireReglages(magasin: MagasinReglages): Promise<Lus> {
     volumeLu(volume),
     inputDeviceLu(inputDevice),
     platinesXboxLues(platinesXbox),
+    platinePs3Connue === true,
     calibrationsLues(calibrations),
     langueLue(langue),
     difficulteLue(difficulte),
@@ -146,6 +160,7 @@ export class ReglagesJoueur {
     private volume_: number,
     private inputDevice_: string | null,
     private platinesXbox_: number[],
+    private platinePs3Connue_: boolean,
     private calibrations_: Calibrations,
     private langue_: ReglageLangue,
     private difficulte_: number,
@@ -155,7 +170,7 @@ export class ReglagesJoueur {
   /** Lit les réglages de `magasin` ; `null` : réglages en mémoire. */
   static async charger(magasin: (MagasinReglages & { fermer?(): void }) | null): Promise<ReglagesJoueur> {
     if (magasin === null) {
-      return new ReglagesJoueur(null, { ...OFFSETS_NULS }, MAPPING_PAR_DEFAUT, VOLUME_PAR_DEFAUT, null, [], {}, LANGUE_PAR_DEFAUT, DIFFICULTE_PAR_DEFAUT, "auto");
+      return new ReglagesJoueur(null, { ...OFFSETS_NULS }, MAPPING_PAR_DEFAUT, VOLUME_PAR_DEFAUT, null, [], false, {}, LANGUE_PAR_DEFAUT, DIFFICULTE_PAR_DEFAUT, "auto");
     }
     return new ReglagesJoueur(magasin, ...(await lireReglages(magasin)));
   }
@@ -163,7 +178,7 @@ export class ReglagesJoueur {
   /** Relit le magasin, que l'import d'une sauvegarde vient de réécrire, et prévient les abonnés. */
   async recharger(): Promise<void> {
     if (this.magasin) {
-      [this.offsets_, this.mapping_, this.volume_, this.inputDevice_, this.platinesXbox_, this.calibrations_, this.langue_, this.difficulte_, this.nettete_] =
+      [this.offsets_, this.mapping_, this.volume_, this.inputDevice_, this.platinesXbox_, this.platinePs3Connue_, this.calibrations_, this.langue_, this.difficulte_, this.nettete_] =
         await lireReglages(this.magasin);
     }
     this.prevenir();
@@ -201,6 +216,12 @@ export class ReglagesJoueur {
    * platine d'une manette. */
   get platinesXbox(): readonly number[] {
     return this.platinesXbox_;
+  }
+
+  /** Le joueur a déjà choisi une platine PS3 : Chrome oublie son dongle dès qu'il est débranché, et
+   * les Réglages proposent alors de la reconnecter. */
+  get platinePs3Connue(): boolean {
+    return this.platinePs3Connue_;
   }
 
   /** Les calibrations gardées, par type de platine. */
@@ -265,6 +286,14 @@ export class ReglagesJoueur {
   changerPlatinesXbox(indices: readonly number[]): Promise<void> {
     this.platinesXbox_ = platinesXboxLues(indices);
     return this.garder(REGLAGES.platinesXbox, this.platinesXbox_);
+  }
+
+  /** Retient que le joueur a une platine PS3. */
+  async retenirPlatinePs3(): Promise<void> {
+    if (!this.platinePs3Connue_) {
+      this.platinePs3Connue_ = true;
+      await this.garder(REGLAGES.platinePs3Connue, true);
+    }
   }
 
   /** Change la langue, relue : une langue inconnue donne « auto ». */
