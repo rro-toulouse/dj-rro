@@ -1,5 +1,5 @@
 // Sert la page du prototype sur 127.0.0.1 et écrit les captures dans engine/tests/hardware/ps3/.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
@@ -12,7 +12,7 @@ const PAGES = {
   "/rapport.js": ["rapport.js", "text/javascript"],
 };
 const FICHIERS = new Set([
-  ...["repos", "crossfader", "platine-horaire", "platine-antihoraire", "boutons", "dial"].map((n) => `${n}.jsonl`),
+  ...["repos", "crossfader", "platine-horaire", "platine-antihoraire", "boutons", "dial", "eteinte"].map((n) => `${n}.jsonl`),
   "verdict.json",
 ]);
 const TAILLE_MAX = 16 * 1024 * 1024;
@@ -40,6 +40,14 @@ createServer(async (req, res) => {
         morceaux.push(m);
       }
       await mkdir(SORTIE, { recursive: true });
+      if (nom.endsWith(".jsonl")) {
+        // Une capture refaite garde la précédente.
+        await rename(join(SORTIE, nom), join(SORTIE, nom.replace(".jsonl", `.${Date.now()}.jsonl`))).catch((e) => {
+          if (e.code !== "ENOENT") {
+            throw e;
+          }
+        });
+      }
       await writeFile(join(SORTIE, nom), Buffer.concat(morceaux));
       console.log(`écrit : ${nom} (${taille} octets)`);
       return repondre(200, "ok");

@@ -12,6 +12,7 @@ const GESTES = [
   ["platine-antihoraire", "Plateau, sens antihoraire", "Exactement 5 tours, à vitesse régulière, sans appuyer sur les boutons."],
   ["boutons", "Boutons", "Un par un : vert, rouge, bleu, Euphoria, start, select."],
   ["dial", "Molette d'effets", "Un tour complet dans un sens, puis un tour dans l'autre."],
+  ["eteinte", "Platine éteinte", "Éteins la platine, dongle branché, puis enregistre 5 secondes."],
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +24,9 @@ let dernier = null; // { t, octets }
 let muet = true;
 let cadence = new Cadence();
 let capture = null; // { nom, lignes, t0, cadence }
-let attente = null; // "extinction" ou "debranchement" : le bouton vert le termine
+let debranche = false; // le bouton vert termine l'essai
+let neutreDepuis = null; // Crossfader et molette à 512 exactement
+let eteinte = false;
 let stabilite = null; // { debut, cadence }
 
 async function envoyer(nom, texte) {
@@ -57,6 +60,7 @@ function surRapport(e) {
   }
   dernier = { t, octets };
   suivreBoutons(lire(octets));
+  suivreExtinction(lire(octets), t);
   cadence.ajouter(t);
   stabilite?.cadence.ajouter(t);
   if (capture) {
@@ -81,9 +85,30 @@ function suivreBoutons(e) {
       afficherFaits();
     }
   }
-  if (attente && appuyes[0]) {
-    valider(attente);
-    attente = null;
+  if (debranche && appuyes[0]) {
+    debranche = false;
+    valider("debranchement");
+  }
+}
+
+const DUREE_NEUTRE_MS = 500;
+
+/** Une platine éteinte laisse le dongle envoyer 512 exactement (hypothèse à vérifier). */
+function suivreExtinction(e, t) {
+  if (e?.crossfader === 512 && e.molette === 512) {
+    neutreDepuis ??= t;
+    if (!eteinte && t - neutreDepuis >= DUREE_NEUTRE_MS) {
+      eteinte = true;
+      noter("platine éteinte détectée (état neutre)");
+      afficherFaits();
+    }
+    return;
+  }
+  neutreDepuis = null;
+  if (eteinte) {
+    eteinte = false;
+    noter("platine rallumée détectée");
+    valider("extinctionVue");
   }
 }
 
@@ -95,9 +120,10 @@ function valider(essai) {
 
 function afficherFaits() {
   $("vus").textContent = BOUTONS.map((b) => `${verdict.vus.includes(b) ? "✓" : "✗"} ${b}`).join("  ");
-  for (const essai of ["rechargement", "extinction", "debranchement"]) {
+  for (const essai of ["rechargement", "extinctionVue", "debranchement"]) {
     $(`fait-${essai}`).textContent = verdict.reconnexion[essai] ? "✓" : "✗";
   }
+  $("etat-platine").textContent = eteinte ? "éteinte" : "allumée, ou absente";
 }
 
 async function ouvrir(a, comment) {
@@ -349,7 +375,7 @@ if (!navigator.hid) {
     if (e.device === appareil) {
       appareil = null;
       muet = true;
-      attente = "debranchement";
+      debranche = true;
       $("connexion").textContent = "Débranchée.";
     }
   });
@@ -362,11 +388,6 @@ if (!navigator.hid) {
   }
 }
 
-$("eteinte").onclick = () => {
-  attente = "extinction";
-  const e = dernier && lire(dernier.octets);
-  noter(`platine éteinte, ${muet ? "dongle muet" : "le dongle envoie toujours"} : ${e ? hexa(dernier.octets) : "–"}`);
-};
 $("stabilite").onclick = () => {
   if (stabilite) {
     finirStabilite(false);

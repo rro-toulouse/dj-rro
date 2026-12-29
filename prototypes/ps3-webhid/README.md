@@ -6,7 +6,7 @@ Checks on the hardware that WebHID is enough for the PS3 turntable (ADR 0018, am
 2. Run `node prototypes/ps3-webhid/serveur.mjs`.
 3. Open `http://127.0.0.1:8091` in Chrome or Edge, and follow the page (in French).
 
-The server only listens on `127.0.0.1`. It writes to `engine/tests/hardware/ps3/`: one `.jsonl` file per gesture and `verdict.json`. Recording a gesture again overwrites its file.
+The server only listens on `127.0.0.1`. It writes to `engine/tests/hardware/ps3/`: one `.jsonl` file per gesture and `verdict.json`. Recording a gesture again keeps the previous file, renamed with the time (`boutons.<ms>.jsonl`).
 
 Each line of a capture is an input report, without a report identifier: `{"t_us": <µs since the start>, "data": "<bytes in hex>"}`.
 
