@@ -1,6 +1,6 @@
 # PS3 turntable over WebHID: verdict of the prototype
 
-Trials run on 2026-12-29 with `prototypes/ps3-webhid/` (ADR 0018), on Windows 11 and Chrome 159, with one turntable mounted on the right and its USB dongle (`12BA:0140`).
+Trials run on 2026-12-29 with the `prototypes/ps3-webhid/` page (ADR 0018), since removed: its transport lives in `web/src/jeu/ps3/`. They used Windows 11 and Chrome 159, with one turntable mounted on the right and its USB dongle (`12BA:0140`).
 
 ## Verdict: WebHID is kept, with one click per plug-in
 

@@ -1,6 +1,6 @@
 # PS3 turntable captures
 
-Recorded on 2026-12-29 with `prototypes/ps3-webhid/` under Chrome, turntable **mounted on the right**. Each line is an input report: `{"t_us": <µs since the start>, "data": "<27 bytes in hex>"}`. See `docs/hardware/ps3-webhid.md` for the layout.
+Recorded on 2026-12-29 with the `prototypes/ps3-webhid/` page (since removed) under Chrome, turntable **mounted on the right**. Each line is an input report: `{"t_us": <µs since the start>, "data": "<27 bytes in hex>"}`. See `docs/hardware/ps3-webhid.md` for the layout.
 
 | File | Duration | Gesture |
 |---|---|---|

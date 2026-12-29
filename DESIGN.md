@@ -296,7 +296,7 @@ With `prefers-reduced-motion`, the waves calm down, and the shockwaves, the glit
 | Interface | Svelte and TypeScript, one shared stylesheet, no UI library |
 | 3D assets | Blender, scripted in Python, exported to glTF |
 | Splitting a Song into Stems | Spleeter in ONNX Runtime Web, on WebGPU or the processor |
-| Controllers | Keyboard, Xbox 360 turntable (Gamepad API), Wii turntable (WebHID) |
+| Controllers | Keyboard, Xbox 360 turntable (Gamepad API), Wii and PS3 turntables (WebHID) |
 | Build and tests | Vite, Vitest, Playwright, cargo-nextest |
 | Hosting | Static files only: nothing is computed on a server |
 
@@ -378,7 +378,7 @@ One page, dark only. A possible order:
 2. **A Performance**: a full-width video or capture of the Highway, with no frame around it.
 3. **How it plays**: three giant words, one per section: Scratch, Crossfade, Euphoria. Each has one sentence and one close-up: the record of a Scratch Zone, the yellow double chevron, the violet filter.
 4. **Your music**: importing a Song splits it into three Stems, in the browser. The three lines separate here.
-5. **Controllers**: keyboard, Xbox 360 turntable, Wii turntable.
+5. **Controllers**: keyboard, Xbox 360 turntable, Wii turntable, PS3 turntable.
 6. **Open source**: Rust, WebAssembly, no server; links to the repo and the licences.
 7. **Footer**: credits of the Mixes, licences.
 
