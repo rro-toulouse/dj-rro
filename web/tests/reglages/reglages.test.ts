@@ -13,7 +13,7 @@ import {
   calibrationsLues,
   gainDuVolume,
   inputDeviceLu,
-  platinesXboxLues,
+  platineXboxLue,
   type MagasinReglages,
   ouvrirReglages,
   REGLAGES,
@@ -101,13 +101,25 @@ describe("ReglagesJoueur", () => {
     }
   });
 
-  it("garde les manettes déclarées platines Xbox 360 (PRD M15, ticket 1), aucune par défaut", async () => {
+  it("garde la manette déclarée platine Xbox 360 (ADR 0021), aucune par défaut", async () => {
     const m = magasin();
     const r = await ReglagesJoueur.charger(m);
-    expect(r.platinesXbox).toEqual([]);
-    await r.changerPlatinesXbox([2, 0]);
-    expect(m.valeurs.get(REGLAGES.platinesXbox)).toEqual([0, 2]);
-    expect((await ReglagesJoueur.charger(m)).platinesXbox).toEqual([0, 2]);
+    expect(r.platineXbox).toBeNull();
+    await r.changerPlatineXbox(2);
+    expect(m.valeurs.get(REGLAGES.platinesXbox)).toEqual([2]);
+    expect((await ReglagesJoueur.charger(m)).platineXbox).toBe(2);
+    await r.changerPlatineXbox(null);
+    expect((await ReglagesJoueur.charger(m)).platineXbox).toBeNull();
+  });
+
+  it("de plusieurs manettes déclarées avant l'ADR 0021, garde celle choisie comme Input Device, sinon la première", async () => {
+    const m = magasin();
+    m.valeurs.set(REGLAGES.platinesXbox, [3, 1]);
+    expect((await ReglagesJoueur.charger(m)).platineXbox).toBe(1);
+    m.valeurs.set(REGLAGES.inputDevice, "xbox:3");
+    expect((await ReglagesJoueur.charger(m)).platineXbox).toBe(3);
+    m.valeurs.set(REGLAGES.inputDevice, "xbox:7");
+    expect((await ReglagesJoueur.charger(m)).platineXbox).toBe(1);
   });
 
   it("retient que le joueur a déjà utilisé une platine PS3 (ADR 0018), non par défaut", async () => {
@@ -120,8 +132,8 @@ describe("ReglagesJoueur", () => {
     expect((await ReglagesJoueur.charger(m)).platinePs3Connue).toBe(false);
   });
 
-  it.each([["0"], [[-1]], [[1.5]], [null], [[0, 0, "1"]]])("relit %j en ne gardant que des index de manette", (brut) => {
-    expect(platinesXboxLues(brut)).toEqual(Array.isArray(brut) && brut.length === 3 ? [0] : []);
+  it.each([["0"], [[-1]], [[1.5]], [null], [[0, 0, "1"]]])("relit %j en ne gardant qu'un index de manette", (brut) => {
+    expect(platineXboxLue(brut, null)).toBe(Array.isArray(brut) && brut.length === 3 ? 0 : null);
   });
 
   it("garde la calibration de chaque type de platine (PRD M15, ticket 4), par défaut sans calibration", async () => {

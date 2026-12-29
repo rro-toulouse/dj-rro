@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { importerDossier } from "./dossier";
+import { ouvrirFiche } from "./commandes";
 
 const MIXES = fileURLToPath(new URL("../../engine/tests/golden/mixes/", import.meta.url));
 
@@ -233,11 +234,11 @@ test("CA-2 : après un rechargement, on retrouve les Mix, les scores et les rég
   await ajouterScore(page, "Judge Taps", "expert", 12_345);
   await ajouterScore(page, "Judge Taps", "expert", 678);
   await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await page.getByRole("button", { name: "Touches du clavier", exact: true }).click();
+  await ouvrirFiche(page, "clavier");
   await page.getByTestId("touche-green").click();
   await page.keyboard.press("KeyS");
   await expect(page.getByTestId("touche-green")).toHaveText(/^(S|KeyS)$/);
+  await page.getByRole("button", { name: "Retour" }).click();
   await page.getByRole("button", { name: "Retour" }).click();
 
   await page.reload();
@@ -253,8 +254,7 @@ test("CA-2 : après un rechargement, on retrouve les Mix, les scores et les rég
   await expect(page.getByTestId("difficulte").getByRole("radio", { checked: true })).toContainText("Easy");
   await expect(page.getByRole("button", { name: "Jouer" })).toBeEnabled();
   await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await page.getByRole("button", { name: "Touches du clavier", exact: true }).click();
+  await ouvrirFiche(page, "clavier");
   await expect(page.getByTestId("touche-green")).toHaveText(/^(S|KeyS)$/);
   await expect(page.getByTestId("touche-red")).toHaveText(/^(A|KeyA)$/);
   expect(erreurs).toEqual([]);

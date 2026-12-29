@@ -48,7 +48,7 @@ import { DecouverteXbox, navigateurGamepad } from "./xbox";
 import { hidDuNavigateur } from "./hid";
 import { SourcePs3 } from "./ps3/source";
 import { SourceWii } from "./wii/source";
-import { EcranReglages, etatDuStockage, STOCKAGE_INCONNU } from "./ecran-reglages";
+import { EcranReglages, etatDuStockage, manettesXbox, STOCKAGE_INCONNU } from "./ecran-reglages";
 import { FluxSauvegarde } from "./flux-sauvegarde";
 import { dispositionDuClavier } from "./mapping";
 import { Bilan, Hud } from "./hud";
@@ -410,7 +410,7 @@ export class Jeu {
     declarerPlatineXbox: (index, platine) => this.ecranReglages?.declarerPlatineXbox(index, platine),
     choisirPlatineWii: () => this.ecranReglages?.choisirPlatineWii(),
     choisirPlatinePs3: () => void this.ecranReglages?.choisirPlatinePs3().catch((e: unknown) => console.error(e)),
-    calibrerPlatine: () => this.ecranReglages?.calibrer(),
+    calibrerPlatine: (id) => this.ecranReglages?.calibrer(id),
     commencerEtapeCalibration: () => this.ecranReglages?.commencerEtape(),
     validerEtapeCalibration: () => void this.ecranReglages?.validerEtape(),
     fermerCalibration: () => this.ecranReglages?.fermerCalibration(),
@@ -476,7 +476,7 @@ export class Jeu {
     this.appareils = new InputDevices(new ClavierInputDevice(window, () => page.reglages.mapping));
     this.appareils.choisir(page.reglages.inputDevice);
     // Chaque platine relit sa calibration des Réglages : une nouvelle s'applique à chaud.
-    this.xbox = new DecouverteXbox(navigateurGamepad(), page.reglages.platinesXbox, () => page.reglages.calibrationXbox);
+    this.xbox = new DecouverteXbox(navigateurGamepad(), manettesXbox(page.reglages.platineXbox), () => page.reglages.calibrationXbox);
     this.appareils.ajouterSource(this.xbox.source);
     const hid = hidDuNavigateur();
     this.wii = hid ? new SourceWii(hid, () => this.moduleDecodeurs(), () => page.reglages.calibrationWii) : null;
@@ -492,7 +492,7 @@ export class Jeu {
       this.extrait.setVolume(page.reglages.volume);
       this.moteur?.setVolume(page.reglages.volume);
       this.appareils.choisir(page.reglages.inputDevice);
-      this.xbox.declarer(page.reglages.platinesXbox);
+      this.xbox.declarer(manettesXbox(page.reglages.platineXbox));
     });
     this.livres = chargerManifeste(`${this.catalogue}manifeste.json`).catch((e: unknown) => {
       this.erreur = new ErreurJoueur("erreurs.livres.indisponibles", { cause: e });

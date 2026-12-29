@@ -134,14 +134,14 @@ export interface ActionsJeu {
   choisirNettete(nettete: string): void;
   /** L'Input Device à rendre actif, par son id ; vide : automatique. */
   choisirInputDevice(valeur: string): void;
-  /** Déclare (ou non) la manette `index` de l'API Gamepad comme platine Xbox 360. */
+  /** Déclare (ou non) la manette `index` de l'API Gamepad comme platine Xbox 360 : il n'y en a qu'une. */
   declarerPlatineXbox(index: number, platine: boolean): void;
   /** Le sélecteur de WebHID pour la platine Wii, dans le geste du joueur (PRD M15, ticket 3). */
   choisirPlatineWii(): void;
   /** Le sélecteur de WebHID pour la platine PS3, dans le geste du joueur (ADR 0018). */
   choisirPlatinePs3(): void;
-  /** « Calibrer » : l'écran guidé de la calibration de l'Input Device actif (PRD M15, ticket 4). */
-  calibrerPlatine(): void;
+  /** « Calibrer » : l'écran guidé de la calibration de l'Input Device `id`, actif ou non (PRD M15, ticket 4). */
+  calibrerPlatine(id: string): void;
   /** « Commencer » : la mesure de l'étape en cours. */
   commencerEtapeCalibration(): void;
   /** « Valider » : l'étape suivante, ou la calibration gardée. */
