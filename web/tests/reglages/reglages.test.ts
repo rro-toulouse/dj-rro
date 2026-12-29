@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { MAPPING_PAR_DEFAUT, remapper } from "../../src/jeu/mapping";
 import { Stockage } from "../../src/sauvegarde/stockage";
 import { CALIBRATION_WII_PAR_DEFAUT, COTE_GAUCHE } from "../../src/jeu/wii/decodeur";
+import { CALIBRATION_PS3_PAR_DEFAUT } from "../../src/jeu/ps3/decodeur";
 import { CALIBRATION_XBOX_PAR_DEFAUT } from "../../src/jeu/xbox";
 import {
   calibrationsLues,
@@ -129,17 +130,21 @@ describe("ReglagesJoueur", () => {
     expect(r.calibrations).toEqual({});
     expect(r.calibrationXbox).toEqual(CALIBRATION_XBOX_PAR_DEFAUT);
     expect(r.calibrationWii).toEqual(CALIBRATION_WII_PAR_DEFAUT);
+    expect(r.calibrationPs3).toEqual(CALIBRATION_PS3_PAR_DEFAUT);
 
     const xbox = { facteur: 0.04, crossfaderMin: -30_000, crossfaderMax: 30_000, zoneMorte: 1 };
     await r.changerCalibration("xbox", xbox);
     expect(r.calibrationXbox).toEqual(xbox);
     const wii = { ...CALIBRATION_WII_PAR_DEFAUT, cote: COTE_GAUCHE };
     await r.changerCalibration("wii", wii);
-    expect(m.valeurs.get(REGLAGES.calibrations)).toEqual({ xbox, wii });
+    const ps3 = { ...CALIBRATION_PS3_PAR_DEFAUT, facteurAntihoraire: 0.108 };
+    await r.changerCalibration("ps3", ps3);
+    expect(m.valeurs.get(REGLAGES.calibrations)).toEqual({ xbox, wii, ps3 });
 
     const relu = await ReglagesJoueur.charger(m);
     expect(relu.calibrationXbox).toEqual(xbox);
     expect(relu.calibrationWii).toEqual(wii);
+    expect(relu.calibrationPs3).toEqual(ps3);
   });
 
   it("refuse une calibration qui n'en est pas une, sans toucher à celle gardée", async () => {
@@ -150,7 +155,7 @@ describe("ReglagesJoueur", () => {
     expect(m.valeurs.has(REGLAGES.calibrations)).toBe(false);
   });
 
-  it.each([[null], ["x"], [[1]], [{ xbox: { facteur: 0 }, wii: 3, midi: {} }]])(
+  it.each([[null], ["x"], [[1]], [{ xbox: { facteur: 0 }, wii: 3, ps3: { zoneMorte: 0 }, midi: {} }]])(
     "relit des calibrations illisibles (%j) sans elles : chaque type reprend sa valeur par défaut",
     (brut) => {
       expect(calibrationsLues(brut)).toEqual({});

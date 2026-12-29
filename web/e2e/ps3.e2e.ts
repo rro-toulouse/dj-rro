@@ -4,6 +4,7 @@
 //   le dongle débranché, même après un rechargement.
 // - Pendant une Partie : la platine joue, le clavier prend le relais quand elle s'éteint, et elle
 //   revient seule.
+// - La calibration par l'écran guidé, relue après un rechargement.
 
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
@@ -96,23 +97,71 @@ test("pendant une Partie, le clavier prend le relais de la platine éteinte, pui
       return lus;
     });
 
-  // Une seconde au rythme de la capture, là où le plateau tourne.
+  // Toute la séquence dans la page, en moins d'une seconde : le Mix ne dure que 15 s, et sur la CI, sans
+  // carte graphique, une image prend 0,5 s et chaque aller-retour avec la page plusieurs images.
   const horaire = capturePs3("platine-horaire");
   const pic = horaire.findIndex((l) => l.data[6] > 134);
-  const tour = horaire.slice(pic, pic + 100).map((l) => ({ ...l, tUs: l.tUs - horaire[pic].tUs }));
-  await page.evaluate((lignes) => window.fauxHidPs3!.rejouer(lignes, "reel"), tour);
-  await expect.poll(async () => Math.max(...(await etats()).map((e) => e.vitesse)), { timeout: 5_000 }).toBeGreaterThan(0.5);
+  const captures = {
+    tour: horaire.slice(pic, pic + 40).map((l) => ({ ...l, tUs: l.tUs - horaire[pic].tUs })),
+    eteinte: capturePs3("eteinte"),
+    repos: capturePs3("repos").slice(0, 20),
+  };
+  const actifs = await page.evaluate(async ({ tour, eteinte, repos }) => {
+    const { appareils } = window.rroJeu!;
+    const vus: string[] = [];
+    await window.fauxHidPs3!.rejouer(tour, "reel");
+    vus.push(appareils.actif.type);
+    await window.fauxHidPs3!.rejouer(eteinte, "immediat");
+    vus.push(appareils.actif.type);
+    for (const type of ["keydown", "keyup"]) {
+      window.dispatchEvent(new KeyboardEvent(type, { code: "KeyA", key: "a", cancelable: true }));
+    }
+    await window.fauxHidPs3!.rejouer(repos, "immediat");
+    vus.push(appareils.actif.type);
+    return vus;
+  }, captures);
+  expect(actifs).toEqual(["ps3", "clavier", "ps3"]);
 
-  await rejouer(page, "eteinte");
-  expect(await actif(page)).toBe("clavier");
-  const avant = (await etats()).length;
-  await page.keyboard.press("KeyA");
+  // Le moteur a reçu le plateau, puis le bouton Green du clavier.
+  let lus: Awaited<ReturnType<typeof etats>> = [];
   await expect
-    .poll(async () => (await etats()).slice(avant).some((e) => (e.boutons & 1) !== 0), { timeout: 5_000 })
+    .poll(async () => (lus = await etats()).some((e) => e.boutons === 1), { timeout: 30_000 })
     .toBe(true);
+  expect(Math.max(...lus.slice(0, lus.findIndex((e) => e.boutons === 1)).map((e) => e.vitesse))).toBeGreaterThan(0.5);
+  expect(erreurs).toEqual([]);
+});
 
+test("la platine PS3 se calibre par l'écran guidé, et sa calibration est relue après un rechargement", async ({ page }) => {
+  const erreurs = erreursDe(page);
+  await ouvrir(page, true);
+  await ouvrirCommandes(page);
+  await expect(page.getByTestId("platine-ps3")).toContainText("éteinte");
   await rejouer(page, "repos");
-  expect(await actif(page)).toBe("ps3");
+  await expect(page.getByTestId("calibration-gardee")).toHaveText("Platine PS3 : réglages par défaut (pas encore calibrée)");
+
+  await page.getByRole("button", { name: "Calibrer : Platine PS3" }).click();
+  for (const [titre, nom] of [
+    ["Étape 1 sur 4 : Repos", "repos"],
+    ["Étape 2 sur 4 : Crossfader", "crossfader"],
+    ["Étape 3 sur 4 : 5 tours, sens horaire", "platine-horaire"],
+    ["Étape 4 sur 4 : 5 tours, sens antihoraire", "platine-antihoraire"],
+  ]) {
+    await expect(page.getByTestId("calibration-etape")).toContainText(titre);
+    await page.getByRole("button", { name: "Commencer" }).click();
+    await rejouer(page, nom);
+    await page.getByRole("button", { name: "Valider" }).click();
+    await expect(page.getByTestId("calibration-erreur")).toHaveCount(0);
+  }
+  const calibration =
+    "1 unité = 0,0898 tour/s (horaire), 0,1079 tour/s (antihoraire) · Crossfader de 12 à 1010 · zone morte ±0";
+  await expect(page.getByTestId("calibration-resultat")).toHaveText(`Calibration gardée : ${calibration}`);
+  await page.getByRole("button", { name: "Terminer" }).click();
+
+  await page.reload();
+  await ouvrirCommandes(page);
+  await expect(page.getByTestId("platine-ps3")).toContainText("éteinte");
+  await rejouer(page, "repos");
+  await expect(page.getByTestId("calibration-gardee")).toHaveText(`Platine PS3 : ${calibration}`);
   expect(erreurs).toEqual([]);
 });
 

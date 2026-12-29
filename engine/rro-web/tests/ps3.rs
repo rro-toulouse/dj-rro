@@ -1,7 +1,7 @@
 //! Seam : la platine PS3 par l'API C de `rro-web` (ADR 0018). Sur les captures WebHID, le web donne
 //! les Turntable States du `Ps3Decoder`.
 
-use rro_adapters::ps3::{Ps3Calibration, Ps3Decoder};
+use rro_adapters::ps3::{Ps3Calibration, Ps3Calibrator, Ps3Decoder};
 use rro_adapters::ReportDecoder;
 use rro_web::*;
 
@@ -109,4 +109,28 @@ fn une_calibration_impossible_refuse_la_creation() {
     assert!(rro_ps3_decoder_new(0.0, 0.1, 0, 1023, 0).is_null());
     assert!(rro_ps3_decoder_new(0.1, f32::NAN, 0, 1023, 0).is_null());
     assert!(rro_ps3_decoder_new(0.1, 0.1, 0, 1023, 256).is_null());
+}
+
+#[test]
+fn sur_les_captures_le_web_mesure_comme_le_calibreur_natif() {
+    let mut natif = Ps3Calibrator::default();
+    let web = rro_ps3_calibrator_new();
+    // La même instance sert à toutes les étapes.
+    for nom in [
+        "crossfader.jsonl",
+        "platine-antihoraire.jsonl",
+        "eteinte.jsonl",
+    ] {
+        natif.start(1);
+        unsafe { rro_ps3_calibrator_start(web, 1) };
+        for (t_us, r) in capture(nom) {
+            natif.push(&r, t_us);
+            unsafe {
+                std::ptr::copy_nonoverlapping(r.as_ptr(), rro_ps3_calibrator_report(web), r.len());
+                rro_ps3_calibrator_push(web, t_us as f64);
+            }
+        }
+        unsafe { assert_eq!(*rro_ps3_calibrator_measure(web), natif.measure(), "{nom}") };
+    }
+    unsafe { rro_ps3_calibrator_free(web) };
 }

@@ -4,12 +4,47 @@
 //! les captures de la vraie platine (`docs/hardware/ps3-webhid.md`), sauf le bouton rouge et le
 //! côté gauche, jamais vus sur le matériel.
 
+mod calibrator;
 mod decoder;
 
+pub use calibrator::{Ps3Calibrator, Ps3Measure};
 pub use decoder::Ps3Decoder;
 
 /// Taille d'un rapport, qui n'a pas d'identifiant.
 pub const REPORT_LEN: usize = 27;
+
+/// Crossfader et dial d'une platine éteinte : le dongle continue d'envoyer un état neutre. Allumée,
+/// leur bruit ne les laisse jamais figés plus de 32 ms (`docs/hardware/ps3-webhid.md`).
+const OFF_POSITION: u16 = 512;
+
+/// Les mesures brutes d'un rapport.
+#[derive(Debug, Clone, Copy)]
+struct RawReport {
+    /// Vitesse du plateau, en unités, + = sens horaire. Les deux côtés sont réunis : le plateau
+    /// absent reste à 128.
+    platter: i32,
+    /// Positions de 0 à 1023.
+    crossfader: u16,
+    effects_dial: u16,
+}
+
+impl RawReport {
+    /// `None` si `report` n'a pas la taille d'un rapport.
+    fn read(report: &[u8]) -> Option<Self> {
+        let report: &[u8; REPORT_LEN] = report.try_into().ok()?;
+        let ten_bits = |i: usize| u16::from_le_bytes([report[i], report[i + 1]]) & 0x3FF;
+        Some(Self {
+            platter: i32::from(report[5]) + i32::from(report[6]) - 256,
+            crossfader: ten_bits(21),
+            effects_dial: ten_bits(19),
+        })
+    }
+
+    /// Le rapport peut être celui d'une platine éteinte.
+    fn is_neutral(&self) -> bool {
+        (self.crossfader, self.effects_dial) == (OFF_POSITION, OFF_POSITION)
+    }
+}
 
 /// Turntable Calibration de la platine PS3.
 #[derive(Debug, Clone, Copy, PartialEq)]

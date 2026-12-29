@@ -382,6 +382,25 @@ describe("EcranReglages : calibration des platines (PRD M15, ticket 4)", () => {
     expect(e.vue().calibration).toBeNull();
   });
 
+  it("garde et décrit la calibration de la platine PS3 (ADR 0018)", async () => {
+    const PS3 = { facteurHoraire: 0.09, facteurAntihoraire: 0.108, crossfaderMin: 12, crossfaderMax: 1010, zoneMorte: 1 };
+    const reglages = await ReglagesJoueur.charger(magasin());
+    const appareils = new InputDevices(appareil("clavier", "clavier", CLAVIER));
+    const base = calibrable();
+    const calibration = { ...base, mesurer: () => ({ ...base.mesurer(), resultat: () => PS3 }) };
+    appareils.ajouter({ ...appareil("ps3", "ps3", message("platines.ps3")), calibration });
+    const e = new EcranReglages(reglages, null, PERSISTANT, null, appareils);
+    const etat = () => ecrit(e.vue().platines?.calibration?.etat);
+    expect(etat()).toBe("Platine PS3 : réglages par défaut (pas encore calibrée)");
+    e.calibrer();
+    e.commencerEtape();
+    await e.validerEtape();
+    expect(reglages.calibrationPs3).toEqual(PS3);
+    expect(etat()).toBe(
+      "Platine PS3 : 1 unité = 0,0900 tour/s (horaire), 0,1080 tour/s (antihoraire) · Crossfader de 12 à 1010 · zone morte ±1",
+    );
+  });
+
   it("Échap ferme l'écran guidé sans rien garder, et reste sur les Réglages", async () => {
     const { ecran: e, reglages, calibration } = await avecXbox();
     e.calibrer();

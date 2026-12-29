@@ -34,6 +34,7 @@ declare module "../types" {
       "platines.appareil": never;
       "platines.aucuneManette": never;
       "platines.automatique": never;
+      "platines.calibrationPs3": "calibration";
       "platines.calibrationWii": "calibration";
       "platines.calibrationXbox": "calibration";
       "platines.choisirPs3": never;
