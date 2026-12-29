@@ -15,7 +15,8 @@
 
 use rro_adapters::wii::WiiDecoder;
 use rro_adapters::wii::{calibration, decode, extension, RawTurntable, Side, WiiCalibration};
-use rro_core::TurntableState;
+
+use crate::decoder::{DecoderHandle, TurntableStateMessage};
 
 /// Taille du tampon d'un rapport : l'identifiant, puis les données (22 octets au plus en mode
 /// 0x32 et pour les rapports d'état).
@@ -39,46 +40,13 @@ fn side_code(side: Side) -> u32 {
     }
 }
 
-/// Turntable State publié par le décodeur : 24 octets, sans entier 64 bits (un `BigInt` en JS
-/// allouerait).
-#[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct WiiStateMessage {
-    /// Platter Speed, en tours/s, + = sens horaire.
-    pub platter_speed: f32,
-    /// Boutons appuyés (`buttons::*`).
-    pub buttons: u32,
-    /// Crossfader, [−1 ; +1].
-    pub crossfader: f32,
-    /// Dial d'effets filtré, [0 ; 1[.
-    pub effects_dial: f32,
-    /// Horodatage du rapport, en µs (celui passé à [`rro_wii_decoder_push`]).
-    pub timestamp_us: f64,
-}
-
-impl From<&TurntableState> for WiiStateMessage {
-    fn from(state: &TurntableState) -> Self {
-        Self {
-            platter_speed: state.platter_speed,
-            buttons: state.buttons,
-            crossfader: state.crossfader,
-            effects_dial: state.effects_dial,
-            timestamp_us: state.timestamp_us as f64,
-        }
-    }
-}
-
 /// Le rapport que le JS vient d'écrire, s'il tient dans le tampon.
 fn written(report: &[u8; WII_REPORT_CAPACITY as usize], len: u32) -> Option<&[u8]> {
     report.get(..len as usize)
 }
 
 /// Décodeur de la platine Wii et son tampon de rapport.
-pub struct WiiDecoderHandle {
-    decoder: WiiDecoder,
-    report: [u8; WII_REPORT_CAPACITY as usize],
-    state: WiiStateMessage,
-}
+pub type WiiDecoderHandle = DecoderHandle<WiiDecoder, { WII_REPORT_CAPACITY as usize }>;
 
 /// Crée un décodeur. `side` : [`WII_SIDE_LEFT`] ou [`WII_SIDE_RIGHT`], sinon pointeur nul.
 /// Bornes du Crossfader de 0 à 15.
@@ -99,11 +67,7 @@ pub extern "C" fn rro_wii_decoder_new(
         turns_per_tick,
         report_rate_hz: None,
     };
-    Box::into_raw(Box::new(WiiDecoderHandle {
-        decoder: WiiDecoder::new(calibration),
-        report: [0; WII_REPORT_CAPACITY as usize],
-        state: WiiStateMessage::default(),
-    }))
+    DecoderHandle::into_raw(WiiDecoder::new(calibration))
 }
 
 /// Libère un décodeur créé par [`rro_wii_decoder_new`].
@@ -139,17 +103,7 @@ pub unsafe extern "C" fn rro_wii_decoder_push(
     len: u32,
     t_us: f64,
 ) -> u32 {
-    let handle = unsafe { &mut *decoder };
-    let Some(report) = written(&handle.report, len) else {
-        return 0;
-    };
-    match handle.decoder.push(report, t_us.max(0.0) as u64) {
-        Some(state) => {
-            handle.state = WiiStateMessage::from(&state);
-            1
-        }
-        None => 0,
-    }
+    unsafe { &mut *decoder }.push(len, t_us)
 }
 
 /// Dernier Turntable State décodé.
@@ -159,7 +113,7 @@ pub unsafe extern "C" fn rro_wii_decoder_push(
 #[no_mangle]
 pub unsafe extern "C" fn rro_wii_decoder_state(
     decoder: *const WiiDecoderHandle,
-) -> *const WiiStateMessage {
+) -> *const TurntableStateMessage {
     &unsafe { &*decoder }.state
 }
 

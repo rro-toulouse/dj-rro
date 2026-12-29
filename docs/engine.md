@@ -310,7 +310,7 @@ An Input Device produces Turntable States that are already normalized; the engin
 | `effects_dial` | [0; 1], endless |
 | `timestamp_us` | acquisition timestamp (not used by the engine) |
 
-The last state received wins. `InputPump::poll` reads each Input Device for up to 64 states per call and sends them to the `Controller`. The adapters (keyboard, MIDI, Wii turntable) and turntable calibration are described in `docs/hardware/`.
+The last state received wins. `InputPump::poll` reads each Input Device for up to 64 states per call and sends them to the `Controller`. The adapters (keyboard, MIDI, Wii and PS3 turntables) and turntable calibration are described in `docs/hardware/`.
 
 ## 10. Judge
 

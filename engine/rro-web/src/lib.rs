@@ -16,12 +16,17 @@
 //! Changer de Mix : un nouveau moteur (PRD M12, Q15).
 //!
 //! Le décodeur de la platine Wii et sa calibration (`rro_wii_*`, PRD M15) suivent la même
-//! convention ; ils servent au thread principal, hors du worklet.
+//! convention, comme le décodeur de la platine PS3 (`rro_ps3_*`, ADR 0018) ; ils servent au thread
+//! principal, hors du worklet.
 
+mod decoder;
 mod messages;
+mod ps3;
 mod wii;
 
+pub use decoder::*;
 pub use messages::*;
+pub use ps3::*;
 pub use wii::*;
 
 use rro_adapters::{chart_file_name, load_mix, MemoryMixFiles, Script, STEM_LANES};

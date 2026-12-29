@@ -12,7 +12,9 @@ use rro_core::TurntableState;
 
 use super::calibration::PlatterUnwrap;
 use super::{decode, normalize, Side, WiiCalibration};
+use crate::circular::{delta, CircularMedian};
 use crate::platter_speed::PlatterSpeedWindow;
+use crate::ReportDecoder;
 
 /// Fenêtre de la Platter Speed retenue à l'écoute (#74) : la somme des ticks de 80 ms, divisée
 /// par elle (le capteur avance par pas d'environ 4 ticks).
@@ -67,10 +69,22 @@ impl WiiDecoder {
         &self.calibration
     }
 
-    /// Traite un rapport reçu à `t_us` (µs, monotone). `report` commence par son identifiant.
+    /// Oublie l'historique de l'extension : correction des débordements, fenêtre et dial.
+    /// L'écart au rapport précédent reste mesuré, comme le faisait la boucle native.
+    pub fn reset(&mut self) {
+        self.unwrap.reset();
+        if let Some(window) = self.window.as_mut() {
+            window.reset();
+        }
+        self.dial = DialFilter::default();
+    }
+}
+
+impl ReportDecoder for WiiDecoder {
+    /// `report` commence par son identifiant.
     /// Un rapport 0x32 donne un Turntable State ; un rapport d'état 0x20 (extension peut-être
     /// rebranchée) remet le décodeur à zéro ; les autres sont ignorés.
-    pub fn push(&mut self, report: &[u8], t_us: u64) -> Option<TurntableState> {
+    fn push(&mut self, report: &[u8], t_us: u64) -> Option<TurntableState> {
         if report.first() == Some(&REPORT_STATUS) {
             self.reset();
             return None;
@@ -95,28 +109,12 @@ impl WiiDecoder {
         }
         Some(state)
     }
-
-    /// Oublie l'historique de l'extension : correction des débordements, fenêtre et dial.
-    /// L'écart au rapport précédent reste mesuré, comme le faisait la boucle native.
-    pub fn reset(&mut self) {
-        self.unwrap.reset();
-        if let Some(window) = self.window.as_mut() {
-            window.reset();
-        }
-        self.dial = DialFilter::default();
-    }
 }
 
 /// Positions du dial d'effets, qui tourne sans fin.
 const DIAL_POSITIONS: i32 = 32;
 /// Rapports de la médiane (environ 50 ms à 100 Hz).
 const DIAL_MEDIAN: usize = 5;
-
-/// Écart signé de `a` à `b` sur le cercle du dial, dans [−16 ; 15].
-fn dial_delta(a: u8, b: u8) -> i32 {
-    (i32::from(a) - i32::from(b) + DIAL_POSITIONS / 2).rem_euclid(DIAL_POSITIONS)
-        - DIAL_POSITIONS / 2
-}
 
 fn dial_add(a: u8, delta: i32) -> u8 {
     (i32::from(a) + delta).rem_euclid(DIAL_POSITIONS) as u8
@@ -128,13 +126,22 @@ fn dial_add(a: u8, delta: i32) -> u8 {
 /// 2. hystérésis d'un cran : la cible ne change que si la médiane s'en écarte de 2 crans ;
 /// 3. au plus [`DialFilter::MAX_STEP`] crans d'un état à l'autre vers la cible, ce qui borne les
 ///    sauts que la médiane laisse passer quand le bruit dure plus de 2 rapports.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct DialFilter {
-    recent: [u8; DIAL_MEDIAN],
-    len: usize,
-    next: usize,
-    target: u8,
+    median: CircularMedian<DIAL_MEDIAN>,
+    /// `None` avant la première position.
+    target: Option<u8>,
     output: u8,
+}
+
+impl Default for DialFilter {
+    fn default() -> Self {
+        Self {
+            median: CircularMedian::new(DIAL_POSITIONS),
+            target: None,
+            output: 0,
+        }
+    }
 }
 
 impl DialFilter {
@@ -144,29 +151,19 @@ impl DialFilter {
     /// Ajoute une position brute (0 à 31) et renvoie la position filtrée.
     pub fn push(&mut self, raw: u8) -> u8 {
         let raw = raw % DIAL_POSITIONS as u8;
-        self.recent[self.next] = raw;
-        self.next = (self.next + 1) % DIAL_MEDIAN;
-        let first = self.len == 0;
-        self.len = (self.len + 1).min(DIAL_MEDIAN);
-
         // Médiane sur le cercle : chaque position est vue comme un écart à la plus récente.
-        let mut deltas = [0i32; DIAL_MEDIAN];
-        for (delta, &position) in deltas.iter_mut().zip(&self.recent[..self.len]) {
-            *delta = dial_delta(position, raw);
-        }
-        let deltas = &mut deltas[..self.len];
-        deltas.sort_unstable();
-        let median = dial_add(raw, deltas[self.len / 2]);
-
-        if first {
-            self.target = median;
+        let median = dial_add(raw, self.median.push(raw.into(), raw.into()));
+        let Some(mut target) = self.target else {
+            self.target = Some(median);
             self.output = median;
             return median;
+        };
+        if delta(median.into(), target.into(), DIAL_POSITIONS).abs() >= 2 {
+            target = median;
+            self.target = Some(target);
         }
-        if dial_delta(median, self.target).abs() >= 2 {
-            self.target = median;
-        }
-        let step = dial_delta(self.target, self.output).clamp(-Self::MAX_STEP, Self::MAX_STEP);
+        let step = delta(target.into(), self.output.into(), DIAL_POSITIONS)
+            .clamp(-Self::MAX_STEP, Self::MAX_STEP);
         self.output = dial_add(self.output, step);
         self.output
     }

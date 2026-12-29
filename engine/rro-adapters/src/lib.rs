@@ -2,6 +2,7 @@
 
 mod calibration;
 mod chart;
+mod circular;
 #[cfg(feature = "cpal")]
 mod cpal_backend;
 mod decoder;
@@ -13,6 +14,8 @@ mod native;
 mod offline;
 mod opus;
 mod platter_speed;
+pub mod ps3;
+mod report_decoder;
 mod script;
 mod settings;
 #[cfg(feature = "terminal-keyboard")]
@@ -30,6 +33,7 @@ pub use native::{
     MixHeaders, MixSummary, NativeMixSource, STEM_EXTENSIONS, STEM_LANES,
 };
 pub use offline::OfflineBackend;
+pub use report_decoder::ReportDecoder;
 pub use script::{Scheduled, Script, ScriptError};
 pub use settings::JsonSettingsStore;
 #[cfg(feature = "terminal-keyboard")]

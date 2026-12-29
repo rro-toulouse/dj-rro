@@ -8,6 +8,7 @@ use rro_adapters::wii::{
     calibration, decode, parse_capture, CaptureRecord, RawTurntable, Side, WiiCalibration,
     WiiDecoder,
 };
+use rro_adapters::ReportDecoder;
 use rro_web::*;
 
 fn capture(nom: &str) -> Vec<CaptureRecord> {
