@@ -1,6 +1,6 @@
 <!--
   L'écran des réglages (PRD M16, ticket 4), en style Signal (ADR 0021) : cinq mots géants à gauche, et à droite la seule section du
-  mot courant. Son : volume et latence ; Image : netteté du Highway (ADR 0022) ; Commandes : Input Device actif et sa calibration (PRD M15), touches du clavier, repliées ;
+  mot courant. Son : volume et latence ; Image : netteté du Highway (ADR 0022) ; Commandes : la liste des Input Devices, puis la fiche de l'un (Appareils.svelte) ;
   Langue (PRD M18) ; Sauvegarde : export et import (ticket 6), espace occupé et état de la persistance. La version est en pied d'écran.
   Fine couche : la vue vient d'EcranReglages.
 -->
@@ -13,6 +13,7 @@
   import type { VueReglages } from "../ecran-reglages";
   import type { Geste } from "../navigation";
   import type { ActionsJeu } from "../vue";
+  import Appareils from "./Appareils.svelte";
   import CalibrationPlatine from "./CalibrationPlatine.svelte";
   import { defilerDans, focaliser } from "./gestes";
 
@@ -32,7 +33,9 @@
   const NIVEAUX = (Object.keys(ECHANTILLONS) as Nettete[]).reverse();
   type Section = (typeof SECTIONS)[number]["id"];
   let courante = $state<Section>("son");
-  let clavierDeplie = $state(false);
+  /** La clé de la fiche ouverte dans « Commandes » ; `null` : la liste des appareils. */
+  let cleFiche = $state<string | null>(null);
+  const fiche = $derived((courante === "commandes" && vue.appareils?.find((f) => f.cle === cleFiche)) || null);
 
   /** Le dernier élément de la section à avoir eu le focus ; `null` : le joueur est sur les mots. Il
    * reste quand le focus se perd (capture d'une touche, bouton désactivé) : Retour revient au mot. */
@@ -40,6 +43,7 @@
 
   function montrer(id: Section): void {
     dernier = null;
+    cleFiche = null;
     if (id !== courante) {
       courante = id;
       if (contenu) contenu.scrollTop = 0;
@@ -52,8 +56,25 @@
 
   onMount(() => focaliserMot(0));
 
+  async function ouvrirFiche(cle: string): Promise<void> {
+    cleFiche = cle;
+    await tick();
+    if (contenu) {
+      contenu.scrollTop = 0;
+      defilerDans(contenu, null, 0);
+    }
+  }
+
+  /** Revient à la liste, sur la ligne de la fiche qu'on quitte. */
+  async function fermerFiche(): Promise<void> {
+    const cle = cleFiche;
+    cleFiche = null;
+    await tick();
+    contenu?.querySelector<HTMLElement>(`[data-appareil="${CSS.escape(cle ?? "")}"]`)?.focus();
+  }
+
   /** Sur les mots, défiler change de section et Valider y entre ; dans la section, défiler y reste et
-   * Retour revient au mot. Le reste (Retour sur les mots ferme l'écran, régler) est commun. */
+   * Retour revient au mot. Une fiche ouverte s'intercale : Retour en revient à la liste. Le reste (Retour sur les mots ferme l'écran, régler) est commun. */
   function geste(e: CustomEvent<Geste>): void {
     const g = e.detail;
     const rang = SECTIONS.findIndex((s) => s.id === courante);
@@ -64,6 +85,9 @@
       } else {
         focaliserMot(Math.max(0, Math.min(SECTIONS.length - 1, rang + g.pas)));
       }
+    } else if (g.type === "retour" && fiche) {
+      e.preventDefault();
+      void fermerFiche();
     } else if (g.type === "retour" && dernier) {
       e.preventDefault();
       focaliserMot(rang);
@@ -151,95 +175,8 @@
     </section>
   {:else if courante === "commandes"}
     <section aria-label={t("reglages.commandes.titre")}>
-      {#if vue.platines}
-        {@const p = vue.platines}
-        <label>
-          {t("reglages.platines.appareil")}
-          <select
-            value={p.choix}
-            data-testid="input-device"
-            onchange={(e) => actions.choisirInputDevice(e.currentTarget.value)}
-          >
-            {#each p.options as o (o.valeur)}
-              <option value={o.valeur}>{tm(o.nom)}</option>
-            {/each}
-          </select>
-        </label>
-        <p data-testid="input-device-actif">{t("reglages.platines.actif", { appareil: tm(p.actif) })}</p>
-        {#if p.calibration}
-          <p data-testid="calibration-gardee">{tm(p.calibration.etat)}</p>
-          <button type="button" data-calibrer onclick={() => actions.calibrerPlatine()}
-            >{t("platines.calibrer", { appareil: tm(p.calibration.appareil) })}</button
-          >
-        {/if}
-        <h4>{t("reglages.platines.xbox")}</h4>
-        {#if p.manettes.length === 0}
-          <p data-testid="manettes-aucune">{t("reglages.platines.aucuneManette")}</p>
-        {:else}
-          <ul class="manettes">
-            {#each p.manettes as m (m.index)}
-              <li>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={m.platine}
-                    data-testid={`manette-${m.index}`}
-                    onchange={(e) => actions.declarerPlatineXbox(m.index, e.currentTarget.checked)}
-                  />
-                  {t("reglages.platines.estPlatine", { manette: tm(m.nom) })}
-                </label>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-        {#if p.wii !== null}
-          <h4>{t("reglages.platines.wii")}</h4>
-          <p>
-            <button type="button" onclick={actions.choisirPlatineWii}>{t("reglages.platines.choisirWii")}</button>
-            <span data-testid="platine-wii">{p.wii.etat ? tm(p.wii.etat) : ""}</span>
-          </p>
-        {/if}
-        {#if p.ps3 !== null}
-          <h4>{t("reglages.platines.ps3")}</h4>
-          <p>
-            <button type="button" onclick={actions.choisirPlatinePs3}
-              >{t(p.ps3.reconnecter ? "reglages.platines.reconnecterPs3" : "reglages.platines.choisirPs3")}</button
-            >
-            <span data-testid="platine-ps3">{p.ps3.etat ? tm(p.ps3.etat) : ""}</span>
-          </p>
-        {/if}
-      {/if}
-      <h4>
-        <button type="button" aria-expanded={clavierDeplie} onclick={() => (clavierDeplie = !clavierDeplie)}
-          >{t("reglages.clavier.titre")}</button
-        >
-      </h4>
-      {#if clavierDeplie}
-        <table>
-          <tbody>
-            {#each vue.touches as touche (touche.action)}
-              <tr>
-                <th scope="row">{tm(touche.nom)}</th>
-                <td>
-                  <button
-                    type="button"
-                    class:capture={touche.enCapture}
-                    data-testid={`touche-${touche.action}`}
-                    onclick={(e) => {
-                      e.currentTarget.blur();
-                      actions.capturerTouche(touche.action);
-                    }}>{touche.enCapture ? t("reglages.clavier.capture") : touche.touche}</button
-                  >
-                </td>
-              </tr>
-            {/each}
-            <tr>
-              <th scope="row">{t("reglages.clavier.pause")}</th>
-              <td class="fixe">{t("reglages.clavier.echap")}</td>
-            </tr>
-          </tbody>
-        </table>
-        <button type="button" onclick={actions.toucheParDefaut}>{t("reglages.clavier.parDefaut")}</button>
+      {#if vue.appareils}
+        <Appareils fiches={vue.appareils} {fiche} touches={vue.touches} {actions} ouvrir={ouvrirFiche} />
       {/if}
     </section>
   {:else if courante === "langue"}
@@ -315,7 +252,7 @@
   </div>
   {#if !vue.calibration}
     <nav class="commandes">
-      <button type="button" data-bouton="rouge" data-retour onfocus={() => (dernier = null)} onclick={actions.fermerReglages}
+      <button type="button" data-bouton="rouge" data-retour onfocus={() => (dernier = null)} onclick={() => (fiche ? void fermerFiche() : actions.fermerReglages())}
         >{t("reglages.retour")}</button
       >
       <span class="version">{t("reglages.version.titre")} <span data-testid="version">{vue.version}</span></span>
@@ -368,34 +305,8 @@
     margin: 0.2em 0;
     overflow-wrap: anywhere;
   }
-  :is(a, .rangee button, p button, h4 button, section > button):not(:focus) {
+  :is(a, .rangee button):not(:focus) {
     border-color: var(--retrait);
-  }
-  table {
-    width: 100%;
-    margin-bottom: 0.6em;
-    border-collapse: collapse;
-  }
-  tr {
-    border-bottom: 2px solid var(--filet);
-  }
-  th {
-    text-align: left;
-    font-weight: 500;
-  }
-  td {
-    text-align: right;
-  }
-  td button {
-    min-width: 6em;
-    text-align: right;
-    font-weight: 800;
-  }
-  .capture {
-    border-color: #fff;
-  }
-  .fixe {
-    color: var(--retrait);
   }
   label {
     display: flex;
@@ -405,9 +316,6 @@
   }
   label input[type="checkbox"] {
     align-self: center;
-  }
-  .manettes label {
-    flex-wrap: nowrap;
   }
   input[type="range"] {
     flex: 1 1 100%;

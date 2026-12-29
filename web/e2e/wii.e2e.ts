@@ -15,6 +15,7 @@ import type { EtatPlatine } from "../src/moteur/commandes";
 import * as F from "../src/moteur/format";
 import { installerFauxHid, type LigneFauxHid } from "./faux-hid";
 import { importerDossier } from "./dossier";
+import { ouvrirFiche } from "./commandes";
 
 const module = new WebAssembly.Module(
   readFileSync(new URL("../../target/wasm32-unknown-unknown/release/rro_web.wasm", import.meta.url)),
@@ -91,12 +92,11 @@ test("la Wiimote se choisit dans la section Commandes des Réglages, puis devien
   const erreurs = erreursDe(page);
   await ouvrirAvecWiimote(page, false);
   await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await expect(page.getByTestId("platine-wii")).toHaveText("");
+  await ouvrirFiche(page, "wii");
+  await expect(page.getByTestId("etat-appareil")).toHaveText("À connecter");
 
   await page.getByRole("button", { name: "Choisir la platine Wii…" }).click();
-  await expect(page.getByTestId("platine-wii")).toHaveText("Platine Wii connectée.");
-  await expect(page.getByTestId("input-device-actif")).toContainText("Actif : Platine Wii");
+  await expect(page.getByTestId("etat-appareil")).toHaveText("Active");
   expect(erreurs).toEqual([]);
 });
 

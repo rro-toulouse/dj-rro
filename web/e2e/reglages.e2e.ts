@@ -4,6 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import { attendreReglage } from "./reglage-garde";
+import { ligneAppareil, ouvrirFiche } from "./commandes";
 
 test("le volume général règle l'amplitude de la sortie, hors du moteur", async ({ page }) => {
   await page.goto("/banc.html");
@@ -33,8 +34,7 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
 
   await page.getByTestId("volume").fill("40");
   await expect(page.getByTestId("volume-valeur")).toHaveText("40 %");
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await page.getByRole("button", { name: "Touches du clavier", exact: true }).click();
+  await ouvrirFiche(page, "clavier");
   // Green prend S : Red, en conflit, prend A.
   await page.getByTestId("touche-green").click();
   await expect(page.getByTestId("touche-green")).toContainText("Appuie sur une touche");
@@ -46,6 +46,8 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("touche-blue")).toHaveText(/^(D|KeyD)$/);
   await page.keyboard.press("Escape");
+  await expect(ligneAppareil(page, "clavier")).toBeFocused();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Commandes", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Jouer" })).toBeVisible();
@@ -55,8 +57,7 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByTestId("volume-valeur")).toHaveText("40 %");
   await expect(page.getByTestId("volume")).toHaveValue("40");
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await page.getByRole("button", { name: "Touches du clavier", exact: true }).click();
+  await ouvrirFiche(page, "clavier");
   await expect(page.getByTestId("touche-green")).toHaveText(/^(S|KeyS)$/);
   await expect(page.getByTestId("touche-red")).toHaveText(/^(A|KeyA)$/);
 
@@ -66,8 +67,7 @@ test("les réglages survivent à un rechargement : volume et mapping du clavier 
   await page.reload();
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await page.getByRole("button", { name: "Touches du clavier", exact: true }).click();
+  await ouvrirFiche(page, "clavier");
   await expect(page.getByTestId("touche-green")).toHaveText(/^(A|KeyA)$/);
   expect(erreurs).toEqual([]);
 });
@@ -82,13 +82,15 @@ test("cinq mots, une section à la fois, et la version du jeu en pied d'écran",
 
   await expect(page.getByTestId("volume")).toBeVisible();
   await expect(page.getByTestId("reglages-offsets")).toBeVisible();
-  await expect(page.getByTestId("input-device")).toHaveCount(0);
+  await expect(page.getByTestId("appareils")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await expect(page.getByTestId("input-device")).toBeVisible();
+  await expect(page.getByTestId("appareils").getByRole("button")).toHaveText([/^Clavier/, /^Platine Xbox 360/, /^Platine Wii/, /^Platine PS3/]);
   await expect(page.getByTestId("volume")).toHaveCount(0);
-  // Les touches du clavier sont repliées ; le clavier, actif, ne se calibre pas.
   await expect(page.getByTestId("touche-green")).toHaveCount(0);
+  // Le clavier a ses touches, et ne se calibre pas.
+  await ligneAppareil(page, "clavier").click();
+  await expect(page.getByTestId("touche-green")).toBeVisible();
   await expect(page.getByTestId("calibration-gardee")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Sauvegarde", exact: true }).click();
@@ -135,23 +137,74 @@ test("sans stockage, la Sauvegarde reste dans le menu et garde l'alerte, sans ex
   await expect(page.getByRole("button", { name: "Exporter la sauvegarde" })).toHaveCount(0);
 });
 
-test("la section Commandes choisit l'Input Device actif, et le choix survit à un rechargement (PRD M15, ticket 0)", async ({
+test("« Toujours utiliser cet appareil » choisit l'Input Device, survit à un rechargement, et se décoche (ADR 0021)", async ({
   page,
 }) => {
+  const ouvrir = async () => {
+    await page.getByTestId("ecran-titre").click();
+    await page.getByRole("button", { name: "Réglages" }).click();
+    await page.getByRole("button", { name: "Commandes", exact: true }).click();
+  };
+  await page.goto("/");
+  await ouvrir();
+  const choix = page.getByTestId("choix-appareil");
+  const toujours = page.getByTestId("toujours");
+  await expect(choix).toContainText("Automatique");
+  await expect(ligneAppareil(page, "clavier")).toHaveText(/Actif$/);
+  await expect(ligneAppareil(page, "xbox")).toHaveText(/À connecter$/);
+
+  await ligneAppareil(page, "clavier").click();
+  await expect(toujours).not.toBeChecked();
+  await toujours.check();
+  await attendreReglage(page, "inputDevice", "clavier");
+  await page.reload();
+  await ouvrir();
+  await expect(choix).toHaveText("Choisi : Clavier. S'il est absent, le choix redevient automatique.");
+  await ligneAppareil(page, "clavier").click();
+  await expect(toujours).toBeChecked();
+  await toujours.uncheck();
+  await attendreReglage(page, "inputDevice", null);
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(choix).toContainText("Automatique");
+});
+
+test("Valider ouvre une fiche ; Retour revient à la liste, puis au mot, puis ferme l'écran (ADR 0021)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("ecran-titre").click();
+  await page.getByRole("button", { name: "Réglages" }).click();
+  const mot = page.getByRole("button", { name: "Commandes", exact: true });
+  await expect(page.getByRole("button", { name: "Son", exact: true })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(mot).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(ligneAppareil(page, "clavier")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(ligneAppareil(page, "xbox")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("toujours")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(ligneAppareil(page, "clavier")).toBeFocused();
+  // Une fiche sans rien à régler garde le Retour vers la liste.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("fiche-appareil")).toContainText("Platine Xbox 360");
+  await page.keyboard.press("Escape");
+  await expect(ligneAppareil(page, "xbox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(mot).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("reglages")).toHaveCount(0);
+});
+
+test("sans WebHID, les platines Wii et PS3 restent listées et disent quel navigateur il faut (ADR 0021)", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "hid", { value: undefined }));
   await page.goto("/");
   await page.getByTestId("ecran-titre").click();
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  const choix = page.getByTestId("input-device");
-  await expect(choix).toHaveValue("");
-  await expect(page.getByTestId("input-device-actif")).toContainText("Actif : Clavier");
-
-  await choix.selectOption("clavier");
-  await expect(choix).toHaveValue("clavier");
-  await attendreReglage(page, "inputDevice", "clavier");
-  await page.reload();
-  await page.getByTestId("ecran-titre").click();
-  await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("button", { name: "Commandes", exact: true }).click();
-  await expect(page.getByTestId("input-device")).toHaveValue("clavier");
+  await expect(ligneAppareil(page, "wii")).toHaveText(/Indisponible$/);
+  await ligneAppareil(page, "ps3").click();
+  await expect(page.getByTestId("conseil-appareil")).toContainText("Chrome ou Edge");
 });

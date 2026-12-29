@@ -140,9 +140,8 @@ export interface ActionsJeu {
   choisirPlatineWii(): void;
   /** Le sélecteur de WebHID pour la platine PS3, dans le geste du joueur (ADR 0018). */
   choisirPlatinePs3(): void;
-  /** « Calibrer » : l'écran guidé de la calibration de l'Input Device `id` s'il est connecté, sinon de l'actif
-   * (PRD M15, ticket 4). */
-  calibrerPlatine(id?: string): void;
+  /** « Calibrer » : l'écran guidé de la calibration de l'Input Device `id`, actif ou non (PRD M15, ticket 4). */
+  calibrerPlatine(id: string): void;
   /** « Commencer » : la mesure de l'étape en cours. */
   commencerEtapeCalibration(): void;
   /** « Valider » : l'étape suivante, ou la calibration gardée. */

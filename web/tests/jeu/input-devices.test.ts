@@ -31,7 +31,7 @@ class Faux implements InputDevice {
     readonly type: TypeInputDevice,
     readonly id: string,
     public connecte = true,
-    readonly nom = message("reglages.platines.absent", { appareil: `${type} ${id}` }),
+    readonly nom = message("platines.calibrer", { appareil: `${type} ${id}` }),
   ) {}
 
   surConnexion(abonne: (connecte: boolean) => void): () => void {
@@ -225,7 +225,7 @@ describe("LumiereEuphoria", () => {
     return {
       type: "xbox",
       id,
-      nom: message("reglages.platines.absent", { appareil: id }),
+      nom: message("platines.calibrer", { appareil: id }),
       connecte: true,
       surConnexion: () => () => {},
       brancher: () => () => {},

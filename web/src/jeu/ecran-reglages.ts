@@ -1,5 +1,5 @@
 // L'écran des réglages (PRD M16, ticket 4) : offsets (avec le lien vers la calibration), Input
-// Device actif (section « Commandes », PRD M15, ticket 0, et son écran de calibration guidé, ticket 4), mapping du clavier, volume général, espace occupé, état de la persistance, et l'export et l'import de la
+// Devices (section « Commandes », leurs fiches, ADR 0021, et l'écran de calibration guidé, PRD M15, ticket 4), mapping du clavier, volume général, espace occupé, état de la persistance, et l'export et l'import de la
 // sauvegarde (ticket 6). La vue est calculée ici, en messages des catalogues `reglages` et `platines`
 // (PRD M18) ; l'interface Svelte (ui/Reglages.svelte) l'affiche et renvoie les actions.
 
@@ -9,12 +9,10 @@ import { VERSION } from "../distribution/version";
 import type { ReglageLangue } from "../i18n/langues";
 import { message, type Message } from "../i18n/message";
 import { EcranCalibration, type VueCalibration } from "./ecran-calibration";
-import { type FicheAppareil, fichesAppareils } from "./fiches-appareils";
+import { type EntreesFiches, type FicheAppareil, fichesAppareils } from "./fiches-appareils";
 import type { FluxSauvegarde, VueSauvegarde } from "./flux-sauvegarde";
 import type { InputDevice, InputDevices } from "./input-devices";
-import { decrireCalibrationPs3 } from "./ps3/calibration";
-import { decrireCalibrationWii } from "./wii/calibration";
-import { decrireCalibrationXbox, type ManetteConnectee } from "./xbox";
+import type { ManetteConnectee } from "./xbox";
 import type { ReglagesJoueur, TypeCalibrable } from "../reglages/reglages";
 import {
   type Action,
@@ -58,12 +56,6 @@ export interface VueToucheReglage {
   enCapture: boolean;
 }
 
-export interface OptionInputDevice {
-  /** L'id de l'Input Device ; vide : automatique. */
-  valeur: string;
-  nom: Message;
-}
-
 /** Une manette de l'API Gamepad, que le joueur peut déclarer platine Xbox 360. */
 export interface VueManette {
   index: number;
@@ -75,25 +67,6 @@ export interface VueManette {
 export interface ManettesDeclarables {
   manettes(): readonly ManetteConnectee[];
   declarer(indices: readonly number[]): void;
-}
-
-/** Les platines de la section « Commandes » : le choix de l'Input Device actif. */
-export interface VuePlatines {
-  /** La valeur de l'option choisie. */
-  choix: string;
-  options: OptionInputDevice[];
-  /** Le nom de l'Input Device actif. */
-  actif: Message;
-  /** Les manettes connectées : l'API Gamepad ne distingue pas la platine Xbox 360 d'une manette. */
-  manettes: VueManette[];
-  /** Où en est la platine Wii (`null` avant tout choix) ; `null` sans WebHID : pas de bouton pour
-   * la choisir (PRD M15, ticket 3). */
-  wii: { etat: Message | null } | null;
-  /** Où en est la platine PS3, et si le bouton propose de la reconnecter plutôt que de la choisir ;
-   * `null` sans WebHID (ADR 0018). */
-  ps3: { etat: Message | null; reconnecter: boolean } | null;
-  /** Le nom de l'Input Device actif et sa calibration gardée, en une ligne ; `null` s'il ne se calibre pas. */
-  calibration: { appareil: Message; etat: Message } | null;
 }
 
 /** La découverte de la platine Wii par WebHID, vue des Réglages (`SourceWii`). */
@@ -112,13 +85,9 @@ export interface ChoixPlatinePs3 {
   choisir(): Promise<boolean>;
 }
 
-export const NOM_AUTOMATIQUE = message("reglages.platines.automatique");
-
 export interface VueReglages {
   offsets: Message;
-  /** `null` sans registre des Input Devices. */
-  platines: VuePlatines | null;
-  /** Une fiche par Input Device (ADR 0021) ; `null` sans registre. */
+  /** Une fiche par Input Device (ADR 0021) ; `null` sans registre des Input Devices. */
   appareils: FicheAppareil[] | null;
   touches: VueToucheReglage[];
   /** De 0 à 100 %. */
@@ -147,8 +116,6 @@ function typeCalibrable(appareil: InputDevice): TypeCalibrable | null {
 
 /** Ce que la découverte Xbox attend : la manette déclarée, seule, ou aucune. */
 export const manettesXbox = (index: number | null): number[] => (index === null ? [] : [index]);
-
-const PAS_CALIBREE = message("reglages.platines.pasCalibree");
 
 const UNITES = ["reglages.unite.o", "reglages.unite.ko", "reglages.unite.Mo", "reglages.unite.Go", "reglages.unite.To"] as const;
 
@@ -265,9 +232,8 @@ export class EcranReglages {
     }
   }
 
-  /** « Calibrer » : l'écran guidé, sur l'Input Device `id`, l'actif par défaut, s'il est connecté et se
-   * calibre. L'actif ne change pas. */
-  calibrer(id: string | undefined = this.appareils?.actif.id): void {
+  /** « Calibrer » : l'écran guidé, sur l'Input Device `id`, s'il est connecté et se calibre. L'actif ne change pas. */
+  calibrer(id: string): void {
     const appareil = this.appareils?.appareils.find((a) => a.id === id);
     const type = appareil?.connecte ? typeCalibrable(appareil) : null;
     if (!appareil?.calibration || type === null) {
@@ -300,7 +266,6 @@ export class EcranReglages {
     const mapping = this.reglages.mapping;
     return {
       offsets: offsets({ audioUs, videoUs }),
-      platines: this.vuePlatines(),
       appareils: this.vueAppareils(),
       touches: ACTIONS.map((action) => {
         const enCapture = this.capture.enCours === action;
@@ -354,62 +319,12 @@ export class EcranReglages {
     }));
   }
 
-  private vuePlatines(): VuePlatines | null {
-    if (this.appareils === null) {
-      return null;
-    }
-    const choix = this.reglages.inputDevice;
-    const options: OptionInputDevice[] = [
-      { valeur: "", nom: NOM_AUTOMATIQUE },
-      ...this.appareils.appareils.map((a) => ({
-        valeur: a.id,
-        nom: a.connecte ? a.nom : message("reglages.platines.debranchee", { appareil: a.nom }),
-      })),
-    ];
-    if (choix !== null && !options.some((o) => o.valeur === choix)) {
-      options.push({ valeur: choix, nom: message("reglages.platines.absent", { appareil: choix }) });
-    }
-    const actif = this.appareils.actif;
-    return {
-      choix: choix ?? "",
-      options,
-      actif: actif.nom,
-      manettes: this.vueManettes(),
-      wii: this.wii ? { etat: this.wii.etat } : null,
-      ps3: this.vuePs3(),
-      calibration: this.calibrationGardee(actif),
-    };
-  }
-
-  private vuePs3(): VuePlatines["ps3"] {
+  private vuePs3(): EntreesFiches["ps3"] {
     if (this.ps3 === null) {
       return null;
     }
     const reconnecter = this.reglages.platinePs3Connue && !this.ps3.ouvert;
     return { etat: this.ps3.etat ?? (reconnecter ? message("platines.ps3.deconnectee") : null), reconnecter };
-  }
-
-  private calibrationGardee(appareil: InputDevice): VuePlatines["calibration"] {
-    const { xbox, wii, ps3 } = this.reglages.calibrations;
-    switch (typeCalibrable(appareil)) {
-      case "xbox":
-        return {
-          appareil: appareil.nom,
-          etat: message("reglages.platines.calibrationXbox", { calibration: xbox ? decrireCalibrationXbox(xbox) : PAS_CALIBREE }),
-        };
-      case "wii":
-        return {
-          appareil: appareil.nom,
-          etat: message("reglages.platines.calibrationWii", { calibration: wii ? decrireCalibrationWii(wii) : PAS_CALIBREE }),
-        };
-      case "ps3":
-        return {
-          appareil: appareil.nom,
-          etat: message("reglages.platines.calibrationPs3", { calibration: ps3 ? decrireCalibrationPs3(ps3) : PAS_CALIBREE }),
-        };
-      case null:
-        return null;
-    }
   }
 
   private garderMapping(): void {

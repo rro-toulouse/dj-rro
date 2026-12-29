@@ -15,6 +15,7 @@ import { installerFauxHid } from "./faux-hid";
 import { installerFausseManette } from "./fausse-manette";
 import { entreesDuScript } from "./script";
 import { importerDossier } from "./dossier";
+import { ligneAppareil } from "./commandes";
 
 const golden = (chemin: string) => fileURLToPath(new URL(`../../engine/tests/golden/${chemin}`, import.meta.url));
 const module = new WebAssembly.Module(
@@ -128,22 +129,26 @@ async function capturerLeJeu(
   await bouton(page, "Save", "Sauvegarde").click();
   await capturer(page, "reglages-sauvegarde");
   await bouton(page, "Controls", "Commandes").click();
-  await page.getByTestId("manette-0").check();
-  await expect(page.getByTestId("platine-wii")).not.toBeEmpty({ timeout: 30_000 });
+  await expect(ligneAppareil(page, "wii")).toHaveText(/Active$/, { timeout: 30_000 });
   await capturer(page, "reglages-commandes");
-  await bouton(page, "Keyboard keys", "Touches du clavier").click();
-  await page.getByTestId("touche-rewind").scrollIntoViewIfNeeded();
-  await capturer(page, "reglages-clavier");
+  for (const cle of ["ps3", "xbox", "clavier", "wii"] as const) {
+    await ligneAppareil(page, cle).click();
+    if (cle === "xbox") await page.getByTestId("manette-0").check();
+    await capturer(page, `reglages-fiche-${cle}`);
+    // La fiche Wii reste ouverte : sa calibration suit.
+    if (cle !== "wii") await bouton(page, "Back", "Retour").click();
+  }
 
   // Calibration de la platine active (la Wii, prise d'abord en automatique) : la première étape,
   // puis son aperçu.
-  await page.getByTestId("reglages").getByRole("button", { name: /^(Calibrate|Calibrer)/ }).click();
+  await page.getByTestId("reglages").getByRole("button", { name: /^(Calibrate|Calibrer)$/ }).click();
   await expect(page.getByTestId("calibration-etape")).toBeVisible();
   await capturer(page, "calibration-platine");
   await bouton(page, "Start", "Commencer").click();
   await expect(page.getByTestId("calibration-apercu")).not.toBeEmpty();
   await capturer(page, "calibration-platine-apercu");
   await bouton(page, "Cancel", "Annuler").click();
+  await bouton(page, "Back", "Retour").click();
   await bouton(page, "Back", "Retour").click();
 
   // Partie, sur le Mix livré Judge Taps (téléchargé au lancement) : le HUD, la pause, puis la fin.

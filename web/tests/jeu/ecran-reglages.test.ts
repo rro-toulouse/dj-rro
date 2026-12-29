@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { VERSION } from "../../src/distribution/version";
 import { utiliserLangue } from "../../src/i18n/i18n.svelte";
 import { message, type Message } from "../../src/i18n/message";
-import { EcranReglages, octetsLisibles, type EtatStockage } from "../../src/jeu/ecran-reglages";
+import { EcranReglages, octetsLisibles, type EtatStockage, type VueManette } from "../../src/jeu/ecran-reglages";
 import { FluxSauvegarde } from "../../src/jeu/flux-sauvegarde";
 import { type Calibrable, type InputDevice, InputDevices, type TypeInputDevice } from "../../src/jeu/input-devices";
 import { MAPPING_PAR_DEFAUT } from "../../src/jeu/mapping";
@@ -52,6 +52,15 @@ function appareil(type: TypeInputDevice, id: string, nom: Message, connecte = tr
   return { type, id, nom, connecte, surConnexion: () => () => {}, brancher: () => () => {} };
 }
 
+/** La fiche de l'Input Device `cle` (ADR 0021). */
+const laFiche = (e: EcranReglages, cle: string) => e.vue().appareils!.find((f) => f.cle === cle)!;
+
+/** Les manettes que liste la fiche Xbox 360. */
+function manettesVues(e: EcranReglages): readonly VueManette[] {
+  const { connexion } = laFiche(e, "xbox");
+  return connexion?.type === "manettes" ? connexion.manettes : [];
+}
+
 describe("EcranReglages : Platines (PRD M15, ticket 0)", () => {
   async function avecPlatines() {
     const reglages = await ReglagesJoueur.charger(magasin());
@@ -61,35 +70,18 @@ describe("EcranReglages : Platines (PRD M15, ticket 0)", () => {
     return { reglages, appareils, ecran: new EcranReglages(reglages, null, PERSISTANT, null, appareils) };
   }
 
-  it("propose l'automatique et chaque Input Device connu, et dit lequel est actif", async () => {
-    const { ecran: e } = await avecPlatines();
-    expect(ecrite(e.vue().platines)).toEqual({
-      choix: "",
-      options: [
-        { valeur: "", nom: "Automatique (une platine branchée, sinon le clavier)" },
-        { valeur: "clavier", nom: "Clavier" },
-        { valeur: "wii", nom: "Platine Wii" },
-        { valeur: "xbox-1", nom: "Platine Xbox 360 (manette n°1) (débranchée)" },
-      ],
-      actif: "Platine Wii",
-      manettes: [],
-      wii: null,
-      ps3: null,
-      calibration: null,
-    });
-  });
-
   it("propose de choisir la platine Wii quand WebHID est là, et dit où elle en est (PRD M15, ticket 3)", async () => {
     const reglages = await ReglagesJoueur.charger(magasin());
     const appareils = new InputDevices(appareil("clavier", "clavier", CLAVIER));
     let choisie = 0;
     const wii: { etat: Message | null; choisir(): Promise<boolean> } = { etat: null, choisir: async () => (choisie++, true) };
     const e = new EcranReglages(reglages, null, PERSISTANT, null, appareils, null, wii);
-    expect(e.vue().platines?.wii).toEqual({ etat: null });
+    expect(laFiche(e, "wii")).toMatchObject({ etat: "aConnecter", connexion: { type: "selecteur", reconnecter: false } });
     e.choisirPlatineWii();
     expect(choisie).toBe(1);
-    wii.etat = message("platines.wii.connectee");
-    expect(ecrit(e.vue().platines?.wii?.etat)).toBe("Platine Wii connectée.");
+    wii.etat = message("platines.wii.erreur", { erreur: "extension inconnue" });
+    appareils.ajouter(appareil("wii", "wii", WII, false));
+    expect(ecrit(laFiche(e, "wii").conseil)).toBe("Platine Wii : extension inconnue");
   });
 
   describe("platine PS3 (ADR 0018)", () => {
@@ -102,22 +94,22 @@ describe("EcranReglages : Platines (PRD M15, ticket 0)", () => {
 
     it("propose de la choisir la première fois, puis de la reconnecter une fois le dongle débranché", async () => {
       const { reglages, ps3, ecran: e } = await avecPs3(true);
-      expect(e.vue().platines?.ps3).toEqual({ etat: null, reconnecter: false });
+      expect(laFiche(e, "ps3").connexion).toEqual({ type: "selecteur", reconnecter: false });
       await e.choisirPlatinePs3();
       expect(reglages.platinePs3Connue).toBe(true);
       ps3.etat = message("platines.ps3.connectee");
-      expect(e.vue().platines?.ps3).toEqual({ etat: ps3.etat, reconnecter: false });
+      expect(laFiche(e, "ps3").connexion).toEqual({ type: "selecteur", reconnecter: false });
 
       ps3.ouvert = false;
       ps3.etat = message("platines.ps3.deconnectee");
-      expect(e.vue().platines?.ps3).toEqual({ etat: ps3.etat, reconnecter: true });
+      expect(laFiche(e, "ps3")).toMatchObject({ conseil: ps3.etat, connexion: { type: "selecteur", reconnecter: true } });
     });
 
     it("après un rechargement, dit à qui l'a déjà utilisée qu'elle est déconnectée", async () => {
       const { reglages, ecran: e } = await avecPs3(true);
       await reglages.retenirPlatinePs3();
-      expect(e.vue().platines?.ps3?.reconnecter).toBe(true);
-      expect(ecrit(e.vue().platines?.ps3?.etat)).toMatch(/déconnectée/);
+      expect(laFiche(e, "ps3").connexion).toEqual({ type: "selecteur", reconnecter: true });
+      expect(ecrit(laFiche(e, "ps3").conseil)).toMatch(/déconnectée/);
     });
 
     it("ne retient rien d'un sélecteur fermé sans choix", async () => {
@@ -132,22 +124,15 @@ describe("EcranReglages : Platines (PRD M15, ticket 0)", () => {
     e.choisirInputDevice("clavier");
     expect(reglages.inputDevice).toBe("clavier");
     expect(appareils.actif.id).toBe("clavier");
-    expect(ecrite(e.vue().platines)).toMatchObject({ choix: "clavier", actif: "Clavier" });
+    expect(laFiche(e, "clavier")).toMatchObject({ etat: "actif", toujours: { id: "clavier", coche: true } });
     e.choisirInputDevice("");
     expect(reglages.inputDevice).toBeNull();
     expect(appareils.actif.id).toBe("wii");
   });
 
-  it("garde visible un choix dont l'appareil n'est pas découvert", async () => {
-    const { ecran: e } = await avecPlatines();
-    e.choisirInputDevice("midi-3");
-    expect(ecrite(e.vue().platines?.options.at(-1))).toEqual({ valeur: "midi-3", nom: "midi-3 (absent)" });
-    expect(ecrit(e.vue().platines?.actif)).toBe("Platine Wii");
-  });
-
-  it("ne montre pas de platines sans registre", async () => {
+  it("ne montre pas d'appareils sans registre", async () => {
     const { ecran: e } = await ecran();
-    expect(e.vue().platines).toBeNull();
+    expect(e.vue().appareils).toBeNull();
   });
 });
 
@@ -174,7 +159,7 @@ describe("EcranReglages : platines Xbox 360 déclarées (PRD M15, ticket 1)", ()
 
   it("liste les manettes connectées, chacune déclarable comme platine", async () => {
     const { ecran: e } = await avecManettes();
-    expect(ecrite(e.vue().platines?.manettes)).toEqual([
+    expect(ecrite(manettesVues(e))).toEqual([
       { index: 0, nom: "Manette n°1 : Xbox 360 Controller (XInput STANDARD GAMEPAD)", platine: false },
       { index: 1, nom: "Manette n°2 : Xbox 360 Controller (XInput STANDARD GAMEPAD)", platine: false },
     ]);
@@ -185,7 +170,7 @@ describe("EcranReglages : platines Xbox 360 déclarées (PRD M15, ticket 1)", ()
     e.declarerPlatineXbox(1, true);
     expect(reglages.platineXbox).toBe(1);
     expect(xbox.vues.at(-1)).toEqual([1]);
-    expect(e.vue().platines?.manettes[1].platine).toBe(true);
+    expect(manettesVues(e)[1].platine).toBe(true);
     e.declarerPlatineXbox(1, false);
     expect(reglages.platineXbox).toBeNull();
     expect(xbox.vues.at(-1)).toEqual([]);
@@ -209,7 +194,7 @@ describe("EcranReglages : platines Xbox 360 déclarées (PRD M15, ticket 1)", ()
   it("ne liste aucune manette sans découverte de l'API Gamepad", async () => {
     const reglages = await ReglagesJoueur.charger(magasin());
     const e = new EcranReglages(reglages, null, PERSISTANT, null, new InputDevices(appareil("clavier", "clavier", CLAVIER)));
-    expect(e.vue().platines?.manettes).toEqual([]);
+    expect(manettesVues(e)).toEqual([]);
   });
 });
 
@@ -369,29 +354,23 @@ describe("EcranReglages : calibration des platines (PRD M15, ticket 4)", () => {
     return { reglages, calibration, appareils, ecran: new EcranReglages(reglages, null, PERSISTANT, null, appareils) };
   }
 
-  it("montre la calibration de l'Input Device actif, et seulement la sienne, s'il se calibre", async () => {
-    const { ecran: e, appareils } = await avecXbox();
-    expect(ecrite(e.vue().platines?.calibration)).toEqual({
-      appareil: "Platine Xbox 360 (manette n°1)",
-      etat: "Platine Xbox 360 : réglages par défaut (pas encore calibrée)",
-    });
-    expect(e.vue().calibration).toBeNull();
-    appareils.choisir("clavier");
-    expect(e.vue().platines?.calibration).toBeNull();
-    e.calibrer();
+  it("ne calibre ni le clavier, ni un appareil inconnu", async () => {
+    const { ecran: e } = await avecXbox();
+    e.calibrer("clavier");
+    e.calibrer("wii");
     expect(e.vue().calibration).toBeNull();
   });
 
   it("ouvre l'écran guidé, garde la calibration produite dans les Réglages, puis revient", async () => {
     const { ecran: e, reglages } = await avecXbox();
-    e.calibrer();
+    e.calibrer("xbox:0");
     expect(ecrite(e.vue().calibration)).toMatchObject({ appareil: "Platine Xbox 360 (manette n°1)", etat: "consigne" });
     e.commencerEtape();
     await e.validerEtape();
     expect(e.vue().calibration?.etat).toBe("fini");
     expect(reglages.calibrationXbox).toEqual(XBOX);
-    expect(ecrit(e.vue().platines?.calibration?.etat)).toBe(
-      "Platine Xbox 360 : 1 unité = 0,0400 tour/s · Crossfader de −30000 à 31000 · zone morte ±2",
+    expect(ecrit(laFiche(e, "xbox").calibration?.etat)).toBe(
+      "1 unité = 0,0400 tour/s · Crossfader de −30000 à 31000 · zone morte ±2",
     );
     e.fermerCalibration();
     expect(e.vue().calibration).toBeNull();
@@ -429,20 +408,20 @@ describe("EcranReglages : calibration des platines (PRD M15, ticket 4)", () => {
     const calibration = { ...base, mesurer: () => ({ ...base.mesurer(), resultat: () => PS3 }) };
     appareils.ajouter({ ...appareil("ps3", "ps3", message("platines.ps3")), calibration });
     const e = new EcranReglages(reglages, null, PERSISTANT, null, appareils);
-    const etat = () => ecrit(e.vue().platines?.calibration?.etat);
-    expect(etat()).toBe("Platine PS3 : réglages par défaut (pas encore calibrée)");
-    e.calibrer();
+    const etat = () => ecrit(laFiche(e, "ps3").calibration?.etat);
+    expect(etat()).toBe("réglages par défaut (pas encore calibrée)");
+    e.calibrer("ps3");
     e.commencerEtape();
     await e.validerEtape();
     expect(reglages.calibrationPs3).toEqual(PS3);
     expect(etat()).toBe(
-      "Platine PS3 : 1 unité = 0,0900 tour/s (horaire), 0,1080 tour/s (antihoraire) · Crossfader de 12 à 1010 · zone morte ±1",
+      "1 unité = 0,0900 tour/s (horaire), 0,1080 tour/s (antihoraire) · Crossfader de 12 à 1010 · zone morte ±1",
     );
   });
 
   it("Échap ferme l'écran guidé sans rien garder, et reste sur les Réglages", async () => {
     const { ecran: e, reglages, calibration } = await avecXbox();
-    e.calibrer();
+    e.calibrer("xbox:0");
     e.commencerEtape();
     expect(e.keydown(touche("Escape"))).toBe(true);
     expect(e.vue().calibration).toBeNull();
