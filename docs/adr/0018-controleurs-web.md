@@ -62,3 +62,23 @@ The Wii turntable therefore goes through WebHID, and the native bridge is abando
 - **The red button is decoded from the documentation only**: the author's turntable never sends it.
 - **No Euphoria light**: none of the commands tried turned it on.
 - **The Xbox 360 turntable is left as it is**, for want of hardware to test it. The PS3 turntable may therefore show up in its list of controllers.
+
+**Amendment of 2027-01-01 (MIDI grill)**: the web game will also read MIDI controllers (mixers, pads), through Web MIDI. The reference controllers are a DDJ-RB and an APC Key 25, on macOS and Windows.
+- **A throwaway prototype first**, `prototypes/midi-web/`. Web MIDI is accepted if, in Chrome, with both controllers and on both systems:
+  - every useful control can be read;
+  - 10 minutes pass without a freeze, with a jog turning;
+  - the controller comes back after being unplugged;
+  - the permission survives a reload.
+
+  It also records what happens without the manufacturer's driver, and with other DJ software open.
+- **Decoding in Rust**, by the decoder `rro-cli` already uses, exposed by `rro-web`. The transport (Web MIDI, permission, reconnection) stays in TS. Older Mapping files stay readable.
+- **The Mapping covers the actions of the keyboard**: a pad can stand in for Crossfader left or right, scratch forward or backward, and Rewind, so a pad controller is playable alone. In the menus, such a Crossfader pad moves one step per press. The pause can be mapped too, as an option; Escape still works.
+- **Several messages per action**, notes or CCs. A message serves one action only: giving it to another takes it from the first, and the page says so. Green, Red and Blue are required; the page lists what else is missing and its effect.
+- **All the jogs drive one Platter Speed.** One Deck per jog was rejected: it would change the engine, the Judge and the Recordings. Touching a jog does nothing by itself.
+- **Learning**: a guided assistant the first time, then a list of actions to correct. The jog is learnt over 5 turns in each direction; the other jogs are added with the same values.
+- **Shipped Mappings**, only for controllers that have been tested, the DDJ-RB first. A Mapping belongs to the name of the MIDI port, and is part of the exported save.
+- **Automatic choice**: turntables first, then MIDI controllers that have a Mapping, in order of connection, then the keyboard. A MIDI piano without a Mapping never takes over.
+- **Permission** asked only from a button in the Settings; once granted, controllers are found at launch.
+- **The driver cannot be detected**: a page only sees the ports. With no port, it says to check the cable and the power, then the manufacturer's driver.
+- **Crossfader position unknown until it moves**: the centre is assumed, and a notice asks the player to move it at the start of a Performance. The last position is kept from one Performance to the next. A 14-bit Crossfader is read on its 7 high bits.
+- **Out of scope**: the lights of the pads, whose messages depend on each model.

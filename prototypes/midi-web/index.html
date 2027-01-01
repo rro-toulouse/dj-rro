@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>Contrôleur MIDI par Web MIDI</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 56rem; margin: 2rem auto; padding: 0 1rem; }
+  button { font: inherit; padding: .35rem .8rem; }
+  li { margin: .6rem 0; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; }
+  td, th { padding-right: 1.5rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .defile { min-height: 12rem; overflow-x: auto; }
+  .etat { margin-left: .6rem; }
+</style>
+<h1>Contrôleur MIDI par Web MIDI</h1>
+<p>À faire une fois par contrôleur, sur Mac puis sur Windows. Ferme d'abord rekordbox et tout autre logiciel de musique.</p>
+
+<h2>1. Connexion</h2>
+<p><button id="autoriser">Autoriser l'accès MIDI</button></p>
+<p id="acces" role="status">Accès pas encore demandé.</p>
+<p>Choisis ton contrôleur :</p>
+<ul id="ports"></ul>
+<p id="connexion" role="status">Aucun contrôleur ouvert.</p>
+
+<h2>2. Ce que la page lit</h2>
+<p>Touche chaque contrôle : il remonte en haut de la liste. <button id="vider">Vider la liste</button></p>
+<div class="defile"><table>
+  <thead><tr><th>Contrôle</th><th>Valeur</th><th>Min</th><th>Max</th><th>Messages</th></tr></thead>
+  <tbody id="valeurs"></tbody>
+</table></div>
+
+<h2>3. Captures</h2>
+<p>Pour chacune : clique sur Démarrer, attends une seconde, fais le geste, puis clique sur Arrêter. Passe celles que ton contrôleur ne peut pas faire.</p>
+<ol id="gestes"></ol>
+
+<h2>4. Stabilité : 10 minutes</h2>
+<p>Garde cet onglet au premier plan, et fais tourner un jog le plus souvent possible. Sur l'APC, tourne une molette.</p>
+<p><button id="stabilite">Démarrer</button><span class="etat" id="etat-stabilite" role="status"></span></p>
+
+<h2>5. Reconnexion</h2>
+<ol>
+  <li><span id="fait-rechargement"></span> Recharge la page, puis appuie sur un pad. Le contrôleur doit revenir sans rien demander.</li>
+  <li><span id="fait-debranchement"></span> Débranche le câble USB, attends 5 secondes, rebranche-le, puis appuie sur un pad.</li>
+</ol>
+
+<h2>6. Pilote et rekordbox</h2>
+<p>Mets-toi dans chaque situation, recharge la page, appuie sur un pad, puis clique sur Noter. Passe celles que tu ne peux pas essayer.</p>
+<ol id="situations"></ol>
+
+<h2>Journal</h2>
+<p><button id="effacer">Effacer le journal</button></p>
+<pre id="journal"></pre>
+<script type="module" src="/page.js"></script>
+</html>

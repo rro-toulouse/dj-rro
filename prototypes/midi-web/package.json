@@ -1,0 +1,9 @@
+{
+  "name": "midi-web-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serveur.mjs",
+    "test": "node --test"
+  }
+}
