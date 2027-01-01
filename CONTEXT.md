@@ -147,8 +147,16 @@ Values specific to a type of Input Device (mounted side, Crossfader bounds, plat
 _Avoid_: Calibration (alone, ambiguous with latency)
 
 **Mapping** — `Mapping`:
-Which key or MIDI message produces each control of a Turntable State, for an Input Device whose controls are not fixed: the keyboard, or a MIDI controller. The Mapping of a MIDI controller also holds the steps per turn and the direction of its jog, learnt with it: a MIDI controller has no Turntable Calibration. The Wii, Xbox 360 and PS3 turntables have no Mapping.
+Which key or MIDI message triggers each action of the player, for an Input Device whose controls are not fixed: the keyboard, or a MIDI controller. A pad can stand in for a control the controller lacks: Crossfader left or right, scratch forward or backward, Rewind. The Mapping of a MIDI controller also holds the steps per turn and the direction of its jogs, learnt with it: a MIDI controller has no Turntable Calibration. The Wii, Xbox 360 and PS3 turntables have no Mapping.
 _Avoid_: Bindings, key configuration, Calibration (for a MIDI controller)
+
+**Shipped Mapping** — `MappingLivre`:
+Mapping provided with the game for a MIDI controller that has been tested with it; the player can change it.
+_Avoid_: Preset, profile, default Mapping (that of the keyboard)
+
+**Jog**:
+Rotating wheel of a MIDI controller, read as the platter. All the jogs of one controller drive the same Platter Speed, whichever side they are on.
+_Avoid_: Deck (that is the playhead), turntable (for the wheel alone)
 
 **Turntable State**:
 Normalised state of an Input Device at one instant: Platter Speed, buttons, Crossfader position, effects dial.
